@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // anything. User functions throw 'Not authenticated'; bot functions throw 'Unauthorized' without a
 // service token. A new public function that skips its check fails here. Make it internal if no client
 // calls it. HTTP actions get no signed-out check here, so the test fails when one appears: give it
-// its own check first. Not covered: whether a signed-in user may see a row.
+// its own check first, then list it in `httpActionsWithOwnCheck`. Not covered: whether a signed-in
+// user may see a row.
 
 type ExportedValidator = { type: string; [key: string]: unknown };
 type ExportedField = { fieldType: ExportedValidator; optional: boolean };
@@ -40,6 +41,11 @@ const publicFunctions = Object.entries(modules).flatMap(([file, exports]) =>
 // Their own tests cover that check.
 const signedOutByDesign = new Map<string, string>([
   ['devices/login:exchange', 'takes a device secret instead of a sign-in (devices/login.test.ts)']
+]);
+
+// HTTP actions, each with the credential it checks and the test that covers it.
+const httpActionsWithOwnCheck = new Map<string, string>([
+  ['home/webhookNotices:postNotice', 'bearer token, NOTICE_WEBHOOK_SECRET (home/webhookNotices.test.ts)']
 ]);
 
 // The smallest value each validator accepts, so handlers that validate arguments first still reach their
@@ -140,13 +146,13 @@ describe('public Convex functions', () => {
     expect(ids.length).toBeGreaterThan(50);
   });
 
-  it('has no HTTP actions this test cannot check', () => {
+  it('has no HTTP actions without their own credential check', () => {
     const httpActions = Object.entries(modules).flatMap(([file, exports]) =>
       Object.entries(exports)
         .filter(([, value]) => (value as { isHttp?: boolean } | null)?.isHttp)
-        .map(([name]) => `${file}:${name}`)
+        .map(([name]) => `${file.slice(2, -3)}:${name}`)
     );
-    expect(httpActions).toEqual([]);
+    expect(httpActions.sort()).toEqual([...httpActionsWithOwnCheck.keys()].sort());
   });
 
   it('lists only existing functions as signed-out by design', () => {
