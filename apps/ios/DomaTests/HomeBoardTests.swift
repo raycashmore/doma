@@ -27,6 +27,10 @@ struct HomeBoardTests {
       {"kind":"sourceNotice","id":"spendingInsight:2026-09","sourceKind":"monthlySpendingInsight","sourceApp":"budget",
        "display":"standard","priority":"medium","title":"This month, spending was a bit higher.",
        "detail":"Groceries rose.","occurredAt":1,"period":"2026-09","destination":"/budget"},
+      {"kind":"sourceNotice","id":"webhookNotice:w1","sourceKind":"webhookNotice","sourceApp":"home","from":"Example Agent",
+       "display":"standard","priority":"medium","title":"Be seated by 11:15","dueDate":"2026-11-15","dueState":"dueToday",
+       "occurredAt":1},
+      {"kind":"sourceNotice","id":"future:2","sourceKind":"someFutureSource","sourceApp":"home"},
       {"kind":"someFutureCard","id":"future:1"}
     ]}
     """#
@@ -43,9 +47,10 @@ struct HomeBoardTests {
     let board = try board()
     #expect(board.items.map(\.id) == [
       "today:2026-11-15", "meals:2026-11-15", "manualNote:n1", "emailNotice:e1", "spendingInsight:2026-09",
+      "webhookNotice:w1",
     ])
     #expect(board.items.map(\.archiveSourceKind) == [
-      "today", "meals", "manualNote", "forwardedEmail", "monthlySpendingInsight",
+      "today", "meals", "manualNote", "forwardedEmail", "monthlySpendingInsight", "webhookNotice",
     ])
     guard case .meals(let meals) = board.items[1] else { Issue.record("expected meals"); return }
     #expect(meals.schoolLunch == "Chicken wraps")
@@ -89,6 +94,8 @@ struct HomeBoardTests {
     let lastYear = HomeBoardPresentation(board: try board(replacing(#""period":"2026-09""#, with: #""period":"2025-12""#)))
     guard case .spendingInsight(let older) = lastYear.board.items[4] else { Issue.record("expected insight"); return }
     #expect(lastYear.spendingTitle(older) == "December 2025 spending")
+    #expect(presentation.kicker(for: items[5]) == "Due today · From Example Agent")
+    #expect(presentation.isUrgent(items[5]))
   }
 
   @Test func listsTodayInBriefingOrder() throws {

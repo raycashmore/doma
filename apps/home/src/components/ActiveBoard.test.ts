@@ -119,6 +119,20 @@ const completeBoard = {
       occurredAt: Date.parse('2026-07-01T02:00:00.000Z'),
       period: '2026-06',
       destination: '/budget'
+    },
+    {
+      kind: 'sourceNotice' as const,
+      id: 'webhookNotice:webhook_1',
+      sourceKind: 'webhookNotice' as const,
+      sourceApp: 'home' as const,
+      from: 'Example Agent',
+      display: 'standard' as const,
+      priority: 'low' as const,
+      title: 'Be seated by 11:15 for the assembly',
+      detail: '<b>Award</b> at the school hall.',
+      dueDate: '2026-07-16',
+      dueState: 'upcoming' as const,
+      occurredAt: 1
     }
   ]
 };
@@ -201,6 +215,16 @@ describe('ActiveBoard', () => {
     expect(within(cards[4]!).getByText('Quiet notice')).not.toBeNull();
     expect(within(cards[5]!).getByRole('heading', { name: 'June spending settled' })).not.toBeNull();
     expect(within(cards[5]!).getByRole('link', { name: 'Open Budget' })).not.toBeNull();
+  });
+
+  it('shows a posted notice as plain text with who sent it and no link', () => {
+    renderBoard({ props: { data: completeBoard, isPending: false, error: null } });
+
+    const card = screen.getByRole('article', { name: 'Be seated by 11:15 for the assembly' });
+    expect(within(card).getByText('Due 2026-07-16 · From Example Agent')).not.toBeNull();
+    expect(within(card).getByText('<b>Award</b> at the school hall.')).not.toBeNull();
+    expect(within(card).queryByRole('link')).toBeNull();
+    expect(within(card).getByRole('button', { name: /Be seated by 11:15/ })).not.toBeNull();
   });
 
   it('opens Home notice details without reloading the document', async () => {

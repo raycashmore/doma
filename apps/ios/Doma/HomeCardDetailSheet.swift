@@ -73,6 +73,7 @@ struct HomeCardDetailSheet: View {
     case .note(let note): note.title
     case .emailNotice(let notice): notice.title
     case .spendingInsight(let insight): presentation.spendingTitle(insight)
+    case .postedNotice(let notice): notice.title
     }
   }
 
@@ -82,6 +83,7 @@ struct HomeCardDetailSheet: View {
     case .note(let note): note.detail
     case .emailNotice(let notice): notice.detail
     case .spendingInsight(let insight): insight.title
+    case .postedNotice(let notice): notice.detail
     }
   }
 
@@ -110,6 +112,8 @@ struct HomeCardDetailSheet: View {
       Text(insight.detail)
         .domaFont(.body)
         .foregroundStyle(DomaColor.warmTextPrimary)
+    case .postedNotice(let notice):
+      facts((notice.dueDate.flatMap(presentation.longDate).map { [("Date", $0)] } ?? []) + [("From", notice.from)])
     }
   }
 

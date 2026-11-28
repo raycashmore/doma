@@ -60,6 +60,9 @@ struct HomeBoardPresentation {
       case .medium: return "Forwarded email"
       }
     case .spendingInsight: return "Spending insight"
+    case .postedNotice(let notice):
+      let from = "From \(notice.from)"
+      return dueLabel(notice.dueState, notice.dueDate).map { "\($0) · \(from)" } ?? from
     }
   }
 
@@ -69,6 +72,7 @@ struct HomeBoardPresentation {
       switch item {
       case .note(let note): note.dueState
       case .emailNotice(let notice): notice.dueState
+      case .postedNotice(let notice): notice.dueState
       default: nil
       }
     return state == .overdue || state == .dueToday

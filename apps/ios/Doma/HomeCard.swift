@@ -46,6 +46,7 @@ struct HomeCard: View {
     case .note(let note): titled(note.title, note.detail)
     case .emailNotice(let notice): titled(notice.title, notice.detail)
     case .spendingInsight(let insight): titled(presentation.spendingTitle(insight), insight.title)
+    case .postedNotice(let notice): titled(notice.title, notice.detail)
     }
   }
 
