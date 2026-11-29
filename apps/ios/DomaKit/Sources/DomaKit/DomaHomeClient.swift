@@ -33,6 +33,7 @@ public enum DomaBoardItem: Equatable, Identifiable, Sendable {
   case note(DomaBoardNote)
   case emailNotice(DomaBoardEmailNotice)
   case spendingInsight(DomaBoardSpendingInsight)
+  case postedNotice(DomaBoardPostedNotice)
 
   /// The occurrence id the board and archives share, such as `manualNote:<id>`.
   public var id: String {
@@ -42,6 +43,7 @@ public enum DomaBoardItem: Equatable, Identifiable, Sendable {
     case .note(let item): item.id
     case .emailNotice(let item): item.id
     case .spendingInsight(let item): item.id
+    case .postedNotice(let item): item.id
     }
   }
 
@@ -53,6 +55,7 @@ public enum DomaBoardItem: Equatable, Identifiable, Sendable {
     case .note: "manualNote"
     case .emailNotice: "forwardedEmail"
     case .spendingInsight: "monthlySpendingInsight"
+    case .postedNotice: "webhookNotice"
     }
   }
 
@@ -63,6 +66,7 @@ public enum DomaBoardItem: Equatable, Identifiable, Sendable {
     case .note(let item): item.display
     case .emailNotice(let item): item.display
     case .spendingInsight(let item): item.display
+    case .postedNotice(let item): item.display
     }
   }
 }
@@ -158,6 +162,20 @@ public struct DomaBoardSpendingInsight: Decodable, Equatable, Sendable {
   public let period: String
 }
 
+/// A notice a trusted caller posted through the notice webhook (`sourceKind: "webhookNotice"`).
+/// Its text is the caller's, shown as plain text.
+public struct DomaBoardPostedNotice: Decodable, Equatable, Sendable {
+  public let id: String
+  public let display: DomaBoardDisplay
+  /// The caller's own label, shown as "From …".
+  public let from: String
+  public let title: String
+  public let detail: String?
+  /// `YYYY-MM-DD`, the day of the event the notice is about.
+  public let dueDate: String?
+  public let dueState: DomaDueState
+}
+
 /// Decodes one board item, or `nil` for a kind this app does not know, so a new kind on the
 /// server leaves the rest of the board readable.
 private struct OptionalBoardItem: Decodable {
@@ -175,6 +193,7 @@ private struct OptionalBoardItem: Decodable {
       switch try container.decode(String.self, forKey: .sourceKind) {
       case "forwardedEmail": item = .emailNotice(try DomaBoardEmailNotice(from: decoder))
       case "monthlySpendingInsight": item = .spendingInsight(try DomaBoardSpendingInsight(from: decoder))
+      case "webhookNotice": item = .postedNotice(try DomaBoardPostedNotice(from: decoder))
       default: item = nil
       }
     default: item = nil

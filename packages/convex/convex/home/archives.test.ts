@@ -39,7 +39,14 @@ function createCtx(identity: { subject: string } | null, existing: Record<string
   };
 }
 
-const kinds: BoardSourceKind[] = ['today', 'meals', 'forwardedEmail', 'monthlySpendingInsight', 'manualNote'];
+const kinds: BoardSourceKind[] = [
+  'today',
+  'meals',
+  'forwardedEmail',
+  'monthlySpendingInsight',
+  'manualNote',
+  'webhookNotice'
+];
 
 describe('archiveBoardItemHandler', () => {
   it('rejects signed-out callers before reading or writing household data', async () => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Mail, StickyNote, Sun, TrendingUp, TriangleAlert, Utensils } from '@lucide/vue';
+import { Mail, Megaphone, StickyNote, Sun, TrendingUp, TriangleAlert, Utensils } from '@lucide/vue';
 import { APPS, getAppHref } from '@repo/app-registry';
 import type { api } from '@repo/convex';
 import type { FunctionReturnType } from 'convex/server';
@@ -73,6 +73,10 @@ function cardDestination(destination: string) {
 
 function sourceLabel(item: SourceNotice) {
   if (item.sourceKind === 'monthlySpendingInsight') return `Monthly spending insight · ${item.period}`;
+  if (item.sourceKind === 'webhookNotice') {
+    const from = `From ${item.from}`;
+    return item.dueState === 'none' ? from : `${dueStateLabel(item.dueState, item.dueDate, from)} · ${from}`;
+  }
   const fallback =
     item.priority === 'high' ? 'High priority' : item.priority === 'low' ? 'Quiet notice' : 'Forwarded email';
   return 'dueState' in item && item.dueState ? dueStateLabel(item.dueState, item.dueDate, fallback) : fallback;
@@ -187,11 +191,12 @@ function dueStateLabel(
     >
       <div class="source-icon" aria-hidden="true">
         <TrendingUp v-if="item.sourceKind === 'monthlySpendingInsight'" :size="20" />
+        <Megaphone v-else-if="item.sourceKind === 'webhookNotice'" :size="20" />
         <Mail v-else :size="20" />
       </div>
       <p class="card-kicker">{{ sourceLabel(item) }}</p>
       <h3 :id="`${item.id}-title`">{{ item.title }}</h3>
-      <p class="source-detail">{{ item.detail }}</p>
+      <p v-if="item.detail" class="source-detail">{{ item.detail }}</p>
       <dl v-if="item.sourceKind === 'forwardedEmail' && item.facts.length > 0" class="source-facts">
         <div v-for="fact in item.facts" :key="`${fact.label}:${fact.value}`">
           <dt>{{ fact.label }}</dt>
@@ -199,13 +204,15 @@ function dueStateLabel(
         </div>
       </dl>
       <CardOverflowMenu :item-id="item.id" :label="item.title" @archive="$emit('archive', item)" />
-      <RouterLink
-        v-if="item.sourceApp === 'home'"
-        class="card-link"
-        :to="item.destination"
-        :aria-label="sourceLinkLabel(item)"
-      />
-      <a v-else class="card-link" :href="cardDestination(item.destination)" :aria-label="sourceLinkLabel(item)" />
+      <template v-if="'destination' in item">
+        <RouterLink
+          v-if="item.sourceApp === 'home'"
+          class="card-link"
+          :to="item.destination"
+          :aria-label="sourceLinkLabel(item)"
+        />
+        <a v-else class="card-link" :href="cardDestination(item.destination)" :aria-label="sourceLinkLabel(item)" />
+      </template>
     </article>
 
     <p v-if="sourceNotices.length === 0 && manualNotes.length === 0" class="board-empty">

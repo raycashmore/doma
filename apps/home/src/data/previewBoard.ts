@@ -74,6 +74,20 @@ export const PREVIEW_BOARD = {
     },
     {
       kind: 'sourceNotice',
+      id: 'webhookNotice:preview-assembly',
+      sourceKind: 'webhookNotice',
+      sourceApp: 'home',
+      from: 'Example Agent',
+      display: 'standard',
+      priority: 'low',
+      title: 'Be seated by 11:15 for the assembly',
+      detail: 'Award at the school hall, 11:30am.',
+      dueDate: '2026-07-16',
+      dueState: 'upcoming',
+      occurredAt: Date.parse('2026-07-12T02:00:00.000Z')
+    },
+    {
+      kind: 'sourceNotice',
       id: 'spendingInsight:2026-06',
       sourceKind: 'monthlySpendingInsight',
       sourceApp: 'budget',

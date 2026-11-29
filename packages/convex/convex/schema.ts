@@ -19,7 +19,7 @@ import {
   emailReminderDeliveryAttemptsTable,
   emailTriageAgentRunsTable
 } from './email/schema';
-import { boardArchivesTable, manualNotesTable } from './home/schema';
+import { boardArchivesTable, manualNotesTable, webhookNoticesTable } from './home/schema';
 import { spendingInsightDeliveryAttemptsTable, spendingInsightsTable } from './insights/schema';
 import { recipesTable, weeklyMealAgentRunsTable, weeklyMealPlansTable } from './meals/schema';
 import { paprikaConnectionsTable, paprikaImportedItemsTable } from './paprika/schema';
@@ -206,6 +206,7 @@ export default defineSchema({
   // ============================================================
   manualNotes: manualNotesTable,
   boardArchives: boardArchivesTable,
+  webhookNotices: webhookNoticesTable,
 
   // ============================================================
   // DEVICES — Long-lived device logins for the native apps

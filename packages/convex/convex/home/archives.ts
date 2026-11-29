@@ -4,7 +4,8 @@ import { mutation, type MutationCtx } from '../_generated/server';
 import { readActiveBoard } from './activeBoard';
 import { boardSourceKind } from './schema';
 
-export type BoardSourceKind = 'today' | 'meals' | 'forwardedEmail' | 'monthlySpendingInsight' | 'manualNote';
+export type BoardSourceKind =
+  'today' | 'meals' | 'forwardedEmail' | 'monthlySpendingInsight' | 'manualNote' | 'webhookNotice';
 
 type ArchiveMutationCtx = Pick<MutationCtx, 'auth' | 'db'>;
 type ArchiveArgs = { occurrenceId: string; sourceKind: BoardSourceKind };

@@ -435,6 +435,45 @@ describe('readActiveBoard', () => {
     ]);
   });
 
+  it('shows unexpired, undismissed webhook notices with their caller and due state', async () => {
+    const now = new Date('2026-07-13T22:00:00.000Z');
+    const ctx = createActiveBoardCtx({
+      briefing: null,
+      events: [],
+      plan: null,
+      recipes: [],
+      webhookNotices: [
+        webhookNotice('undated', { updatedAt: 5 }),
+        webhookNotice('upcoming', { eventDate: '2026-07-16', body: 'Hall doors open at 11.' }),
+        webhookNotice('expired', { expiresAt: now.getTime() }),
+        webhookNotice('dismissed'),
+        webhookNotice('past', { eventDate: '2026-07-13' })
+      ],
+      boardArchives: [boardArchive('webhookNotice:dismissed', 'webhookNotice')]
+    });
+
+    const result = await readActiveBoard(ctx as never, { now, timeZone: 'Australia/Sydney' });
+
+    expect(result.items.slice(2)).toEqual([
+      {
+        kind: 'sourceNotice',
+        id: 'webhookNotice:upcoming',
+        sourceKind: 'webhookNotice',
+        sourceApp: 'home',
+        from: 'Example Agent',
+        display: 'standard',
+        priority: 'low',
+        title: 'Notice upcoming',
+        detail: 'Hall doors open at 11.',
+        dueDate: '2026-07-16',
+        dueState: 'upcoming',
+        occurredAt: 1
+      },
+      expect.objectContaining({ id: 'webhookNotice:undated', dueState: 'none', from: 'Example Agent' }),
+      expect.objectContaining({ id: 'webhookNotice:past', dueState: 'none', priority: 'low', display: 'standard' })
+    ]);
+  });
+
   it('removes a generated line when any of its source events has been superseded', async () => {
     const currentEvent = scheduleEvent({ googleEventId: 'still-current' });
     const briefing = morningBriefing({
@@ -577,6 +616,7 @@ type ActiveBoardRows = {
   spendingInsights?: Record<string, unknown>[];
   manualNotes?: Record<string, unknown>[];
   boardArchives?: Record<string, unknown>[];
+  webhookNotices?: Record<string, unknown>[];
 };
 
 function createActiveBoardCtx(rows: ActiveBoardRows) {
@@ -591,17 +631,34 @@ function createActiveBoardCtx(rows: ActiveBoardRows) {
           if (table === 'boardArchives') return rows.boardArchives ?? [];
           return [];
         },
-        withIndex: (_index: string, apply?: (query: { eq: (_field: string, value: string) => string }) => unknown) => {
+        withIndex: (
+          _index: string,
+          apply?: (query: {
+            eq: (_field: string, value: string) => string;
+            gt: (_field: string, value: number) => number;
+          }) => unknown
+        ) => {
           let value = '';
+          let after = Number.NEGATIVE_INFINITY;
           apply?.({
             eq: (_field, expected) => {
               value = expected;
               return expected;
+            },
+            gt: (_field, lowerBound) => {
+              after = lowerBound;
+              return lowerBound;
             }
           });
 
           return {
-            collect: async () => (table === 'scheduleEvents' ? rows.events : []),
+            collect: async () => {
+              if (table === 'scheduleEvents') return rows.events;
+              if (table === 'webhookNotices') {
+                return (rows.webhookNotices ?? []).filter((notice) => (notice.expiresAt as number) > after);
+              }
+              return [];
+            },
             unique: async () => {
               if (table === 'briefings') return rows.briefing?.briefingKey === value ? rows.briefing : null;
               if (table === 'weeklyMealPlans') return rows.plan?.weekStart === value ? rows.plan : null;
@@ -617,6 +674,19 @@ function createActiveBoardCtx(rows: ActiveBoardRows) {
 
 function boardArchive(occurrenceId: string, sourceKind: string) {
   return { occurrenceId, sourceKind, archivedByUserId: 'household-user-1', archivedAt: 2 };
+}
+
+function webhookNotice(id: string, overrides: Record<string, unknown> = {}) {
+  return {
+    _id: id,
+    source: 'Example Agent',
+    dedupeKey: `key-${id}`,
+    title: `Notice ${id}`,
+    expiresAt: Date.parse('2026-07-20T00:00:00.000Z'),
+    createdAt: 1,
+    updatedAt: 1,
+    ...overrides
+  };
 }
 
 function manualNote(id: string, dueDate?: string) {

@@ -30,6 +30,7 @@ export async function readActiveBoard(ctx: ActiveBoardQueryCtx, options: ActiveB
     emailNotices,
     spendingInsights,
     manualNotes,
+    webhookNotices,
     boardArchives
   ] = await Promise.all([
     Promise.resolve(localDateRangeMs({ localDate, timeZone: options.timeZone })),
@@ -47,6 +48,10 @@ export async function readActiveBoard(ctx: ActiveBoardQueryCtx, options: ActiveB
     ctx.db.query('emailNotices').collect(),
     ctx.db.query('spendingInsights').collect(),
     ctx.db.query('manualNotes').collect(),
+    ctx.db
+      .query('webhookNotices')
+      .withIndex('by_expires_at', (q) => q.gt('expiresAt', options.now.getTime()))
+      .collect(),
     ctx.db.query('boardArchives').collect()
   ]);
 
@@ -195,6 +200,34 @@ export async function readActiveBoard(ctx: ActiveBoardQueryCtx, options: ActiveB
       );
     });
 
+  const webhookNoticeItems = webhookNotices
+    .map((notice) => {
+      // A notice is about an event, so a past date is not overdue: the event has happened.
+      const eventState = dueStateFor(notice.eventDate, localDate);
+      const dueState = eventState === 'overdue' ? ('none' as const) : eventState;
+      return {
+        kind: 'sourceNotice' as const,
+        id: `webhookNotice:${notice._id}`,
+        sourceKind: 'webhookNotice' as const,
+        sourceApp: 'home' as const,
+        /** The caller's own label, shown as "From …". */
+        from: notice.source,
+        display: 'standard' as const,
+        priority: dueState === 'dueToday' ? ('medium' as const) : ('low' as const),
+        title: notice.title,
+        detail: notice.body,
+        ...(notice.eventDate ? { dueDate: notice.eventDate } : {}),
+        dueState,
+        occurredAt: notice.updatedAt
+      };
+    })
+    .sort(
+      (left, right) =>
+        dueStateRank[left.dueState] - dueStateRank[right.dueState] ||
+        (left.dueDate ?? '').localeCompare(right.dueDate ?? '') ||
+        right.occurredAt - left.occurredAt
+    );
+
   const items = [
     {
       kind: 'today' as const,
@@ -225,6 +258,7 @@ export async function readActiveBoard(ctx: ActiveBoardQueryCtx, options: ActiveB
       dinner: mealName('dinner')
     },
     ...manualNoteItems,
+    ...webhookNoticeItems,
     ...emailNoticeItems,
     ...spendingInsightItems
   ];
