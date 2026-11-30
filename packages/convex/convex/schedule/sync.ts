@@ -88,8 +88,8 @@ async function performSync(ctx: ActionCtx): Promise<{ count: number; lastSyncedA
   return { count: rows.length, lastSyncedAt: syncedAt };
 }
 
-// Internal: the core sync exposed for the CLI (`convex run schedule/sync:run`)
-// and ops/testing — no auth, not client-callable.
+// Internal: the core sync for the calendar cron, the briefing run and the CLI
+// (`convex run schedule/sync:run`) — no auth, not client-callable.
 export const run = internalAction({
   args: {},
   handler: async (ctx) => performSync(ctx)

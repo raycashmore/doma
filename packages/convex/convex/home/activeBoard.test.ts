@@ -192,6 +192,34 @@ describe('readActiveBoard', () => {
     ]);
   });
 
+  it('lists today’s daily requirements as events when there is no briefing', async () => {
+    const requirement = {
+      googleEventId: 'sport-kit',
+      calendarId: 'requirements-calendar',
+      start: Date.parse('2026-07-13T23:00:00.000Z'),
+      end: Date.parse('2026-07-13T23:30:00.000Z'),
+      allDay: false,
+      title: 'Bring sports bag',
+      kind: 'dailyRequirements' as const,
+      who: [],
+      recurring: false,
+      htmlLink: 'https://calendar.example.test/event/sport-kit'
+    };
+    const ctx = createActiveBoardCtx({ briefing: null, events: [requirement], plan: null, recipes: [] });
+
+    const result = await readActiveBoard(ctx as never, {
+      now: new Date('2026-07-13T22:00:00.000Z'),
+      timeZone: 'Australia/Sydney'
+    });
+
+    expect(result.items[0]).toMatchObject({
+      kind: 'today',
+      briefingStatus: 'missing',
+      headline: 'Today',
+      laterToday: [{ title: 'Bring sports bag' }]
+    });
+  });
+
   it('returns an explicit empty state for a stored briefing with nothing to surface', async () => {
     const emptyBriefing = {
       briefingKey: 'morning:2026-07-19',

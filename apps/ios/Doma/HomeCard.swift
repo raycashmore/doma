@@ -54,10 +54,13 @@ struct HomeCard: View {
     let lines = presentation.todayLines(today)
     let shown = lines.prefix(HomeBoardPresentation.todayPreviewCount)
     return VStack(alignment: .leading, spacing: 8) {
-      Text(today.headline)
-        .domaFont(.cardHeadline)
-        .foregroundStyle(DomaColor.warmTextPrimary)
-        .lineLimit(2)
+      // Without a briefing the kicker already says "Today", as the meals card's kicker titles it.
+      if today.briefingStatus != .missing {
+        Text(today.headline)
+          .domaFont(.cardHeadline)
+          .foregroundStyle(DomaColor.warmTextPrimary)
+          .lineLimit(2)
+      }
       VStack(alignment: .leading, spacing: 4) {
         ForEach(shown) { line in labelled(line.label, line.text) }
         if lines.count > shown.count {

@@ -24,7 +24,12 @@ const props = defineProps<{
 
 defineEmits<{ retry: []; editNote: [note: ManualNote]; archive: [item: BoardItem] }>();
 
-const today = computed(() => props.data?.items.find((item) => item.kind === 'today'));
+// Without a briefing, Today is worth a card only while it has events left to list.
+const today = computed(() =>
+  props.data?.items
+    .filter((item) => item.kind === 'today')
+    .find((item) => item.briefingStatus !== 'missing' || item.laterToday.length > 0)
+);
 const meals = computed(() => props.data?.items.find((item) => item.kind === 'meals'));
 const sourceNotices = computed(
   () => props.data?.items.filter((item): item is SourceNotice => item.kind === 'sourceNotice') ?? []
@@ -124,11 +129,11 @@ function dueStateLabel(
     <article v-if="today" class="board-card today-card" :aria-labelledby="`${today.id}-title`">
       <div class="card-kicker">
         <Sun :size="16" aria-hidden="true" />
-        <span>MORNING BRIEFING · {{ briefingTime(today.generatedAt) }}</span>
+        <span v-if="today.briefingStatus === 'missing'">TODAY</span>
+        <span v-else>MORNING BRIEFING · {{ briefingTime(today.generatedAt) }}</span>
       </div>
-      <h3 :id="`${today.id}-title`">{{ today.headline }}</h3>
-      <p v-if="today.briefingStatus === 'missing'" class="briefing-empty">No morning briefing is available yet.</p>
-      <p v-else-if="today.briefingStatus === 'empty'" class="briefing-empty">
+      <h3 :id="`${today.id}-title`" :class="{ 'sr-only': today.briefingStatus === 'missing' }">{{ today.headline }}</h3>
+      <p v-if="today.briefingStatus === 'empty'" class="briefing-empty">
         Nothing needs attention in the morning briefing.
       </p>
 
@@ -137,7 +142,9 @@ function dueStateLabel(
           <span aria-hidden="true" />Morning · {{ briefingLine(line) }}
         </p>
         <p v-for="event in today.laterToday" :key="event.id" class="today-line afternoon-line">
-          <span aria-hidden="true" />Afternoon · {{ eventLine(event) }} · {{ eventTime(event) }}
+          <span aria-hidden="true" />{{ today.briefingStatus === 'missing' ? '' : 'Afternoon · '
+          }}{{ eventLine(event) }} ·
+          {{ eventTime(event) }}
         </p>
       </div>
 

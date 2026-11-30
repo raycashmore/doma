@@ -79,7 +79,7 @@ property names.
 
 ### Schedule ingestion (Google Calendar)
 
-The `schedule` app's Convex backend syncs a family's Google calendars via a service account on demand (the app triggers a refresh on load and via a manual button — no cron). It reads four additional Convex env vars: `GOOGLE_SA_KEY`, `SCHEDULE_CALENDARS`, `SCHEDULE_MEMBERS`, and `SCHEDULE_TZ`. These hold real names and calendar ids, so they live only in Convex env — never in git. Setup steps are in [`docs/schedule-ingestion-setup.md`](schedule-ingestion-setup.md).
+The `schedule` app's Convex backend syncs a family's Google calendars via a service account: a Convex cron every 30 minutes, plus a refresh when the app loads and from its manual button. It reads four additional Convex env vars: `GOOGLE_SA_KEY`, `SCHEDULE_CALENDARS`, `SCHEDULE_MEMBERS`, and `SCHEDULE_TZ`. These hold real names and calendar ids, so they live only in Convex env — never in git. Setup steps are in [`docs/schedule-ingestion-setup.md`](schedule-ingestion-setup.md).
 
 ## Step 2 — Clerk production environment
 
@@ -614,6 +614,27 @@ stored latest insight plus the trailing months of data that produced it, using
 `OPENAI_API_KEY` and `SPENDING_INSIGHT_AI_MODEL` on Convex; when either is unset
 the capability replies with a generic failure message, and when no insight is
 stored yet it says so instead of inventing commentary.
+
+### Pausing scheduled Telegram messages
+
+The messages Doma sends on its own (morning and afternoon briefings, forwarded
+email reminders and monthly spending insight messages) are paused unless the
+Convex env var `SCHEDULED_TELEGRAM_MESSAGES` is exactly `on`. To turn them back
+on, set it on the target deployment (add `--prod` for production):
+
+```bash
+pnpm --filter @repo/convex exec convex env set SCHEDULED_TELEGRAM_MESSAGES on
+```
+
+Remove the variable to pause again. Each job reads it when it runs. While paused,
+the briefing run does nothing (no sync and no generation) and no job records a
+send attempt. Calendar sync, email triage, spending insight generation, replies
+to a person's own Telegram messages and `/briefing` carry on. On resume, no old
+briefing is sent, an email reminder sends only if it fell due in the last 48
+hours and its due date has not begun, and the latest unsent spending insight
+sends.
+
+The delivery descriptions in this file apply while the setting is on.
 
 Morning briefing delivery runs from Convex scheduled functions, not Vercel Cron. This keeps
 the Bot gateway deployable on Vercel Hobby, where frequent cron schedules are

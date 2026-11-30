@@ -24,6 +24,10 @@ type SpendingInsightDeliveryRunnerRefs = {
   runDueSpendingInsightDelivery: FunctionReference<'action', 'internal', Record<string, never>, unknown>;
 };
 
+type ScheduleSyncRefs = {
+  run: FunctionReference<'action', 'internal', Record<string, never>, unknown>;
+};
+
 type MealAgentCleanupRefs = {
   deleteExpiredRuns: FunctionReference<'mutation', 'internal', Record<string, never>, unknown>;
 };
@@ -78,6 +82,8 @@ const insightDeliveryRunner: SpendingInsightDeliveryRunnerRefs = (
   }
 ).insights.deliveryRunner;
 
+const scheduleSync: ScheduleSyncRefs = (internal as unknown as { schedule: { sync: ScheduleSyncRefs } }).schedule.sync;
+
 const mealAgentCleanup: MealAgentCleanupRefs = (
   internal as unknown as { meals: { agentCleanup: MealAgentCleanupRefs } }
 ).meals.agentCleanup;
@@ -95,6 +101,7 @@ crons.interval(
   { hours: 24 },
   briefingDeliveryScheduleStore.reconcileMorningBriefingDeliverySchedule
 );
+crons.interval('calendar sync', { minutes: 30 }, scheduleSync.run);
 crons.interval('forwarded email triage', { minutes: 15 }, emailTriage.runDueForwardedEmailTriage);
 crons.interval('monthly spending insight sweep', { hours: 12 }, insightGeneration.runDueSpendingInsightSweep);
 crons.interval('monthly spending insight delivery', { hours: 1 }, insightDeliveryRunner.runDueSpendingInsightDelivery);

@@ -64,7 +64,10 @@ export async function readActiveBoard(ctx: ActiveBoardQueryCtx, options: ActiveB
     line.sourceIds.length === 0 || line.sourceIds.every((sourceId) => eventBySourceId.has(sourceId));
   const isLaterToday = (event: (typeof events)[number]) =>
     event.start < dayEnd && event.end > dayStart && event.end > options.now.getTime();
-  const fallbackLaterEvents = events.filter((event) => isLaterToday(event) && event.kind !== 'dailyRequirements');
+  // A briefing covers daily requirements in its own lines, so only a day without one lists them as events.
+  const fallbackLaterEvents = events.filter(
+    (event) => isLaterToday(event) && (!briefing || event.kind !== 'dailyRequirements')
+  );
   const afternoonLines = briefing?.briefing.afternoon.filter(isCurrentBriefingLine) ?? [];
   const curatedLaterToday = afternoonLines.flatMap((line) => {
     const linkedEvents = line.sourceIds.flatMap((sourceId) => {

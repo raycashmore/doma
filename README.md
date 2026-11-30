@@ -26,7 +26,7 @@ Doma gives each problem a focused surface:
 - **Schedule** reshapes shared calendars into a readable week for the household.
 - **Lists** supports flexible personal and shared checklists with typed properties.
 - **Meals** is the household cookbook and weekday meal planner, with reviewable AI suggestions that fill only empty slots while recipes remain separate from shopping-list items.
-- **AI Bot** turns calendar details into short, actionable morning briefings, delivered through a provider-neutral notification gateway.
+- **AI Bot** turns calendar details into short, actionable morning briefings, delivered through a provider-neutral notification gateway. Scheduled messages are [currently paused](docs/deployment.md#pausing-scheduled-telegram-messages).
 - **Forwarded email triage** keeps useful household notices on Home and sends only high-confidence, important obligations as day-before reminders.
 
 <table>

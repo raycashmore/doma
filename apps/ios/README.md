@@ -35,7 +35,8 @@ Shared / Personal filter; items are added from a capsule at the foot of the list
 Home shows the household board from `home/activeBoard`, as the web Home does: Today's briefing,
 Today's Meals, shared notes and forwarded-email and spending notices. Each card shows a little and
 opens a detail sheet with the rest. Today is hidden when there is no briefing and nothing later
-today, and Meals when neither meal is planned. Notes can be added and edited (they cannot be
+today, and Meals when neither meal is planned. Without a briefing, Today's kicker is its title and
+each event, daily requirements included, is labelled with its time. Notes can be added and edited (they cannot be
 deleted), and any card can be archived, which hides it for the whole household. iPad lays the cards
 out as a bento with the web board's flex weights and its 1120 px breakpoint (`BoardBentoLayout`), but with
 narrower Today and spending cards, so any two share a row on an 11-inch iPad in landscape.
