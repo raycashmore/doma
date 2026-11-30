@@ -9,11 +9,13 @@ import {
   parseBotGatewayOrigin,
   parseRecipientUserIds
 } from '../schedule/reminders';
+import { scheduledMessagesPaused } from '../scheduledMessages';
 import { botMorningBriefingFromStoreResult } from './botBriefing';
 import {
   type BotMorningBriefing,
   type BriefingDeliveryAttempt,
   deliverySlotForTime,
+  emptyCounts,
   type MorningBriefingDeliveryCounts,
   runMorningBriefingDeliveryCycle
 } from './delivery';
@@ -137,6 +139,8 @@ function formatLocalDate(ms: number, timeZone: string) {
 export const runDueMorningBriefingDelivery = internalAction({
   args: {},
   handler: async (ctx) => {
+    if (scheduledMessagesPaused()) return emptyCounts();
+
     const serviceToken = process.env.BOT_SERVICE_TOKEN;
     if (!serviceToken) throw new Error('BOT_SERVICE_TOKEN env var is required for morning briefing delivery');
 

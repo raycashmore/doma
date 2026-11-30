@@ -106,7 +106,7 @@ function deliveryKey(briefingKey: string, slot: BriefingDeliverySlot) {
   return `${briefingKey}:${slot}`;
 }
 
-function emptyCounts(overrides: Partial<MorningBriefingDeliveryCounts> = {}): MorningBriefingDeliveryCounts {
+export function emptyCounts(overrides: Partial<MorningBriefingDeliveryCounts> = {}): MorningBriefingDeliveryCounts {
   return {
     processed: 0,
     sent: 0,

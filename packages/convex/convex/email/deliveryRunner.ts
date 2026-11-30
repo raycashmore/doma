@@ -8,6 +8,7 @@ import {
   parseBotGatewayOrigin,
   parseRecipientUserIds
 } from '../schedule/reminders';
+import { scheduledMessagesPaused } from '../scheduledMessages';
 import {
   type EmailReminderDeliveryAttempt,
   type EmailReminderForDelivery,
@@ -48,6 +49,8 @@ export function emailReminderRecipientUserIdsFromEnv(env: { FORWARDED_EMAIL_NOTI
 }
 
 async function deliverDueEmailReminders(ctx: Pick<ActionCtx, 'runQuery' | 'runMutation'>, nowMs: number) {
+  if (scheduledMessagesPaused()) return { processed: 0, sent: 0, skipped: 0, failed: 0 };
+
   const botServiceToken = process.env.BOT_SERVICE_TOKEN;
   if (!botServiceToken) throw new Error('BOT_SERVICE_TOKEN env var is required for email reminder delivery');
   const recipientUserIds = emailReminderRecipientUserIdsFromEnv({

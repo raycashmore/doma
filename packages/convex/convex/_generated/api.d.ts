@@ -101,6 +101,7 @@ import type * as schedule_reminders from "../schedule/reminders.js";
 import type * as schedule_sync from "../schedule/sync.js";
 import type * as schedule_syncPolicy from "../schedule/syncPolicy.js";
 import type * as schedule_week from "../schedule/week.js";
+import type * as scheduledMessages from "../scheduledMessages.js";
 import type * as seed from "../seed.js";
 import type * as signedIn from "../signedIn.js";
 import type * as spending from "../spending.js";
@@ -207,6 +208,7 @@ declare const fullApi: ApiFromModules<{
   "schedule/sync": typeof schedule_sync;
   "schedule/syncPolicy": typeof schedule_syncPolicy;
   "schedule/week": typeof schedule_week;
+  scheduledMessages: typeof scheduledMessages;
   seed: typeof seed;
   signedIn: typeof signedIn;
   spending: typeof spending;

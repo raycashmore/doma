@@ -5,6 +5,7 @@ const cronMocks = vi.hoisted(() => ({
   interval: vi.fn(),
   morningBriefingDelivery: Symbol('morningBriefingDelivery'),
   morningBriefingScheduleReconciliation: Symbol('morningBriefingScheduleReconciliation'),
+  calendarSync: Symbol('calendarSync'),
   emailTriage: Symbol('emailTriage'),
   emailNoticeDelivery: Symbol('emailNoticeDelivery'),
   scheduleReminderDelivery: Symbol('scheduleReminderDelivery'),
@@ -44,6 +45,7 @@ vi.mock('./_generated/api', () => ({
       retentionCleanup: { clearExpiredContent: cronMocks.emailRetentionCleanup }
     },
     schedule: {
+      sync: { run: cronMocks.calendarSync },
       reminderRunner: {
         runDueScheduleReminders: cronMocks.scheduleReminderDelivery
       }
@@ -65,7 +67,7 @@ describe('Convex cron registration', () => {
   it('registers proactive notification delivery without restoring event-level schedule reminders', async () => {
     await import('./crons');
 
-    expect(cronMocks.interval).toHaveBeenCalledTimes(6);
+    expect(cronMocks.interval).toHaveBeenCalledTimes(7);
     expect(cronMocks.daily).toHaveBeenCalledTimes(3);
     expect(cronMocks.interval).toHaveBeenCalledWith(
       'morning briefing delivery schedule reconciliation',
@@ -77,6 +79,7 @@ describe('Convex cron registration', () => {
       { hourUTC: 15, minuteUTC: 0 },
       cronMocks.mealAgentCleanup
     );
+    expect(cronMocks.interval).toHaveBeenCalledWith('calendar sync', { minutes: 30 }, cronMocks.calendarSync);
     expect(cronMocks.interval).toHaveBeenCalledWith('forwarded email triage', { minutes: 15 }, cronMocks.emailTriage);
     expect(cronMocks.interval).toHaveBeenCalledWith(
       'monthly spending insight sweep',

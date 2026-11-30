@@ -134,9 +134,9 @@ stale proposal writes nothing. A daily Convex cron removes expired traces.
 
 The `schedule/` module (`packages/convex/convex/schedule/`) ingests a family's
 Google calendars, read-only — a different shape from the financial tables (no
-derive-at-read; the tables are a cache of an external source). Sync is
-**on demand** (triggered by the app on load + a manual refresh button), not a
-cron:
+derive-at-read; the tables are a cache of an external source). A Convex cron
+syncs every 30 minutes, and the app also syncs on load and from a manual
+refresh button:
 
 - `schema.ts` — the `scheduleEvents` table (one row per expanded event
   instance, indexed `by_start`) and the single-row `scheduleSyncMeta`
@@ -193,6 +193,11 @@ then apply their small keyword bolding rule.
 Docs and tests must use generic member, calendar, and event labels. Generated
 briefing text can contain private household schedule details, so do not copy it
 into committed fixtures.
+
+Calendar sync has its own 30-minute cron and does not depend on briefing
+delivery. Scheduled Telegram messages (briefings, email reminders and spending
+insights) are off unless
+[turned on](deployment.md#pausing-scheduled-telegram-messages).
 
 Scheduled delivery is scheduled by a 24-hour Convex reconciler during the local
 `07:45 <= time < 08:15` morning retry window every day and the

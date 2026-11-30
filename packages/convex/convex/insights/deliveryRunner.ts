@@ -3,6 +3,7 @@ import type { FunctionReference } from 'convex/server';
 import { internal } from '../_generated/api';
 import { internalAction } from '../_generated/server';
 import { createBotGatewayNotificationSender, parseRecipientUserIds } from '../schedule/reminders';
+import { scheduledMessagesPaused } from '../scheduledMessages';
 import {
   runSpendingInsightDeliveryCycle,
   type SpendingInsightDeliveryAttempt,
@@ -71,6 +72,8 @@ const deliveryStore: SpendingInsightDeliveryStoreRefs = (
 export const runDueSpendingInsightDelivery = internalAction({
   args: {},
   handler: async (ctx) => {
+    if (scheduledMessagesPaused()) return { processed: 0, sent: 0, skipped: 0, failed: 0 };
+
     const config = spendingInsightDeliveryConfigFromEnv({
       BOT_SERVICE_TOKEN: process.env.BOT_SERVICE_TOKEN,
       BOT_GATEWAY_ORIGIN: process.env.BOT_GATEWAY_ORIGIN,
