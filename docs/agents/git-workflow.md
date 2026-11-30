@@ -1,8 +1,8 @@
 # Git Workflow
 
-A change confined to `apps/ios/` runs the iOS checks instead: the tests with strict warnings from
-[the iOS app guide](../../apps/ios/README.md#running-the-tests), the check scripts in
-`.github/workflows/ios.yml`, and `pnpm exec prettier --check` on any changed Markdown.
+A change confined to `apps/ios/` runs the iOS checks instead: `apps/ios/scripts/check.sh` and the
+tests with strict warnings from [the iOS app guide](../../apps/ios/README.md#running-the-tests), plus
+`pnpm exec prettier --check` on any changed Markdown.
 
 Otherwise, before committing, run all four code checks:
 

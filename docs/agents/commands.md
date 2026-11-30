@@ -54,6 +54,14 @@ After adding a Convex module, run `pnpm --filter @repo/convex codegen` and commi
 refreshed `convex/_generated/`. Codegen uploads functions to the deployment it targets, so the
 script refuses unless the root env file names a `local:` deployment.
 
+To run one function or read a table by hand, use `npx convex run <module>:<function>` or
+`npx convex data <table>` in `packages/convex`. There the CLI reads `packages/convex/.env.local`,
+not the root file the repo scripts load, so first confirm that one is local
+(`~/.claude/bin/env-prefix packages/convex/.env.local CONVEX_DEPLOYMENT` starts `local:`, or ask
+the owner to check) and that `CONVEX_DEPLOY_KEY` is unset. Leave env files out of the command
+itself: the secret guard rejects the whole command, including its other steps. Don't print rows
+that hold tokens or household data.
+
 `pnpm convex` starts `convex-local-backend` on port 3210 and pushes functions to it. Stop it with
 Ctrl-C. Killing only the `convex dev` process leaves the backend running old code, and the next
 `pnpm convex` refuses to start ("A local backend is still running on port 3210"). Stop the stray
