@@ -1,0 +1,7 @@
+// The app target: the shared signed settings, plus the push entitlement while push is on. The widget
+// stays on Signed.xcconfig, so it never carries it.
+#include "Signed.xcconfig"
+CODE_SIGN_ENTITLEMENTS = Config/$(DOMA_APP_ENTITLEMENTS_$(DOMA_APNS_ENVIRONMENT))
+DOMA_APP_ENTITLEMENTS_ = Doma.entitlements
+DOMA_APP_ENTITLEMENTS_development = DomaPush.entitlements
+DOMA_APP_ENTITLEMENTS_production = DomaPush.entitlements

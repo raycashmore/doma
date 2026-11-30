@@ -17,6 +17,7 @@ struct DomaDeviceLoginTests {
     let answer = Mutex(Answer.issue)
     let exchanges = Mutex(0)
     let revoked = Mutex<[String]>([])
+    let registered = Mutex<[String]>([])
     let expiresIn: TimeInterval
     /// How long the first swap takes, so a test can overtake it.
     let firstDelay: Int
@@ -43,7 +44,10 @@ struct DomaDeviceLoginTests {
           case .fail: throw Unreachable()
           }
         },
-        revoke: { [self] deviceId, _ in revoked.withLock { $0.append(deviceId) } }
+        revoke: { [self] deviceId, _ in revoked.withLock { $0.append(deviceId) } },
+        registerPush: { [self] deviceId, pushToken, environment, token in
+          registered.withLock { $0.append("\(deviceId) \(pushToken) \(environment.rawValue) \(token)") }
+        }
       )
     }
   }
@@ -142,6 +146,26 @@ struct DomaDeviceLoginTests {
     #expect(try await login.isLinked() == false)
   }
 
+  @Test func registersAPushTokenForThisDeviceWithItsOwnToken() async throws {
+    let server = FakeServer()
+    let login = try await linked(server)
+    defer { keychain.delete() }
+
+    try await login.registerPush(token: "fake-push-token", environment: .sandbox)
+
+    #expect(server.registered.withLock { $0 } == ["device_1 fake-push-token sandbox fake-token-1"])
+  }
+
+  @Test func registersNoPushTokenWithoutALogin() async throws {
+    let server = FakeServer()
+    let login = DomaDeviceLogin(keychain: keychain, transport: server.transport)
+
+    await #expect(throws: DomaDeviceLogin.Failure.notLinked) {
+      try await login.registerPush(token: "fake-push-token", environment: .sandbox)
+    }
+    #expect(server.registered.withLock { $0 }.isEmpty)
+  }
+
   @Test func storesTheLoginOnThisDeviceOnly() async throws {
     _ = try await linked(FakeServer())
     defer { keychain.delete() }
@@ -168,7 +192,8 @@ struct DomaDeviceLoginTests {
       let transport = DomaDeviceLogin.Transport(
         link: { _, _ in throw error },
         exchange: { _ in .rejected },
-        revoke: { _, _ in }
+        revoke: { _, _ in },
+        registerPush: { _, _, _, _ in }
       )
       let login = DomaDeviceLogin(keychain: keychain, transport: transport)
       do {

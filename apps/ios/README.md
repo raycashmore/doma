@@ -46,6 +46,26 @@ web, so two people editing different fields of one note at once keep only the la
 The spending insight's sheet has Open Spending, which moves to the Spending tab.
 Settings, from the Home header, holds Sign out; Lists keeps its own Sign out and Paprika.
 
+## Notice alerts
+
+A new, unexpired [webhook notice](../../docs/notice-webhook.md) alerts every signed-in device that
+allows notifications. The lock screen shows its title and details, with no source label, and a tap
+opens its card on Home. Once signed in and unlocked, the app asks for permission, then sends its APNs
+token to `devices/push:register` on every return to the app. Signing out unregisters the device and
+clears the alerts already shown.
+
+Push is on where `DOMA_APNS_ENVIRONMENT` is set (`Config/Doma.xcconfig`): the simulator only, until
+the paid Apple team. The value is both the signed `aps-environment`, on the app and never the widget
+(`Config/App.xcconfig`), and the environment the app reports to the server. Server side:
+[notice alerts](../../docs/deployment.md#ios-notice-alerts-apns).
+
+To check an alert in the simulator, run `agent-device push <bundle id> <payload.json>` with
+`{"aps":{"alert":{"title":"…","body":"…"},"sound":"default"},"boardItemId":"webhookNotice:<id>"}`.
+The banner is brief, so press it in the same command (about point 195,73 on the iPhone 17e). Check a
+tap with the app open, behind another app and closed: only the last two have the app finish the tap
+from the background, where one handler crashed it. If a tap ends on the Home Screen, look for a crash
+report in `~/Library/Logs/DiagnosticReports`. The simulator cannot show that Apple delivers an alert.
+
 ## Spending
 
 Spending ports the web Budget's figures for a chosen run of months, read-only, for the whole household.

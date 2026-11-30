@@ -24,6 +24,15 @@ struct DomaApp: App {
             PrivacyCover()
           }
         }
+        .onChange(of: appDelegate.alerts.deviceTokenCount, initial: true) {
+          guard let token = appDelegate.alerts.deviceToken else { return }
+          Task { await session.registerForAlerts(deviceToken: token) }
+        }
+        .onChange(of: appDelegate.alerts.tappedBoardItemId, initial: true) { _, id in
+          guard let id else { return }
+          appDelegate.alerts.tappedBoardItemId = nil
+          session.homeOpenRequest.openCard(id)
+        }
         .onOpenURL { url in
           if url == DomaCalendarLink.url {
             UIApplication.shared.open(DomaCalendarLink.calendar)
