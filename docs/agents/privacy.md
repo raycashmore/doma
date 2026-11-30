@@ -37,7 +37,8 @@ of production configuration.
 ## Device login secrets
 
 Secret material means device secrets, their hashes, issued device tokens, the device signing key
-(`DEVICE_JWT_PRIVATE_KEY`), `CLERK_SECRET_KEY`, and anything read from the Keychain. These rules bind
+(`DEVICE_JWT_PRIVATE_KEY`), `CLERK_SECRET_KEY`, APNs push tokens, the APNs signing key
+(`APNS_PRIVATE_KEY`) and its provider tokens, and anything read from the Keychain. These rules bind
 every agent working on device login (see [Auth](../auth.md#device-login)):
 
 1. Never print, log or echo secret material, in code or in the session. In code that covers `print`,

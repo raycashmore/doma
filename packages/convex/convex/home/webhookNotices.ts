@@ -2,7 +2,7 @@ import { v } from 'convex/values';
 
 import { internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
-import { httpAction, internalMutation, type MutationCtx } from '../_generated/server';
+import { httpAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from '../_generated/server';
 import { isCalendarDate, shiftCalendarDate, zonedCalendarDateTimeMs } from '../calendarDate';
 
 // `POST /api/notices`: trusted callers post a notice to the household noticeboard. The route only
@@ -109,7 +109,7 @@ export function defaultExpiresAt(eventDate: string | undefined, nowMs: number, t
 export type UpsertWebhookNoticeResult =
   { status: 'created' | 'updated'; id: Id<'webhookNotices'> } | { status: 'limited' };
 
-type UpsertCtx = Pick<MutationCtx, 'db'>;
+type UpsertCtx = Pick<MutationCtx, 'db' | 'scheduler'>;
 
 export async function upsertWebhookNoticeHandler(
   ctx: UpsertCtx,
@@ -151,8 +151,30 @@ export async function upsertWebhookNoticeHandler(
     ...content,
     createdAt: now
   });
+  // Only a new notice that is still current alerts devices. Updates never do, including one that
+  // revives an expired notice: a caller creates a new notice to alert again.
+  if (content.expiresAt > now) {
+    await ctx.scheduler.runAfter(0, internal.push.noticeAlert.send, { noticeId: id });
+  }
   return { status: 'created', id };
 }
+
+export async function noticeForAlertHandler(
+  ctx: Pick<QueryCtx, 'db'>,
+  { noticeId }: { noticeId: Id<'webhookNotices'> },
+  now: number
+) {
+  const notice = await ctx.db.get(noticeId);
+  if (!notice || notice.expiresAt <= now) return null;
+  return { title: notice.title, body: notice.body, expiresAt: notice.expiresAt };
+}
+
+/** What an alert shows, or null once the notice is gone or has expired. */
+export const noticeForAlert = internalQuery({
+  args: { noticeId: v.id('webhookNotices') },
+  returns: v.union(v.object({ title: v.string(), body: v.optional(v.string()), expiresAt: v.number() }), v.null()),
+  handler: (ctx, args) => noticeForAlertHandler(ctx, args, Date.now())
+});
 
 export const upsertWebhookNotice = internalMutation({
   args: {

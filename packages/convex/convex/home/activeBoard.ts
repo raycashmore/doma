@@ -5,7 +5,7 @@ import { localDateRangeMs, morningBriefingKey, sourceIdForEvent } from '../brief
 import { calendarDateInTimeZone, weekFactsForCalendarDate } from '../calendarDate';
 import { pickLatestSpendingInsight } from '../insights/latest';
 import { displayMembersFromConfig, parseScheduleMembers, type ScheduleDisplayMember } from '../schedule/config';
-import { dueStateFor, dueStateRank, isActiveEmailNotice } from './boardRules';
+import { dueStateFor, dueStateRank, isActiveEmailNotice, webhookNoticeBoardId } from './boardRules';
 
 type ActiveBoardQueryCtx = Pick<QueryCtx, 'auth' | 'db'>;
 
@@ -210,7 +210,7 @@ export async function readActiveBoard(ctx: ActiveBoardQueryCtx, options: ActiveB
       const dueState = eventState === 'overdue' ? ('none' as const) : eventState;
       return {
         kind: 'sourceNotice' as const,
-        id: `webhookNotice:${notice._id}`,
+        id: webhookNoticeBoardId(notice._id),
         sourceKind: 'webhookNotice' as const,
         sourceApp: 'home' as const,
         /** The caller's own label, shown as "From …". */

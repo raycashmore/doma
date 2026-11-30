@@ -1,5 +1,10 @@
 import type { Doc } from '../_generated/dataModel';
 
+/** A posted notice's card on the board. An alert for the notice names it, so a tap can open it. */
+export function webhookNoticeBoardId(noticeId: string) {
+  return `webhookNotice:${noticeId}`;
+}
+
 export type DueState = 'overdue' | 'dueToday' | 'upcoming' | 'none';
 
 export const dueStateRank = { overdue: 0, dueToday: 1, upcoming: 2, none: 3 } satisfies Record<DueState, number>;
