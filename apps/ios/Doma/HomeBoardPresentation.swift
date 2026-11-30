@@ -48,6 +48,7 @@ struct HomeBoardPresentation {
   func kicker(for item: DomaBoardItem) -> String {
     switch item {
     case .today(let today):
+      if today.briefingStatus == .missing { return "Today" }
       guard let generatedAt = today.generatedAt else { return "Morning briefing" }
       return "Morning briefing · \(time(generatedAt))"
     case .meals: return "Today's meals"
@@ -101,32 +102,28 @@ struct HomeBoardPresentation {
   // MARK: Today
 
   struct TodayLine: Equatable, Identifiable {
-    enum Kind { case morning, later, watchout }
     let id: String
-    let kind: Kind
+    let label: String
     let text: String
-
-    var label: String {
-      switch kind {
-      case .morning: "Morning"
-      case .later: "Afternoon"
-      case .watchout: "Watch out"
-      }
-    }
   }
 
   /// Morning items, then events later today, then watch-outs, worded as on the web.
   func todayLines(_ today: DomaBoardToday) -> [TodayLine] {
     let morning = today.morning.enumerated().map { index, line in
-      TodayLine(id: "morning-\(index)", kind: .morning, text: Self.withWho(line.who, line.text))
+      TodayLine(id: "morning-\(index)", label: "Morning", text: Self.withWho(line.who, line.text))
     }
     let later = today.laterToday.map { event in
-      TodayLine(
-        id: "later-\(event.id)", kind: .later,
-        text: "\(Self.withWho(event.who, event.title)) · \(event.allDay ? "All day" : time(event.start))")
+      let title = Self.withWho(event.who, event.title)
+      let start = event.allDay ? "All day" : time(event.start)
+      // Without a briefing the events can fall at any time of day, so each is labelled with its own.
+      let isUnbriefed = today.briefingStatus == .missing
+      return TodayLine(
+        id: "later-\(event.id)",
+        label: isUnbriefed ? start : "Afternoon",
+        text: isUnbriefed ? title : "\(title) · \(start)")
     }
     let watchouts = today.watchouts.enumerated().map { index, line in
-      TodayLine(id: "watchout-\(index)", kind: .watchout, text: line.text)
+      TodayLine(id: "watchout-\(index)", label: "Watch out", text: line.text)
     }
     return morning + later + watchouts
   }

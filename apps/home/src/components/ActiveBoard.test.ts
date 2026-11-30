@@ -329,9 +329,37 @@ describe('ActiveBoard', () => {
       }
     });
 
-    expect(screen.getByText('No morning briefing is available yet.')).not.toBeNull();
+    expect(screen.queryByRole('article', { name: 'Today' })).toBeNull();
     expect(screen.getByText('School lunch · Not planned')).not.toBeNull();
     expect(screen.getByText('Dinner · Not planned')).not.toBeNull();
+  });
+
+  it('lists today’s events without mentioning a briefing or an afternoon when there is no briefing', () => {
+    renderBoard({
+      props: {
+        data: {
+          ...completeBoard,
+          items: completeBoard.items.map((item) =>
+            item.kind === 'today'
+              ? {
+                  ...item,
+                  briefingStatus: 'missing' as const,
+                  headline: 'Today',
+                  generatedAt: null,
+                  morning: [],
+                  watchouts: []
+                }
+              : item
+          )
+        },
+        isPending: false,
+        error: null
+      }
+    });
+
+    const today = screen.getByRole('article', { name: 'Today' });
+    expect(today.textContent).toContain('memberB — Bring sports bag');
+    expect(today.textContent).not.toMatch(/morning briefing|afternoon/i);
   });
 
   it('shows a calm state when today’s stored briefing has no items', () => {

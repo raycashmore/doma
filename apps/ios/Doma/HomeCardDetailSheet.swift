@@ -93,7 +93,9 @@ struct HomeCardDetailSheet: View {
     case .today(let today):
       let lines = presentation.todayLines(today)
       if lines.isEmpty {
-        Text("Nothing needs attention in the morning briefing.")
+        Text(
+          today.briefingStatus == .missing
+            ? "Nothing else today." : "Nothing needs attention in the morning briefing.")
           .domaFont(.body)
           .foregroundStyle(DomaColor.warmTextSecondary)
       } else {

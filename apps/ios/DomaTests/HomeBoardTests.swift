@@ -107,6 +107,18 @@ struct HomeBoardTests {
     #expect(lines[1].text.hasPrefix("Adult B — Dentist · "))
   }
 
+  @Test func wordsTodayWithoutABriefing() throws {
+    let event = #"{"id":"e","title":"Dentist","start":1794725100000,"end":1794727800000,"allDay":false,"who":[]}"#
+    let presentation = try todayOnly(status: "missing", laterToday: event)
+    let item = presentation.board.items[0]
+    guard case .today(let today) = item else { Issue.record("expected today"); return }
+    #expect(presentation.kicker(for: item) == "Today")
+    let line = try #require(presentation.todayLines(today).first)
+    #expect(line.text == "Dentist")
+    #expect(line.label != "Afternoon")
+    #expect(line.label.contains(":"))
+  }
+
   @Test func noteDraftChecksTheServerLimits() {
     let sydney = TimeZone(identifier: "Australia/Sydney")!
     var draft = ManualNoteDraft(timeZone: sydney)
