@@ -5,6 +5,7 @@ import { JWT } from 'google-auth-library';
 
 import { internal } from '../_generated/api';
 import { action, type ActionCtx, internalAction } from '../_generated/server';
+import { isLocalDeployment } from '../localDeployment';
 import { parseJsonEnv, parseScheduleCalendars, parseScheduleMembers } from './config';
 import { normalizePrivateKey } from './credentials';
 import { type GoogleEvent, type ScheduleEventRow, toScheduleEvent } from './mapping';
@@ -88,11 +89,21 @@ async function performSync(ctx: ActionCtx): Promise<{ count: number; lastSyncedA
   return { count: rows.length, lastSyncedAt: syncedAt };
 }
 
-// Internal: the core sync for the calendar cron, the briefing run and the CLI
+// Internal: the core sync for the briefing run and the CLI
 // (`convex run schedule/sync:run`) — no auth, not client-callable.
 export const run = internalAction({
   args: {},
   handler: async (ctx) => performSync(ctx)
+});
+
+// The calendar cron. A local backend with calendar credentials would otherwise put real events
+// over its placeholder ones, so there the timer runs only when SCHEDULE_TIMER_LOCAL is `on`.
+export const runOnTimer = internalAction({
+  args: {},
+  handler: async (ctx) => {
+    if (isLocalDeployment() && process.env.SCHEDULE_TIMER_LOCAL !== 'on') return null;
+    return performSync(ctx);
+  }
 });
 
 // Public, Clerk-gated entry point the schedule app calls — on load and from the

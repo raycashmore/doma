@@ -25,7 +25,7 @@ type SpendingInsightDeliveryRunnerRefs = {
 };
 
 type ScheduleSyncRefs = {
-  run: FunctionReference<'action', 'internal', Record<string, never>, unknown>;
+  runOnTimer: FunctionReference<'action', 'internal', Record<string, never>, unknown>;
 };
 
 type MealAgentCleanupRefs = {
@@ -101,7 +101,7 @@ crons.interval(
   { hours: 24 },
   briefingDeliveryScheduleStore.reconcileMorningBriefingDeliverySchedule
 );
-crons.interval('calendar sync', { minutes: 30 }, scheduleSync.run);
+crons.interval('calendar sync', { minutes: 30 }, scheduleSync.runOnTimer);
 crons.interval('forwarded email triage', { minutes: 15 }, emailTriage.runDueForwardedEmailTriage);
 crons.interval('monthly spending insight sweep', { hours: 12 }, insightGeneration.runDueSpendingInsightSweep);
 crons.interval('monthly spending insight delivery', { hours: 1 }, insightDeliveryRunner.runDueSpendingInsightDelivery);

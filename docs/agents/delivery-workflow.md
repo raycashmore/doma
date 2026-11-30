@@ -52,7 +52,10 @@ automatic effects and apply existing authority to them. A merge to `main`
 deploys production Convex automatically through the Lists Vercel build (see
 [deployment](../deployment.md#convex-deploys-automatically-with-lists)), so
 merging is the production deploy; there is no separate manual step. Confirm it
-with the Lists production deployment and `pnpm prod:status`.
+with the Lists production deployment and `pnpm prod:status`, which only shows
+whether a function exists. For a new or changed timer or scheduled job, also
+confirm a run with `pnpm prod:runs <module>`, and read other Convex logs only when
+that is not enough: they can hold household data.
 
 Run the [Pre-PR Docs Audit](pre-pr-doc-audit.md) and the
 [privacy checks](privacy.md), including commit metadata. A local commit, PR,

@@ -135,8 +135,9 @@ stale proposal writes nothing. A daily Convex cron removes expired traces.
 The `schedule/` module (`packages/convex/convex/schedule/`) ingests a family's
 Google calendars, read-only — a different shape from the financial tables (no
 derive-at-read; the tables are a cache of an external source). A Convex cron
-syncs every 30 minutes, and the app also syncs on load and from a manual
-refresh button:
+syncs every 30 minutes (on a local backend only if
+[opted in](schedule-ingestion-setup.md#local-backends)), and the app also syncs on
+load and from a manual refresh button:
 
 - `schema.ts` — the `scheduleEvents` table (one row per expanded event
   instance, indexed `by_start`) and the single-row `scheduleSyncMeta`
@@ -148,9 +149,10 @@ refresh button:
 - `sync.ts` — a `"use node"` module with `performSync` (service-account
   `google-auth-library` auth → fetch current and following week
   `singleEvents=true` → replace),
-  exposed two ways: `run` (internal, for the CLI/ops) and `refresh` (public,
-  **Clerk-gated** — the app's entry point; unforced calls skip when data is
-  fresh, the button passes `force`).
+  exposed three ways: `run` (internal, for the briefing run and the CLI/ops),
+  `runOnTimer` (internal, for the cron; skips a local backend that has not opted
+  in) and `refresh` (public, **Clerk-gated** — the app's entry point; unforced
+  calls skip when data is fresh, the button passes `force`).
 - `queries.ts` — `replaceAll` (internal mutation; full-table replace + stamp
   `lastSyncedAt`), `syncMeta` (internal; last-synced read for the freshness
   check), and `currentWeek` (Clerk-gated read returning `{ events, lastSyncedAt }`).

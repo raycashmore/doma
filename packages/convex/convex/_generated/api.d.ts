@@ -77,6 +77,7 @@ import type * as lists_widget from "../lists/widget.js";
 import type * as lists_widgetDelivery from "../lists/widgetDelivery.js";
 import type * as lists_widgetDevices from "../lists/widgetDevices.js";
 import type * as lists_widgetInvalidation from "../lists/widgetInvalidation.js";
+import type * as localDeployment from "../localDeployment.js";
 import type * as meals_agentCleanup from "../meals/agentCleanup.js";
 import type * as meals_agentContext from "../meals/agentContext.js";
 import type * as meals_model from "../meals/model.js";
@@ -184,6 +185,7 @@ declare const fullApi: ApiFromModules<{
   "lists/widgetDelivery": typeof lists_widgetDelivery;
   "lists/widgetDevices": typeof lists_widgetDevices;
   "lists/widgetInvalidation": typeof lists_widgetInvalidation;
+  localDeployment: typeof localDeployment;
   "meals/agentCleanup": typeof meals_agentCleanup;
   "meals/agentContext": typeof meals_agentContext;
   "meals/model": typeof meals_model;

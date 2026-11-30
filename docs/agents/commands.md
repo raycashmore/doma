@@ -29,6 +29,7 @@ pnpm seed:home     # Fill the local noticeboard with placeholder cards
 pnpm seed:url -- <convex-url>       # Seed a specific Convex deployment
 pnpm seed:url:clear -- <convex-url> # Clear seeded data from a specific Convex deployment
 pnpm prod:status <module>...       # Read-only: is this Convex function on production?
+pnpm prod:runs <module>            # Read-only: recent production runs, with trigger and result
 pnpm --filter lists test:browser   # Real-pointer drag test on the preview store; no backend needed
 ```
 
@@ -91,7 +92,10 @@ pnpm seed:url:clear -- https://dynamic-kingfisher-926.convex.cloud
 `pnpm seed:home` gives the local deployment a full noticeboard for checking Home on
 the web or iOS: today's briefing, an overdue school email notice and last month's
 spending insight, all placeholder content. It refuses any deployment that is not
-local, keeps rows that already exist, and needs `pnpm convex` running.
+local and needs `pnpm convex` running. It keeps rows that already exist, except
+calendar events: it replaces all of them with placeholders. Run it before taking
+screenshots of a local board, and see
+[local calendar syncing](../schedule-ingestion-setup.md#local-backends).
 
 Before running any seed command against a shared or remote deployment, confirm
 the target URL with the user. Seeding replaces the existing seedable finance
