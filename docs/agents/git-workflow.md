@@ -13,6 +13,8 @@ pnpm check-types   # tsc
 pnpm test
 ```
 
+The pre-commit hook (`scripts/git-hooks/pre-commit`) checks formatting and lint on staged files only; it does not replace these four.
+
 These are four separate tools, not one. In particular `lint` (ESLint) does **not** check Prettier formatting — code can pass `pnpm lint` while `pnpm format:check` fails. Always run `pnpm format` (or at least `pnpm format:check`) as part of the gate; do not treat a passing `lint` as covering formatting. When defining a task's "full gate" anywhere (e.g. an implementation plan), include all four commands.
 
 `pnpm ci:checks` runs the full CI gate: these checks plus builds, browser tests (guide and Lists) and a check that verification leaves tracked files unchanged from the starting diff. Use `pnpm ci:local` to install dependencies and Chromium before the full gate. The four individual checks alone do not establish a passing CI run.

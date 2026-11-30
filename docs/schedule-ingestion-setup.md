@@ -82,3 +82,10 @@ the following week is cached so bounded planning tools can use the correct
 target-week busyness. A Convex cron syncs every 30 minutes. In the app, the data
 also refreshes on load and via the manual refresh button; `schedule/sync:run` above is the equivalent server-side
 trigger for ops/testing.
+
+### Local backends
+
+On a `pnpm convex` backend the 30-minute timer does nothing, so real calendar events do not
+replace placeholder ones. To run the timer there, set `SCHEDULE_TIMER_LOCAL` to `on` in that
+deployment's Convex env. Opening web Schedule, its refresh button and `schedule/sync:run` still
+sync real events; run `pnpm seed:home` afterwards to replace them with placeholders.

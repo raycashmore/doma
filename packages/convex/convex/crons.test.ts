@@ -45,7 +45,7 @@ vi.mock('./_generated/api', () => ({
       retentionCleanup: { clearExpiredContent: cronMocks.emailRetentionCleanup }
     },
     schedule: {
-      sync: { run: cronMocks.calendarSync },
+      sync: { runOnTimer: cronMocks.calendarSync },
       reminderRunner: {
         runDueScheduleReminders: cronMocks.scheduleReminderDelivery
       }

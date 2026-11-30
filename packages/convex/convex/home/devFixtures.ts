@@ -1,6 +1,7 @@
 import { internalMutation } from '../_generated/server';
 import { morningBriefingKey } from '../briefing/morning';
 import { calendarDateInTimeZone, shiftCalendarDate } from '../calendarDate';
+import { isLocalDeployment } from '../localDeployment';
 
 const FIXTURE_MESSAGE_ID = 'noticeboard-fixture';
 const FIXTURE_CALENDAR_ID = 'noticeboard-fixture';
@@ -21,15 +22,16 @@ const FIXTURE_EVENTS: { inHours: number; title: string; detail?: string; kind?: 
 /**
  * Gives a local deployment a full noticeboard: today's briefing, an overdue school email
  * notice, last month's spending insight and a week of calendar events, all placeholder content.
- * Safe to rerun: rows that exist are kept, except the events, which move to start from now.
+ * Safe to rerun: rows that exist are kept, except calendar events. All of those are replaced,
+ * synced ones too, so a screenshot of a local board shows placeholder events only.
  * Run with `pnpm --filter @repo/convex seed:home`.
  */
 export const seedNoticeboard = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const deployment = process.env.CONVEX_CLOUD_URL ?? '';
-    if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(deployment)) {
-      throw new Error(`Noticeboard fixtures are for a local deployment only, not ${deployment || 'this one'}.`);
+    if (!isLocalDeployment()) {
+      const deployment = process.env.CONVEX_CLOUD_URL || 'this one';
+      throw new Error(`Noticeboard fixtures are for a local deployment only, not ${deployment}.`);
     }
 
     const now = Date.now();
@@ -131,10 +133,8 @@ export const seedNoticeboard = internalMutation({
       inserted.push('email notice');
     }
 
-    const staleEvents = (await ctx.db.query('scheduleEvents').collect()).filter(
-      (event) => event.calendarId === FIXTURE_CALENDAR_ID
-    );
-    await Promise.all(staleEvents.map((event) => ctx.db.delete(event._id)));
+    const events = await ctx.db.query('scheduleEvents').collect();
+    await Promise.all(events.map((event) => ctx.db.delete(event._id)));
     for (const [index, event] of FIXTURE_EVENTS.entries()) {
       const start = now + event.inHours * HOUR_MS;
       await ctx.db.insert('scheduleEvents', {

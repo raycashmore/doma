@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Checks formatting and lint on staged files, so edits made through the shell are checked too.
+# It changes nothing and reads the working copy. The full gate is in docs/agents/git-workflow.md.
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+format=()
+lint=()
+lint_all=false
+# Deleting or renaming a lint setting counts too.
+while IFS= read -r -d '' file; do
+  case "$file" in
+    turbo.json | packages/eslint-config/* | eslint.config.* | */eslint.config.*) lint_all=true ;;
+  esac
+done < <(git diff --cached --name-only -z --no-renames)
+
+while IFS= read -r -d '' file; do
+  # Prettier rejects a symlink named directly; CLAUDE.md is one.
+  [[ -L "$file" ]] && continue
+  case "$file" in
+    */_generated/*) continue ;;
+  esac
+  case "$file" in
+    *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs | *.vue | *.svelte)
+      format+=("$file")
+      lint+=("$file")
+      ;;
+    *.json | *.css | *.md | *.yaml | *.yml) format+=("$file") ;;
+  esac
+done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+
+failed=0
+
+if ((${#format[@]})); then
+  node_modules/.bin/prettier --check --ignore-unknown "${format[@]}" || failed=1
+fi
+
+if $lint_all; then
+  # A lint setting changed, which can break files that are not staged.
+  pnpm lint || failed=1
+elif ((${#lint[@]})); then
+  # Lint each file from the nearest package that has its own ESLint config.
+  for file in "${lint[@]}"; do
+    dir="$(dirname "$file")"
+    while [[ "$dir" != "." ]] && ! compgen -G "$dir/eslint.config.*" >/dev/null; do
+      dir="$(dirname "$dir")"
+    done
+    [[ "$dir" == "." ]] && continue
+    (cd "$dir" && npx --no-install eslint --no-warn-ignored "${file#"$dir"/}") || failed=1
+  done
+fi
+
+if ((failed)); then
+  echo "Pre-commit checks failed. Fix the files above, stage them and commit again." >&2
+  exit 1
+fi
