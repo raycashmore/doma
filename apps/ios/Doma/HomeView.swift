@@ -24,6 +24,17 @@ struct HomeView: View {
     let draft: ManualNoteDraft
   }
 
+  private struct PendingCard: Equatable {
+    let id: String?
+    let canOpen: Bool
+  }
+
+  /// A board is showing and no editor or Settings sheet is up or on its way. A card's own sheet can
+  /// be replaced, but presenting over these does nothing, and closing them would lose unsaved edits.
+  private var canOpenRequestedItem: Bool {
+    board != nil && editor == nil && noteToEdit == nil && !isShowingSettings
+  }
+
   private var timeZone: TimeZone { board.flatMap { TimeZone(identifier: $0.timeZone) } ?? .current }
 
   var body: some View {
@@ -63,6 +74,13 @@ struct HomeView: View {
       }
     }
     .onChange(of: session.homeOpenRequest.boardItemId, initial: true) { openRequestedItem() }
+    // An alert's notice can be newer than the board on screen, so a missing card gets a while to
+    // arrive. One that never does, archived or past, leaves Home showing.
+    .task(id: PendingCard(id: session.homeOpenRequest.boardItemId, canOpen: canOpenRequestedItem)) {
+      guard canOpenRequestedItem, session.homeOpenRequest.boardItemId != nil else { return }
+      do { try await Task.sleep(for: .seconds(15)) } catch { return }
+      session.homeOpenRequest.boardItemId = nil
+    }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { refreshToken = Self.currentMinute() }
     }
@@ -78,10 +96,10 @@ struct HomeView: View {
         }
       }
     }
-    .sheet(item: $editor) { request in
+    .sheet(item: $editor, onDismiss: openRequestedItem) { request in
       NoteEditorSheet(draft: request.draft, home: session.home)
     }
-    .sheet(isPresented: $isShowingSettings) {
+    .sheet(isPresented: $isShowingSettings, onDismiss: openRequestedItem) {
       SettingsSheet(session: session)
     }
   }
@@ -159,16 +177,16 @@ struct HomeView: View {
     Int(Date.now.timeIntervalSince1970 / 60)
   }
 
-  /// Opens the card a widget asked for once the board has loaded. A card no longer on the board,
-  /// archived or past, leaves Home showing.
+  /// Opens the card a tap asked for, as soon as a board holds it.
   private func openRequestedItem() {
-    guard let board, let id = session.homeOpenRequest.boardItemId else { return }
-    session.homeOpenRequest.boardItemId = nil
-    if let item = board.items.first(where: { $0.id == id }) { openItem = item }
+    guard canOpenRequestedItem, let board,
+      let id = session.homeOpenRequest.take(from: board.items.map(\.id))
+    else { return }
+    openItem = board.items.first { $0.id == id }
   }
 
   private func openPendingEditor() {
-    guard let note = noteToEdit else { return }
+    guard let note = noteToEdit else { return openRequestedItem() }
     noteToEdit = nil
     editor = EditorRequest(draft: ManualNoteDraft(editing: note, timeZone: timeZone))
   }

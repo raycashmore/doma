@@ -22,12 +22,3 @@ enum OrientationLock {
     }
   }
 }
-
-/// Answers UIKit's orientation question from `OrientationLock`.
-final class DomaAppDelegate: NSObject, UIApplicationDelegate {
-  func application(
-    _ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?
-  ) -> UIInterfaceOrientationMask {
-    OrientationLock.mask ?? (UIDevice.current.userInterfaceIdiom == .pad ? .all : .allButUpsideDown)
-  }
-}

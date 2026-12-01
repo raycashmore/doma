@@ -56,6 +56,8 @@
 		D0A000000000000000000208 /* DomaWidget-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "DomaWidget-Info.plist"; sourceTree = "<group>"; };
 		D0A000000000000000000209 /* Doma.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Doma.entitlements; sourceTree = "<group>"; };
 		D0A000000000000000000210 /* DomaTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DomaTokens.swift; path = ../../packages/tokens/generated/ios/DomaTokens.swift; sourceTree = "<group>"; };
+		D0A000000000000000000211 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+		D0A000000000000000000212 /* DomaPush.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DomaPush.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -154,6 +156,8 @@
 				D0A000000000000000000209 /* Doma.entitlements */,
 				D0A000000000000000000208 /* DomaWidget-Info.plist */,
 				D0A000000000000000000207 /* Signed.xcconfig */,
+				D0A000000000000000000211 /* App.xcconfig */,
+				D0A000000000000000000212 /* DomaPush.entitlements */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -387,7 +391,7 @@
 		};
 		D0A000000000000000000B11 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = D0A000000000000000000207 /* Signed.xcconfig */;
+			baseConfigurationReference = D0A000000000000000000211 /* App.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -410,7 +414,7 @@
 		};
 		D0A000000000000000000B12 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = D0A000000000000000000207 /* Signed.xcconfig */;
+			baseConfigurationReference = D0A000000000000000000211 /* App.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;

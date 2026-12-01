@@ -59,6 +59,10 @@ hour. The web apps stay on Clerk sessions.
   on sign-out. Offline, the device forgets its secret anyway; the row, now unusable, stays until the
   clean-up cron removes it.
   Deleting a row in the dashboard signs that device out within an hour.
+- A device's APNs push token sits on its `devices` row (`devices/push:register`, only for the
+  caller's own device), so whatever deletes the row also stops its
+  [notice alerts](deployment.md#ios-notice-alerts-apns). Registering a token removes it from any
+  other row. An offline sign-out leaves the row, so the app also unregisters from Apple.
 - Tokens are ES256 JWTs with `iss` set to the deployment's `CONVEX_SITE_URL`, `aud: convex` and
   `sub` set to the Clerk user ID, so functions see the same `identity.subject` as with a Clerk
   token. `tokenIdentifier` differs between the two, so functions must not rely on it.

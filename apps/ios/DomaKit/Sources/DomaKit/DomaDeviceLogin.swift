@@ -42,15 +42,20 @@ public actor DomaDeviceLogin {
     public var link: @Sendable (_ clerkToken: String, _ label: String) async throws -> DomaDeviceKeychain.Credential
     public var exchange: @Sendable (_ secret: String) async throws -> ExchangeResult
     public var revoke: @Sendable (_ deviceId: String, _ token: String) async throws -> Void
+    public var registerPush:
+      @Sendable (_ deviceId: String, _ pushToken: String, _ environment: DomaPushEnvironment, _ token: String)
+        async throws -> Void
 
     public init(
       link: @escaping @Sendable (String, String) async throws -> DomaDeviceKeychain.Credential,
       exchange: @escaping @Sendable (String) async throws -> ExchangeResult,
-      revoke: @escaping @Sendable (String, String) async throws -> Void
+      revoke: @escaping @Sendable (String, String) async throws -> Void,
+      registerPush: @escaping @Sendable (String, String, DomaPushEnvironment, String) async throws -> Void
     ) {
       self.link = link
       self.exchange = exchange
       self.revoke = revoke
+      self.registerPush = registerPush
     }
 
     public static func convex(deploymentURL: String) -> Transport? {
@@ -76,6 +81,11 @@ public actor DomaDeviceLogin {
         },
         revoke: { deviceId, token in
           let _: Ignored? = try await mutation.run("devices/login:revoke", args: ["deviceId": deviceId], token: token)
+        },
+        registerPush: { deviceId, pushToken, environment, token in
+          let _: Ignored? = try await mutation.run(
+            "devices/push:register",
+            args: ["deviceId": deviceId, "token": pushToken, "environment": environment.rawValue], token: token)
         }
       )
     }
@@ -183,6 +193,18 @@ public actor DomaDeviceLogin {
   private func storedCredential() throws(Failure) -> DomaDeviceKeychain.Credential? {
     do {
       return try keychain.read()
+    } catch {
+      throw .unreachable
+    }
+  }
+
+  /// Tells the server where to send this device's notice alerts. The token lives on this login, so
+  /// it goes when the login does.
+  public func registerPush(token pushToken: String, environment: DomaPushEnvironment) async throws(Failure) {
+    let accessToken = try await token()
+    guard let credential = try storedCredential() else { throw .notLinked }
+    do {
+      try await transport.registerPush(credential.deviceId, pushToken, environment, accessToken)
     } catch {
       throw .unreachable
     }

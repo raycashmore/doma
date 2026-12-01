@@ -35,6 +35,10 @@ Authorization: Bearer <NOTICE_WEBHOOK_SECRET>
 Text fields are trimmed and shown as plain text: HTML and Markdown appear literally. Unknown fields
 are ignored.
 
+A new notice that has not already expired also alerts the household's registered iOS devices with
+its title and body, where [push is set up](deployment.md#ios-notice-alerts-apns). Updates never
+alert, even one that brings an expired notice back: use a new `dedupeKey` to alert again.
+
 ## Responses
 
 | Status | Body                                                   | When                                                                |

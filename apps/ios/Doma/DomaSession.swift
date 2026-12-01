@@ -72,6 +72,16 @@ final class DomaSession {
     await endDeviceLogin()
   }
 
+  /// A failure is retried by the next device token, which each return to the app asks for.
+  func registerForAlerts(deviceToken: String) async {
+    guard let environment = DomaPushEnvironment.fromBundle() else { return }
+    do {
+      try await deviceLogin.registerPush(token: deviceToken, environment: environment)
+    } catch {
+      logger.info("Alert registration failed")
+    }
+  }
+
   private func start() async {
     // A locked keychain counts as linked: linking again would make a second device login.
     let isLinked: Bool
@@ -178,6 +188,7 @@ final class DomaSession {
   /// session. Clerk's sign-out can fail offline, so the session's ID is kept to stop it relinking.
   private func endDeviceLogin() async {
     // Here rather than on the signed-out phase, which also appears briefly during a normal launch.
+    NoticeAlerts.stop()
     LastOpenedList().forget()
     openRequest.publicId = nil
     homeOpenRequest.boardItemId = nil

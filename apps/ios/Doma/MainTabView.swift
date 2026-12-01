@@ -16,6 +16,7 @@ extension EnvironmentValues {
 struct MainTabView: View {
   let session: DomaSession
   @Binding var selection: AppTab
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     TabView(selection: $selection) {
@@ -37,5 +38,9 @@ struct MainTabView: View {
     }
     .onChange(of: session.openRequest.openCount) { selection = .lists }
     .onChange(of: session.homeOpenRequest.openCount) { selection = .home }
+    // Here because this shows only once signed in and unlocked.
+    .task(id: scenePhase == .active) {
+      if scenePhase == .active { await NoticeAlerts.requestDeviceToken() }
+    }
   }
 }

@@ -29,17 +29,9 @@ jobs:
           sudo xcode-select -s "$xcode"
           xcodebuild -version
 
-      - name: Check committed signing settings
-        run: apps/ios/scripts/check-project-signing.sh
-
-      - name: Check screens use the theme
-        run: apps/ios/scripts/check-theme.sh
-
-      - name: Check generated tokens are compiled in
-        run: apps/ios/scripts/check-generated-tokens.sh
-
-      - name: Check live queries resubscribe
-        run: apps/ios/scripts/check-live-queries.sh
+      # The same script agents and people run locally, so a new check needs no change here.
+      - name: Static checks
+        run: apps/ios/scripts/check.sh
 
       # The same script agents and people run locally, so the flags cannot drift apart. It skips
       # the live contract, which needs a Convex backend and a Clerk ticket (scripts/test-live.sh).

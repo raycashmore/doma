@@ -46,6 +46,33 @@ web, so two people editing different fields of one note at once keep only the la
 The spending insight's sheet has Open Spending, which moves to the Spending tab.
 Settings, from the Home header, holds Sign out; Lists keeps its own Sign out and Paprika.
 
+## Notice alerts
+
+A new, unexpired [webhook notice](../../docs/notice-webhook.md) alerts every signed-in device that
+allows notifications. The lock screen shows its title and details, with no source label, and a tap
+opens its card on Home. Once signed in and unlocked, the app asks for permission, then sends its APNs
+token to `devices/push:register` on every return to the app. Signing out unregisters the device and
+clears the alerts already shown.
+
+Push is on where `DOMA_APNS_ENVIRONMENT` is set (`Config/Doma.xcconfig`): the simulator only, until
+the paid Apple team. The value is both the signed `aps-environment`, on the app and never the widget
+(`Config/App.xcconfig`), and the environment the app reports to the server. Server side:
+[notice alerts](../../docs/deployment.md#ios-notice-alerts-apns).
+
+To check an alert in the simulator, launch the app with `scripts/app-shot.sh`, allow notifications,
+then run this for each state:
+
+```sh
+AGENT_DEVICE=<agent-device command> scripts/tap-alert.sh <bundle id> <open|background|closed> <out.png> [board item id]
+```
+
+It fails on a new Doma crash report; the screenshot says whether the tap landed. Run all three: only
+`background` and `closed` have the app finish the tap from the background, where one handler crashed
+it. For a card id on a local backend (after `pnpm seed:home`), run `npx convex data webhookNotices`
+in `packages/convex`, after [confirming that target is local](../../docs/agents/commands.md#local-convex),
+and pass `webhookNotice:<_id>`. The simulator cannot show that Apple delivers
+an alert.
+
 ## Spending
 
 Spending ports the web Budget's figures for a chosen run of months, read-only, for the whole household.
@@ -208,9 +235,10 @@ in a session: follow [device login secrets](../../docs/agents/privacy.md#device-
 
 ```sh
 scripts/test.sh [-only-testing:DomaTests/<Suite>]
+scripts/check.sh   # the static checks CI runs, without a build or simulator
 ```
 
-It runs the suites with strict warnings, as CI does, and prints only compile errors and warnings,
+`test.sh` runs the suites with strict warnings, as CI does, and prints only compile errors and warnings,
 failed tests, test-host crashes and the counts, with the path to the full log.
 
 A suite that makes `UIWindow`s should free them on the main thread: make it a `@MainActor final
@@ -300,6 +328,9 @@ script as you typed it, so use capitals and hyphens.
   run on a held simulator fail in every suite, so point `DOMA_IOS_DESTINATION` at an idle one.
 - `keyboard dismiss` is unsupported, and a target behind the keyboard is refused. Scroll it clear first.
 - A snapshot can lag the screen, so take a screenshot before believing a stuck state.
+- `snapshot` and `press` bring forward the app the session last opened. After a tap that moved to
+  another app, look with `device_screenshot` first. Before a tap meant for a banner over another
+  app, `open` that app: after only `home`, the press lands inside the last-opened one.
 - Refs go stale when the screen changes; take a fresh snapshot before pressing one.
 - On iPad, `scroll --until` scrolls the detail column. Reach a sidebar row by swiping inside the sidebar.
 - Dragging an iPad sidebar row needs a longer hold than iPhone: `gesture drag <from> <to> 1800 1500 600`.
@@ -331,6 +362,9 @@ defaults to main-actor isolation, so tests of its types need `@MainActor`.
   to main-actor isolation, and a main-actor closure traps when SwiftUI resolves it during a transition.
   A custom `Layout`'s `LayoutValueKey` and its value type are `nonisolated` for the same reason: `Layout`
   reads them off the main actor, so a main-actor conformance does not compile.
+  The exception is an `async` delegate method UIKit expects back on the main thread: keep
+  `userNotificationCenter` on the main actor behind a `@preconcurrency` conformance.
+  `nonisolated` there crashes on a tap; `scripts/check-notification-delegate.sh` rejects it.
 - Controls keep a 44 pt tap target. Rows with `listRowBackground` draw their own selected state.
 - The iPad sidebar uses the system sidebar list style and draws no row background, so the system shows
   selection and hardware-keyboard focus as one highlight. A custom row background brings back a separate

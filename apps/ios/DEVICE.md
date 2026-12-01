@@ -40,6 +40,9 @@ is still active. Until the app has opened once, the widgets show "Signed out".
 A branch that adds device login fails on a device until production Convex has the device login
 keys (`docs/auth.md#device-login-keys`) and the functions are deployed.
 
+Device builds leave notice alerts out, because a free team cannot sign the push entitlement. Leave
+`DOMA_APNS_ENVIRONMENT` unset in `Device.xcconfig` until the paid team.
+
 ## Signing checks
 
 `scripts/check-project-signing.sh` fails if Xcode has written a team, entitlements file

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   handleNoticeRequest,
   MAX_ACTIVE_NOTICES_PER_SOURCE,
+  noticeForAlertHandler,
   upsertWebhookNoticeHandler,
   type UpsertWebhookNoticeResult,
   type WebhookNoticeInput
@@ -159,10 +160,18 @@ type Row = Record<string, unknown> & { _id: string; source: string; dedupeKey: s
 function createUpsertCtx(rows: Row[] = []) {
   const patched: { id: string; patch: Record<string, unknown> }[] = [];
   const inserted: Record<string, unknown>[] = [];
+  const scheduled: unknown[] = [];
   return {
     patched,
     inserted,
+    scheduled,
     ctx: {
+      scheduler: {
+        runAfter: async (delayMs: number, _ref: unknown, args: unknown) => {
+          expect(delayMs).toBe(0);
+          scheduled.push(args);
+        }
+      },
       db: {
         query: () => ({
           withIndex: (
@@ -327,5 +336,46 @@ describe('upsertWebhookNoticeHandler', () => {
     await expect(upsertWebhookNoticeHandler(ctx as never, validNotice, options)).resolves.toMatchObject({
       status: 'created'
     });
+  });
+
+  it('alerts devices once about a new notice, and not about later updates', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    const created = createUpsertCtx();
+    await upsertWebhookNoticeHandler(created.ctx as never, validNotice, options);
+    expect(created.scheduled).toEqual([{ noticeId: 'notice_new' }]);
+
+    const updated = createUpsertCtx([row('notice_1', { dedupeKey: validNotice.dedupeKey })]);
+    await upsertWebhookNoticeHandler(updated.ctx as never, validNotice, options);
+    expect(updated.scheduled).toEqual([]);
+  });
+
+  it.each([
+    ['a notice created already expired', []],
+    ['an expired notice brought back', [row('notice_1', { dedupeKey: validNotice.dedupeKey, expiresAt: now - 1 })]]
+  ])('sends no alert for %s', async (label, rows) => {
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    const { ctx, scheduled } = createUpsertCtx(rows);
+    const expiresAt = label === 'a notice created already expired' ? now : now + 60_000;
+
+    await upsertWebhookNoticeHandler(ctx as never, { ...validNotice, expiresAt }, options);
+
+    expect(scheduled).toEqual([]);
+  });
+});
+
+describe('noticeForAlertHandler', () => {
+  const stored = { title: 'Pack lunch', body: 'Needed tomorrow.', expiresAt: now + 1 };
+  const read = (notice: typeof stored | null) =>
+    noticeForAlertHandler({ db: { get: async () => notice } } as never, { noticeId: 'notice_1' as never }, now);
+
+  it('reads a current notice for its alert', async () => {
+    await expect(read(stored)).resolves.toEqual(stored);
+  });
+
+  it.each([
+    ['a notice that has gone', null],
+    ['a notice that has just expired', { ...stored, expiresAt: now }]
+  ])('has nothing to alert about for %s', async (_label, notice) => {
+    await expect(read(notice)).resolves.toBeNull();
   });
 });

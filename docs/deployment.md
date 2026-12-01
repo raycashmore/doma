@@ -768,7 +768,22 @@ The pattern repeats:
 | `DEVICE_JWT_JWKS`, `DEVICE_JWT_PRIVATE_KEY`, `CLERK_SECRET_KEY`          | Convex dashboard (deployment env; JWKS also in preview defaults) | Device login ([auth](auth.md#device-login))      | Set with `device-login:keys`; never print them. Preview defaults need only `DEVICE_JWT_JWKS` |
 | `FIREBASE_SERVICE_ACCOUNT_JSON`                                          | Convex dashboard (deployment env and preview defaults)           | Android widget FCM delivery                      | Secret; never place in source control, Vercel, or a mobile build                             |
 | `GOOGLE_SA_KEY`, `SCHEDULE_CALENDARS`, `SCHEDULE_MEMBERS`, `SCHEDULE_TZ` | Convex dashboard (deployment env and preview defaults)           | Schedule sync actions                            | Private calendar ingestion config; never put in git                                          |
+| `APNS_PRIVATE_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC`          | Convex dashboard (deployment env)                                | [iOS notice alerts](#ios-notice-alerts-apns)     | The `.p8` key's text, its ID, the Apple team ID and the app's bundle ID. The key is secret   |
 | `NOTICE_WEBHOOK_SECRET`                                                  | Convex dashboard (deployment env)                                | [Notice webhook](notice-webhook.md) bearer check | Secret shared with trusted callers; unset means every post gets 401                          |
+
+## iOS notice alerts (APNs)
+
+`push/noticeAlert:send` runs when a new webhook notice is created. It sends to every registered
+device used in the last 60 days, after asking Clerk whether the account still exists; a deleted or
+banned account's devices get nothing. Apple accepts only HTTP/2, so it is a Node action using
+`node:http2` (`push/apns.ts`). Until all four `APNS_*` variables are set it logs that push is not set
+up and does nothing. It also needs [device login's](auth.md#device-login-keys) `CLERK_SECRET_KEY`:
+without a working one the action fails and sends nothing. It does not retry a failed send. Its log
+holds counts, Apple's reason codes and setup errors, never tokens or notice text. It deletes no rows.
+It does clear a push token Apple reports as dead, and the app registers again when next opened.
+
+Connecting from a local Convex backend to Apple works. A Convex cloud deployment and real delivery
+are not yet verified.
 
 ## Common pitfalls
 
