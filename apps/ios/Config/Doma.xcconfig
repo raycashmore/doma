@@ -8,7 +8,7 @@ ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
 // whose suppressed warnings then conflict.
 DOMA_STRICT_WARNINGS = NO
 // Notice alerts. The value is both the app's signed aps-environment and what the app tells the
-// server; empty leaves push out. A free Apple team cannot sign it, so device builds have it off.
+// server; empty leaves push out. Device builds set it in Device.xcconfig.
 DOMA_APNS_ENVIRONMENT =
 DOMA_APNS_ENVIRONMENT[sdk=iphonesimulator*] = development
 #include? "Local.xcconfig"

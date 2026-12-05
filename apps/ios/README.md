@@ -54,8 +54,8 @@ opens its card on Home. Once signed in and unlocked, the app asks for permission
 token to `devices/push:register` on every return to the app. Signing out unregisters the device and
 clears the alerts already shown.
 
-Push is on where `DOMA_APNS_ENVIRONMENT` is set (`Config/Doma.xcconfig`): the simulator only, until
-the paid Apple team. The value is both the signed `aps-environment`, on the app and never the widget
+Push is on where `DOMA_APNS_ENVIRONMENT` is set: the simulator (`Config/Doma.xcconfig`) and device
+builds that set it in `Config/Device.xcconfig` ([devices and signing](DEVICE.md)). The value is both the signed `aps-environment`, on the app and never the widget
 (`Config/App.xcconfig`), and the environment the app reports to the server. Server side:
 [notice alerts](../../docs/deployment.md#ios-notice-alerts-apns).
 
@@ -191,7 +191,7 @@ iOS decides when widgets refresh. The widget asks for one every 15 minutes. The 
 redraw when it leaves the foreground and on sign-out; iOS holds redraw requests made while the app
 is open ("Throttling additional refresh request while foreground" in the `chronod` log), so the app
 does not follow lists live for the widget. Changes made elsewhere while Doma is closed reach the
-widget only on its own refresh until push updates (RAY-258) arrive with the paid developer program.
+widget only on its own refresh until push updates (RAY-258) arrive.
 
 ## Local configuration
 

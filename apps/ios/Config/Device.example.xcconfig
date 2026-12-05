@@ -5,9 +5,14 @@
 DOMA_CONVEX_URL[sdk=iphoneos*] = https:/$()/your-production-deployment.convex.cloud
 DOMA_CLERK_PUBLISHABLE_KEY[sdk=iphoneos*] = pk_live_your_clerk_production_publishable_key
 
-// Your personal team ID: Xcode > Settings > Apple Accounts, or the Team menu in Signing & Capabilities.
+// The Apple Developer Program team ID: Xcode > Settings > Apple Accounts.
 DEVELOPMENT_TEAM = YOURTEAMID
 
-// A bundle identifier you own: com.doma.app is not available to a personal team.
-// The Clerk redirect URL stays com.doma.app://callback either way.
+// The bundle identifier registered to that team. The Clerk redirect URL stays
+// com.doma.app://callback either way.
 DOMA_BUNDLE_ID = com.example.doma
+
+// Notice alerts: Debug cable installs use Apple's development environment and Release archives
+// (TestFlight) production. Delete both lines when signing with a free personal team.
+DOMA_APNS_ENVIRONMENT[sdk=iphoneos*][config=Debug] = development
+DOMA_APNS_ENVIRONMENT[sdk=iphoneos*][config=Release] = production

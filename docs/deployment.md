@@ -782,8 +782,8 @@ without a working one the action fails and sends nothing. It does not retry a fa
 holds counts, Apple's reason codes and setup errors, never tokens or notice text. It deletes no rows.
 It does clear a push token Apple reports as dead, and the app registers again when next opened.
 
-Connecting from a local Convex backend to Apple works. A Convex cloud deployment and real delivery
-are not yet verified.
+Production delivers: in December 2026 a webhook notice alerted a TestFlight install, and tapping the
+alert opened it.
 
 ## Common pitfalls
 
