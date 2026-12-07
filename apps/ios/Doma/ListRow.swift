@@ -5,6 +5,8 @@ struct ListRow: View {
   let list: DomaListSummary
   let isSelected: Bool
   let isSidebar: Bool
+  let isFirst: Bool
+  let isLast: Bool
 
   var body: some View {
     NavigationLink(value: list.id) {
@@ -23,7 +25,7 @@ struct ListRow: View {
     }
     .listRowInsets(.vertical, isSidebar ? 4 : 6)
     // The sidebar leaves selection to the system, which merges it with the keyboard focus.
-    .listRowBackground(isSidebar ? nil : background)
+    .listRowBackground(isSidebar ? nil : KeylinedRowBackground(fill: background, isFirst: isFirst, isLast: isLast))
     .listRowSeparator(isSidebar ? .hidden : .automatic)
     .listRowSeparatorTint(DomaColor.warmBorder)
   }
