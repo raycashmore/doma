@@ -2,7 +2,7 @@
 
 A native SwiftUI app for iPhone and iPad (iOS 27 or newer). It is an independent
 Xcode project, not a pnpm workspace package or a Vercel deployment zone. So far it
-covers sign-in, the Home noticeboard, Spending and Lists, in three tabs; it opens on Home. Lists covers: create, rename, delete and reorder lists (each person keeps their own
+covers sign-in, the Home noticeboard, Lists and Spending, in three tabs; it opens on Home. Lists covers: create, rename, delete and reorder lists (each person keeps their own
 order), set the default list and the Groceries list (where recipe ingredients and Paprika items go; until one is
 chosen, the shared list named "Shopping list"), add, check off, reorder and delete items, clear completed ones, and edit an item's title, notes
 and property values, with changes arriving live from Convex. Active items can be grouped by a
@@ -27,7 +27,8 @@ covered, the app's window is transparent over a backdrop window, because the iPa
 capture of it on return, under the cover. A view added to that window does not stop this. This has
 not been checked on a physical iPad. A device
 without a passcode cannot authenticate, so the app does not lock there. It reopens on the last list
-opened, and iPhone keeps Lists one step back. Lists sit under a dark header, as on the web, with a
+opened, and iPhone keeps Lists one step back, behind an All lists button in place of the bare back
+chevron (`edgeSwipeBack` keeps the swipe back, which hiding the system button turns off). Lists sit under a dark header, as on the web, with a
 Shared / Personal filter; items are added from a capsule at the foot of the list.
 
 ## Home noticeboard

@@ -25,7 +25,7 @@ Authorization: Bearer <NOTICE_WEBHOOK_SECRET>
 
 | Field       | Rule                                                                                                                                            |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`    | Required, 1–40 characters. Shown on the card as "From …".                                                                                       |
+| `source`    | Required, 1–40 characters. Shown in the iOS card's detail sheet as "From".                                                                      |
 | `dedupeKey` | Required, 1–120 characters, unique within its `source`. Posting the same key again updates that notice.                                         |
 | `title`     | Required, up to 80 characters. Lead with the action: "Pay the excursion fee by Friday", not "Excursion".                                        |
 | `body`      | Optional, up to 1,000 characters.                                                                                                               |

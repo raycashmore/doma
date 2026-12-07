@@ -94,7 +94,7 @@ struct HomeBoardTests {
     let lastYear = HomeBoardPresentation(board: try board(replacing(#""period":"2026-09""#, with: #""period":"2025-12""#)))
     guard case .spendingInsight(let older) = lastYear.board.items[4] else { Issue.record("expected insight"); return }
     #expect(lastYear.spendingTitle(older) == "December 2025 spending")
-    #expect(presentation.kicker(for: items[5]) == "Due today · From Example Agent")
+    #expect(presentation.kicker(for: items[5]) == "Due today")
     #expect(presentation.isUrgent(items[5]))
   }
 

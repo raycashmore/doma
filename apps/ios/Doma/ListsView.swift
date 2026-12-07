@@ -55,6 +55,19 @@ struct ListsView: View {
         }
     } detail: {
       detail
+        // On iPhone the lists sit one step back, and a bare chevron does not say so.
+        .navigationBarBackButtonHidden(!isSplit)
+        .edgeSwipeBack(!isSplit)
+        .toolbar {
+          if !isSplit {
+            ToolbarItem(placement: .topBarLeading) {
+              Button("All lists", systemImage: "list.bullet") {
+                selectedListId = nil
+                compactColumn = .sidebar
+              }
+            }
+          }
+        }
     }
     .tint(DomaColor.warmTextPrimary)
     // On iPad the split view starts below the top tab bar, so the strip above it, behind the status

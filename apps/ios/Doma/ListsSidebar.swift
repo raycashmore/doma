@@ -34,10 +34,16 @@ struct ListsSidebar: View {
           Text(visibility == .shared ? "No shared lists" : "No personal lists")
             .domaFont(.body)
             .foregroundStyle(DomaColor.warmTextSecondary)
-            .listRowBackground(isSidebar ? nil : DomaColor.warmBgCard)
+            .listRowBackground(isSidebar ? nil : KeylinedRowBackground(fill: DomaColor.warmBgCard, isFirst: true, isLast: true))
         }
         ForEach(shownLists) { list in
-          ListRow(list: list, isSelected: list.id == selectedListId, isSidebar: isSidebar)
+          ListRow(
+            list: list,
+            isSelected: list.id == selectedListId,
+            isSidebar: isSidebar,
+            isFirst: list.id == shownLists.first?.id,
+            isLast: list.id == shownLists.last?.id
+          )
             .accessibilityAction(named: "Move Up") { move(list, by: -1) }
             .accessibilityAction(named: "Move Down") { move(list, by: 2) }
         }
