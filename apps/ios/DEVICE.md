@@ -49,9 +49,16 @@ for each registered device ([notice alerts](../../docs/deployment.md#ios-notice-
 
 ## TestFlight
 
-Archive the `Doma` scheme in Xcode (Product > Archive, a Release build using `Device.xcconfig`), then
-distribute it from the Organizer to TestFlight for internal testing. Internal testers are added in
-App Store Connect. A TestFlight build expires 90 days after upload, so upload a new one before then.
+To ship an update, merge to `main`, pull, then run `scripts/release-testflight.sh` from a clean
+checkout. It runs `scripts/check.sh`, archives the `Doma` scheme as a Release build using
+`Device.xcconfig` and uploads it to App Store Connect, signing with the Apple ID signed in to
+Xcode. The build number is a UTC timestamp passed on the command line, because App Store Connect
+rejects a build number it has already seen; pass one as an argument to override it. Raise
+`MARKETING_VERSION` in Xcode only when the user-facing version should change. Processing takes
+5 to 15 minutes, then internal testers get the build in TestFlight.
+
+Internal testers are added in App Store Connect. A TestFlight build expires 90 days after upload,
+so upload a new one before then. Deploy any Convex functions the build calls to production first.
 
 ## Signing checks
 
