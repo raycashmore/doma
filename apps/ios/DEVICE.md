@@ -55,7 +55,9 @@ checkout. It runs `scripts/check.sh`, archives the `Doma` scheme as a Release bu
 Xcode. The build number is a UTC timestamp passed on the command line, because App Store Connect
 rejects a build number it has already seen; pass one as an argument to override it. Raise
 `MARKETING_VERSION` in Xcode only when the user-facing version should change. Processing takes
-5 to 15 minutes, then internal testers get the build in TestFlight.
+5 to 15 minutes, then internal testers get the build in TestFlight. The app declares in its
+Info.plist that it uses only the encryption built into iOS (HTTPS), so builds skip the export
+compliance question. Revisit that if the app ever ships its own cryptography.
 
 Internal testers are added in App Store Connect. A TestFlight build expires 90 days after upload,
 so upload a new one before then. Deploy any Convex functions the build calls to production first.

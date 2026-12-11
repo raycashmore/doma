@@ -10,6 +10,8 @@
 	<string>$(DOMA_APNS_ENVIRONMENT)</string>
 	<key>DomaKeychainAccessGroup</key>
 	<string>$(AppIdentifierPrefix)$(DOMA_BUNDLE_ID).shared</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
