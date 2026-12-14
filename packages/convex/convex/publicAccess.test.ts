@@ -45,7 +45,8 @@ const signedOutByDesign = new Map<string, string>([
 
 // HTTP actions, each with the credential it checks and the test that covers it.
 const httpActionsWithOwnCheck = new Map<string, string>([
-  ['home/webhookNotices:postNotice', 'bearer token, NOTICE_WEBHOOK_SECRET (home/webhookNotices.test.ts)']
+  ['home/webhookNotices:postNotice', 'bearer token, NOTICE_WEBHOOK_SECRET (home/webhookNotices.test.ts)'],
+  ['lists/webhook:postListItems', 'bearer token, LISTS_WEBHOOK_SECRET (lists/webhook.test.ts)']
 ]);
 
 // The smallest value each validator accepts, so handlers that validate arguments first still reach their

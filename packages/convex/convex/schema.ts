@@ -249,6 +249,13 @@ export default defineSchema({
     .index('by_list_id', ['listId'])
     .index('by_list_id_and_sort_order', ['listId', 'sortOrder'])
     .index('by_list_id_and_completed_at', ['listId', 'completedAt']),
+  // One row per accepted Lists webhook request, so a repeat with the same source and key adds
+  // nothing. Holds no item text.
+  listWebhookDeliveries: defineTable({
+    source: v.string(),
+    dedupeKey: v.string(),
+    createdAt: v.number()
+  }).index('by_source_and_dedupe_key', ['source', 'dedupeKey']),
   androidWidgetDevices: defineTable({
     userId: v.string(),
     installationId: v.string(),

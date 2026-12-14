@@ -4,6 +4,14 @@ import { internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import { httpAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from '../_generated/server';
 import { isCalendarDate, shiftCalendarDate, zonedCalendarDateTimeMs } from '../calendarDate';
+import {
+  errorResponse,
+  type FieldError,
+  isAuthorizedBearerRequest,
+  jsonResponse,
+  readJsonBody,
+  readTextField
+} from '../webhookRequest';
 
 // `POST /api/notices`: trusted callers post a notice to the household noticeboard. The route only
 // writes; it never returns board data. See RAY-316 and docs/notice-webhook.md.
@@ -20,8 +28,6 @@ const textLimits = {
 } satisfies Record<string, { required: boolean; max: number }>;
 
 const isoTimestamp = /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/u;
-
-export type FieldError = { field: string; message: string };
 
 export type WebhookNoticeInput = {
   source: string;
@@ -43,28 +49,7 @@ export function parseWebhookNotice(payload: unknown): ParseResult {
   const fields = payload as Record<string, unknown>;
   const errors: FieldError[] = [];
 
-  const text = (field: keyof typeof textLimits) => {
-    const { required, max } = textLimits[field];
-    const raw = fields[field];
-    if (raw === undefined || raw === null) {
-      if (required) errors.push({ field, message: `${field} is required` });
-      return undefined;
-    }
-    if (typeof raw !== 'string') {
-      errors.push({ field, message: `${field} must be a string` });
-      return undefined;
-    }
-    const trimmed = raw.trim();
-    if (!trimmed) {
-      if (required) errors.push({ field, message: `${field} is required` });
-      return undefined;
-    }
-    if (trimmed.length > max) {
-      errors.push({ field, message: `${field} must be ${max} characters or fewer` });
-      return undefined;
-    }
-    return trimmed;
-  };
+  const text = (field: keyof typeof textLimits) => readTextField(fields, field, textLimits[field], errors);
 
   const source = text('source');
   const dedupeKey = text('dedupeKey');
@@ -188,47 +173,19 @@ export const upsertWebhookNotice = internalMutation({
   handler: (ctx, args) => upsertWebhookNoticeHandler(ctx, args)
 });
 
-async function sha256(value: string) {
-  return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
-}
-
-/** Constant-time bearer check. The default Convex runtime has no `node:crypto`, so this compares digests by hand. */
-export async function isAuthorizedNoticeRequest(request: Request, secret: string | undefined) {
-  if (!secret) return false;
-  const match = /^Bearer ([^\s]+)$/u.exec(request.headers.get('authorization') ?? '');
-  if (!match) return false;
-  const [given, expected] = await Promise.all([sha256(match[1]!), sha256(secret)]);
-  let difference = 0;
-  for (let index = 0; index < expected.length; index += 1) difference |= given[index]! ^ expected[index]!;
-  return difference === 0;
-}
-
-function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-}
-
 type NoticeRequestDeps = {
   secret: string | undefined;
   upsert: (notice: WebhookNoticeInput) => Promise<UpsertWebhookNoticeResult>;
 };
 
 export async function handleNoticeRequest(request: Request, deps: NoticeRequestDeps) {
-  if (!(await isAuthorizedNoticeRequest(request, deps.secret))) return new Response(null, { status: 401 });
+  if (!(await isAuthorizedBearerRequest(request, deps.secret))) return new Response(null, { status: 401 });
 
-  const tooLarge = () => json(413, { errors: [{ field: 'request', message: 'Body must be 8 KB or smaller' }] });
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_REQUEST_BYTES) return tooLarge();
-  const bytes = new Uint8Array(await request.arrayBuffer());
-  if (bytes.byteLength > MAX_REQUEST_BYTES) return tooLarge();
+  const body = await readJsonBody(request, MAX_REQUEST_BYTES);
+  if (!body.ok) return body.response;
 
-  let payload: unknown;
-  try {
-    payload = JSON.parse(new TextDecoder().decode(bytes));
-  } catch {
-    return json(400, { errors: [{ field: 'request', message: 'Body must be valid JSON' }] });
-  }
-
-  const parsed = parseWebhookNotice(payload);
-  if (!parsed.ok) return json(400, { errors: parsed.errors });
+  const parsed = parseWebhookNotice(body.payload);
+  if (!parsed.ok) return errorResponse(400, parsed.errors);
 
   let result: UpsertWebhookNoticeResult;
   try {
@@ -236,15 +193,15 @@ export async function handleNoticeRequest(request: Request, deps: NoticeRequestD
   } catch (error) {
     // Only the error's name: messages can echo the notice's text, such as an argument validation error.
     console.error('Notice webhook failed', error instanceof Error ? error.name : 'unknown error');
-    return json(500, { error: 'Something went wrong' });
+    return jsonResponse(500, { error: 'Something went wrong' });
   }
 
   if (result.status === 'limited') {
-    return json(429, {
-      errors: [{ field: 'source', message: `This source already has ${MAX_ACTIVE_NOTICES_PER_SOURCE} active notices` }]
-    });
+    return errorResponse(429, [
+      { field: 'source', message: `This source already has ${MAX_ACTIVE_NOTICES_PER_SOURCE} active notices` }
+    ]);
   }
-  return json(result.status === 'created' ? 201 : 200, {
+  return jsonResponse(result.status === 'created' ? 201 : 200, {
     id: result.id,
     dedupeKey: parsed.notice.dedupeKey,
     status: result.status

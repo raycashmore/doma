@@ -74,6 +74,7 @@ import type * as lists_properties from "../lists/properties.js";
 import type * as lists_queries from "../lists/queries.js";
 import type * as lists_testHelpers from "../lists/testHelpers.js";
 import type * as lists_transitions from "../lists/transitions.js";
+import type * as lists_webhook from "../lists/webhook.js";
 import type * as lists_widget from "../lists/widget.js";
 import type * as lists_widgetDelivery from "../lists/widgetDelivery.js";
 import type * as lists_widgetDevices from "../lists/widgetDevices.js";
@@ -111,6 +112,7 @@ import type * as signedIn from "../signedIn.js";
 import type * as spending from "../spending.js";
 import type * as spendingModel from "../spendingModel.js";
 import type * as spendingSummary from "../spendingSummary.js";
+import type * as webhookRequest from "../webhookRequest.js";
 
 import type {
   ApiFromModules,
@@ -185,6 +187,7 @@ declare const fullApi: ApiFromModules<{
   "lists/queries": typeof lists_queries;
   "lists/testHelpers": typeof lists_testHelpers;
   "lists/transitions": typeof lists_transitions;
+  "lists/webhook": typeof lists_webhook;
   "lists/widget": typeof lists_widget;
   "lists/widgetDelivery": typeof lists_widgetDelivery;
   "lists/widgetDevices": typeof lists_widgetDevices;
@@ -222,6 +225,7 @@ declare const fullApi: ApiFromModules<{
   spending: typeof spending;
   spendingModel: typeof spendingModel;
   spendingSummary: typeof spendingSummary;
+  webhookRequest: typeof webhookRequest;
 }>;
 
 /**

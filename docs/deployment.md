@@ -770,6 +770,7 @@ The pattern repeats:
 | `GOOGLE_SA_KEY`, `SCHEDULE_CALENDARS`, `SCHEDULE_MEMBERS`, `SCHEDULE_TZ` | Convex dashboard (deployment env and preview defaults)           | Schedule sync actions                            | Private calendar ingestion config; never put in git                                          |
 | `APNS_PRIVATE_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC`          | Convex dashboard (deployment env)                                | [iOS notice alerts](#ios-notice-alerts-apns)     | The `.p8` key's text, its ID, the Apple team ID and the app's bundle ID. The key is secret   |
 | `NOTICE_WEBHOOK_SECRET`                                                  | Convex dashboard (deployment env)                                | [Notice webhook](notice-webhook.md) bearer check | Secret shared with trusted callers; unset means every post gets 401                          |
+| `LISTS_WEBHOOK_SECRET`                                                   | Convex dashboard (deployment env)                                | [Lists webhook](lists-webhook.md) bearer check   | Secret shared with trusted callers; unset means every post gets 401                          |
 
 ## iOS notice alerts (APNs)
 
