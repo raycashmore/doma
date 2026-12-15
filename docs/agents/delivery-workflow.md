@@ -9,6 +9,11 @@ Read [privacy](privacy.md), [testing policy](testing-policy.md),
 the applicable [domain guidance](domain.md). Inspect the affected implementation
 before changing it; docs may describe intentions rather than current behavior.
 
+When behaviour depends on what someone says or sends, show the owner a table of
+example inputs and results before building, including unknown, ambiguous and
+repeated ones. Record the confirmed table in the issue. A rule can read well in a
+spec and still be wrong once the owner sees what it does.
+
 Name the required acceptance environment and evidence before building. Confirm
 external access, private-data scope and deployment effects only where the
 selected task depends on them. Carry existing grants forward with their limits;
@@ -33,7 +38,8 @@ For documentation-only work, check changed Markdown formatting, links/anchors
 and the diff. Application checks are warranted when executable commands,
 configuration or code change. Standards/Spec code review uses a fixed base/head
 diff and accepted brief when applicable; product review answers a different
-question about usefulness. Scale review to the change.
+question about usefulness. Scale review to the change. Give code reviewers the
+[review standards](review-standards.md).
 
 A scheduled job that removes or rewrites real data ships disabled until its owner
 gate passes. The PR names the gate and the step that enables the job.
@@ -44,6 +50,11 @@ owner authority; preserve unresolved gates rather than silently running them or
 substituting seed-data proof.
 
 ## Publication
+
+Every behaviour change in the PR head has had an independent review before you
+offer to push, whether it came from a review finding or a new owner request.
+Compare the head with the last reviewed commit; review what changed, or name what
+is unreviewed when you make the offer.
 
 Before pushing or opening a PR, inspect the current workflow events and the
 actual deployment target. `.github/workflows/ci.yml` runs on pull requests to
