@@ -236,6 +236,7 @@ export function createFakeDb(seed: Record<string, FakeRow[]>) {
       for (const table of Object.keys(tables)) tables[table] = tables[table]!.filter((row) => row._id !== id);
     },
     query: (table: string) => ({
+      collect: async () => [...(tables[table] ?? [])],
       withIndex: (_index: string, apply: (q: { eq: (field: string, value: unknown) => unknown }) => void) => {
         const eqs: Record<string, unknown> = {};
         const builder = {
