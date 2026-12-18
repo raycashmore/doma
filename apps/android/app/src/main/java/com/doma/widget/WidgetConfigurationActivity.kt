@@ -70,10 +70,11 @@ class WidgetConfigurationActivity : ComponentActivity() {
                 return@launch
             }
 
-            if (Clerk.activeSession == null || domaApplication.convexClient.loginFromCache().isFailure) {
-                showSignIn()
-            } else {
-                loadLists()
+            when {
+                domaApplication.account.isSignedIn -> loadLists()
+                // A Clerk session left from an earlier install links without a new sign-in.
+                Clerk.activeSession != null -> linkDevice()
+                else -> showSignIn()
             }
         }
     }
@@ -114,20 +115,21 @@ class WidgetConfigurationActivity : ComponentActivity() {
                         return@launch
                     }
                     when (val activeSession = Clerk.auth.setActive(sessionId)) {
-                        is ClerkResult.Success -> {
-                            if (domaApplication.convexClient.loginFromCache().isSuccess) {
-                                loadLists()
-                            } else {
-                                showSignIn("Doma could not verify this account with Convex.")
-                            }
-                        }
-
+                        is ClerkResult.Success -> linkDevice()
                         is ClerkResult.Failure -> showSignIn(activeSession.shortErrorMessageOrNull())
                     }
                 }
 
                 is ClerkResult.Failure -> showSignIn(result.shortErrorMessageOrNull())
             }
+        }
+    }
+
+    private suspend fun linkDevice() {
+        when (domaApplication.account.linkFromClerk()) {
+            DeviceLinkResult.Linked -> loadLists()
+            DeviceLinkResult.Rejected -> showSignIn("Doma could not verify this account. Use an approved Google account.")
+            DeviceLinkResult.Unreachable -> showError("Could not reach Doma to finish signing in. Check your connection and try again.")
         }
     }
 

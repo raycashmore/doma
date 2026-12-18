@@ -7,6 +7,9 @@ import androidx.work.WorkManager
 import com.clerk.api.Clerk
 import com.google.firebase.FirebaseApp
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 class DomaApplication : Application() {
     lateinit var configuration: DomaConfiguration
@@ -15,7 +18,18 @@ class DomaApplication : Application() {
     lateinit var widgetStateStore: WidgetStateStore
         private set
 
-    val convexClient by lazy { DomaConvexClient.create(configuration) }
+    /** For work that must finish after the screen that started it closes. */
+    val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    val deviceLogin by lazy {
+        DomaDeviceLogin(DeviceCredentialStore(this), ConvexDeviceLoginTransport(convexHttp))
+    }
+
+    val account by lazy { DomaAccount(this, deviceLogin, convexHttp) }
+
+    val convexClient by lazy { DomaConvexClient.create(configuration, deviceLogin) }
+
+    private val convexHttp by lazy { DomaConvexHttp(configuration.convexUrl) }
 
     val widgetSnapshotRepository by lazy { WidgetSnapshotRepository(this) }
 

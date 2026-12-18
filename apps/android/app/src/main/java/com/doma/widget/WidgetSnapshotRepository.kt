@@ -30,7 +30,7 @@ class WidgetSnapshotRepository(
         }
     }
 
-    suspend fun refreshList(listPublicId: String): SnapshotRefreshResult = refreshWidgetSnapshot(
+    suspend fun refreshList(listPublicId: String, isCurrent: () -> Boolean = { true }): SnapshotRefreshResult = refreshWidgetSnapshot(
         listPublicId = listPublicId,
         load = {
             withTimeout(SUBSCRIPTION_TIMEOUT_MS) {
@@ -43,8 +43,8 @@ class WidgetSnapshotRepository(
                     .getOrThrow()
             }
         },
-        save = application.widgetStateStore::saveSnapshot,
-        clearUnavailable = application.widgetStateStore::clearUnavailableList,
+        save = { snapshot -> if (isCurrent()) application.widgetStateStore.saveSnapshot(snapshot) },
+        clearUnavailable = { publicId -> if (isCurrent()) application.widgetStateStore.clearUnavailableList(publicId) },
     )
 
     private companion object {

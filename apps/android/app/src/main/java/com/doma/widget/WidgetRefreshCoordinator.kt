@@ -8,14 +8,10 @@ import com.google.firebase.messaging.FirebaseMessaging
 class WidgetRefreshCoordinator(
     private val application: DomaApplication,
 ) {
-    suspend fun registerDevice(): Boolean {
-        if (!application.configuration.isConfigured || !application.configuration.firebase.isConfigured) return true
-        if (application.convexClient.loginFromCache().isFailure) return false
-        return registerAuthenticatedDevice()
-    }
-
-    private suspend fun registerAuthenticatedDevice(): Boolean {
+    private suspend fun registerAuthenticatedDevice(isCurrent: () -> Boolean): Boolean {
+        if (!isCurrent()) return false
         val fcmToken = runCatching { Tasks.await(FirebaseMessaging.getInstance().token) }.getOrNull() ?: return false
+        if (!isCurrent()) return false
         return runCatching {
             application.convexClient.mutation(
                 name = "lists/widgetDevices:register",
@@ -30,19 +26,34 @@ class WidgetRefreshCoordinator(
     suspend fun refreshSelectedWidgets(): Boolean {
         if (!application.configuration.isConfigured) return true
         if (application.widgetStateStore.readSelections().isEmpty()) return true
+        val deviceLogin = application.deviceLogin
+        // A sign-out or a new sign-in during this refresh ends it: nothing it fetched may be saved.
+        val session = deviceLogin.session()
+        val isCurrent = { deviceLogin.session() == session }
+        when (deviceLogin.token()) {
+            is DeviceTokenResult.Issued -> Unit
+            DeviceTokenResult.Unreachable, DeviceTokenResult.Superseded -> return false
+            // Refused or gone: nothing on this phone may keep showing the household's lists. The
+            // refused login is already forgotten; a login linked since is left alone.
+            DeviceTokenResult.Rejected, DeviceTokenResult.NotLinked -> {
+                if (deviceLogin.isLinked()) return false
+                application.account.clearDevice(forgetLogin = false)
+                return true
+            }
+        }
         if (application.convexClient.loginFromCache().isFailure) return false
 
-        var hasTransientFailure = application.configuration.firebase.isConfigured && !registerAuthenticatedDevice()
+        var hasTransientFailure = application.configuration.firebase.isConfigured && !registerAuthenticatedDevice(isCurrent)
         application.widgetStateStore.readSelections()
             .map { selection -> selection.listPublicId }
             .distinct()
             .forEach { publicId ->
-                if (application.widgetSnapshotRepository.refreshList(publicId) is SnapshotRefreshResult.TransientFailure) {
+                if (application.widgetSnapshotRepository.refreshList(publicId, isCurrent) is SnapshotRefreshResult.TransientFailure) {
                     hasTransientFailure = true
                 }
             }
         updateAllWidgets()
-        return !hasTransientFailure
+        return !hasTransientFailure && isCurrent()
     }
 
     private suspend fun updateAllWidgets() {

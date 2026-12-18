@@ -25,11 +25,12 @@ android {
   )
 
   defaultConfig {
-    applicationId = "com.doma.widget"
+    applicationId = "com.doma.app"
     minSdk = 26
     targetSdk = 37
-    versionCode = 1
-    versionName = "0.1.0"
+    // scripts/release-apk.sh passes a rising version code, so each signed build installs over the last.
+    versionCode = clientConfig("domaVersionCode").toIntOrNull() ?: 1
+    versionName = "0.2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildConfigField("String", "DOMA_CONVEX_URL", "\"${clientConfig("domaConvexUrl")}\"")
@@ -39,6 +40,25 @@ android {
     buildConfigField("String", "DOMA_FIREBASE_PROJECT_ID", "\"${clientConfig("domaFirebaseProjectId")}\"")
     buildConfigField("String", "DOMA_FIREBASE_API_KEY", "\"${clientConfig("domaFirebaseApiKey")}\"")
     buildConfigField("String", "DOMA_FIREBASE_SENDER_ID", "\"${clientConfig("domaFirebaseSenderId")}\"")
+  }
+
+  val releaseStoreFile = clientConfig("domaReleaseStoreFile")
+  signingConfigs {
+    if (releaseStoreFile.isNotBlank()) {
+      create("release") {
+        storeFile = file(releaseStoreFile)
+        storePassword = clientConfig("domaReleaseStorePassword")
+        keyAlias = clientConfig("domaReleaseKeyAlias")
+        keyPassword = clientConfig("domaReleaseKeyPassword")
+      }
+    }
+  }
+
+  buildTypes {
+    release {
+      // Unsigned without the local signing values; scripts/release-apk.sh refuses to build without them.
+      signingConfig = signingConfigs.findByName("release")
+    }
   }
 
   buildFeatures {
@@ -77,8 +97,8 @@ dependencies {
   implementation("androidx.appcompat:appcompat:1.7.1")
   implementation("androidx.glance:glance-appwidget:1.1.1")
   implementation("androidx.work:work-runtime-ktx:2.10.1")
-  implementation("com.clerk:clerk-android-api:1.0.36")
-  implementation("dev.convex:android-convexmobile:0.8.0")
+  implementation("com.clerk:clerk-android-api:1.5.1")
+  implementation("dev.convex:android-convexmobile:0.9.0")
   implementation("com.google.firebase:firebase-messaging:24.1.2")
   implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
   testImplementation("junit:junit:4.13.2")

@@ -70,10 +70,13 @@ or a mobile build.
 The sideloaded Android build instead needs these public client identifiers in
 its ignored `apps/android/local.properties`: Firebase application ID, project
 ID, Web API key, and sender ID, plus the Convex URL and matching Clerk
-publishable key. Register the Android package and debug/release signing
-fingerprints in both Google Cloud OAuth and Clerk Native Applications before
-testing Google sign-in. See `apps/android/config.example.properties` for exact
-property names.
+publishable key. Register the Android package (`com.doma.app`) and its debug and
+release signing fingerprints in Google Cloud OAuth, Clerk Native Applications
+and the Firebase Android app before testing Google sign-in. See
+`apps/android/config.example.properties` for exact property names. The
+companion signs in through a [device login](auth.md#device-login), so the
+deployment also needs the device login keys. A signed release is built with
+`apps/android/scripts/release-apk.sh`; see the Android README.
 
 - **Preview deployments → Default environment variables**: set the same backend env vars needed by Vercel Preview deployments. At minimum this includes `CLERK_JWT_ISSUER_DOMAIN`; Schedule previews also need the Google Calendar service account variables listed below. Vercel env vars do not automatically become Convex deployment env vars.
 
