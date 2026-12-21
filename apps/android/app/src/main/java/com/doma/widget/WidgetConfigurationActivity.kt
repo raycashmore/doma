@@ -140,20 +140,14 @@ class WidgetConfigurationActivity : ComponentActivity() {
         progress = ProgressBar(this).also(content::addView)
 
         lifecycleScope.launch {
-            // The Convex client sends no token until it logs in with the device login.
-            val login = domaApplication.convexClient.loginFromCache()
-            val refused = (login.exceptionOrNull() as? DeviceLoginException)?.result
-            if (refused == DeviceTokenResult.Rejected || refused == DeviceTokenResult.NotLinked) {
-                showSignIn("Sign in again to choose a list.")
-                return@launch
-            }
-            if (login.isFailure) {
-                showError("Could not reach Doma to load your lists. Check your connection and try again.")
-                return@launch
-            }
             domaApplication.widgetSnapshotRepository.visibleLists().fold(
                 onSuccess = { lists -> showListChoices(lists) },
-                onFailure = { showError("Could not load your Doma lists. Check your connection and try again.") },
+                onFailure = { error ->
+                    when ((error as? DeviceLoginException)?.result) {
+                        DeviceTokenResult.Rejected, DeviceTokenResult.NotLinked -> showSignIn("Sign in again to choose a list.")
+                        else -> showError("Could not load your Doma lists. Check your connection and try again.")
+                    }
+                },
             )
         }
     }

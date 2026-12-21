@@ -74,27 +74,40 @@ keeps the last list rather than signing out; Sign out resets it.
 
 ## Signed release
 
-Updates install over the previous build only when signed with the same key, so
-create one key and keep an encrypted backup outside the repository:
+Updates install over the previous build only when signed with the same key.
+Create the key once:
 
 ```sh
-keytool -genkeypair -v -keystore /path/outside/repo/doma-release.jks \
-  -alias doma -keyalg RSA -keysize 4096 -validity 10000
+scripts/create-release-key.sh
 ```
 
-Add the `domaRelease*` values from `config.example.properties` to
-`local.properties`, and register the key's SHA-1 and SHA-256 fingerprints
-(`keytool -list -v -keystore ...`) with Google Cloud, Clerk and Firebase for
-`com.doma.app`. Then build and install:
+It writes the key outside the repository, adds the `domaRelease*` values to
+`local.properties`, prints the SHA-1 and SHA-256 fingerprints, and copies the
+generated password to the clipboard. Keep the password and a copy of the key in
+a password manager: without them no later build installs over the app. Register
+the fingerprints as in [Android widget Firebase delivery](../../docs/deployment.md#android-widget-firebase-delivery),
+then build:
 
 ```sh
 scripts/release-apk.sh
-adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
 The script runs the unit tests and uses minutes since 2026-01-01 UTC as the
 version code, so each build installs over the last and keeps the sign-in and the
 widgets.
+
+### Install over Wi-Fi
+
+On the phone, turn on **Developer options → Wireless debugging** and open
+**Pair device with pairing code**. The phone advertises two ports; the pairing
+code is the only value to ask the owner for:
+
+```sh
+adb mdns services                       # _adb-tls-pairing and _adb-tls-connect addresses
+adb pair <pairing address> <code>       # once per computer
+adb connect <connect address>
+adb -s <connect address> install -r app/build/outputs/apk/release/app-release.apk
+```
 
 ## Shared List roles
 

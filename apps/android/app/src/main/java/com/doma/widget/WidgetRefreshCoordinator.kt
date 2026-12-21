@@ -13,13 +13,15 @@ class WidgetRefreshCoordinator(
         val fcmToken = runCatching { Tasks.await(FirebaseMessaging.getInstance().token) }.getOrNull() ?: return false
         if (!isCurrent()) return false
         return runCatching {
-            application.convexClient.mutation(
-                name = "lists/widgetDevices:register",
-                args = mapOf(
-                    "installationId" to application.widgetStateStore.installationId(),
-                    "fcmToken" to fcmToken,
-                ),
-            )
+            loggedIn({ application.convexClient.ensureLoggedIn() }) {
+                application.convexClient.mutation(
+                    name = "lists/widgetDevices:register",
+                    args = mapOf(
+                        "installationId" to application.widgetStateStore.installationId(),
+                        "fcmToken" to fcmToken,
+                    ),
+                )
+            }
         }.isSuccess
     }
 
@@ -41,8 +43,6 @@ class WidgetRefreshCoordinator(
                 return true
             }
         }
-        if (application.convexClient.loginFromCache().isFailure) return false
-
         var hasTransientFailure = application.configuration.firebase.isConfigured && !registerAuthenticatedDevice(isCurrent)
         application.widgetStateStore.readSelections()
             .map { selection -> selection.listPublicId }
