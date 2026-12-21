@@ -2,11 +2,11 @@
 # Creates the release signing key and adds its values to the ignored local.properties. Prints only
 # the key's public fingerprints and puts the generated password on the clipboard (macOS), for the
 # password manager. Refuses to replace an existing key or signing values.
-# Usage: scripts/create-release-key.sh [key path outside the repo, default ~/doma-keys/doma-release.jks]
+# Usage: scripts/create-release-key.sh [key path outside the repo, default ~/.android/doma-release.jks]
 set -euo pipefail
 
 android_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-key="${1:-$HOME/doma-keys/doma-release.jks}"
+key="${1:-$HOME/.android/doma-release.jks}"
 props="$android_dir/local.properties"
 
 if [[ -e "$key" ]]; then echo "A key already exists at $key. Nothing changed." >&2; exit 1; fi
