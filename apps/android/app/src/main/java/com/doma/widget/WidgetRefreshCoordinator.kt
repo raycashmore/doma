@@ -30,6 +30,16 @@ class WidgetRefreshCoordinator(
         if (!application.configuration.isConfigured) return true
         val hasHomeWidget = GlanceAppWidgetManager(application).getGlanceIds(DomaHomeWidget::class.java).isNotEmpty()
         if (application.widgetStateStore.readSelections().isEmpty() && !hasHomeWidget) return true
+        // Whatever happens, the Home widget redraws from its saved summary and sets its next alarm,
+        // so a refresh that fails (no signal after a restart) never leaves it frozen.
+        return try {
+            refresh(hasHomeWidget)
+        } finally {
+            redrawHomeWidgets(application)
+        }
+    }
+
+    private suspend fun refresh(hasHomeWidget: Boolean): Boolean {
         val deviceLogin = application.deviceLogin
         // A sign-out or a new sign-in during this refresh ends it: nothing it fetched may be saved.
         val session = deviceLogin.session()
@@ -56,7 +66,6 @@ class WidgetRefreshCoordinator(
             }
         if (hasHomeWidget && !application.homeWidgetRepository.refresh(isCurrent)) hasTransientFailure = true
         updateAllWidgets()
-        redrawHomeWidgets(application)
         return !hasTransientFailure && isCurrent()
     }
 

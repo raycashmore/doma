@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpSize
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
 import androidx.glance.testing.unit.hasText
+import androidx.glance.testing.unit.hasTextEqualTo
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -49,7 +50,7 @@ class DomaHomeWidgetTest {
         onNode(hasText("THIS WEEK")).assertExists()
         onNode(hasText("Swimming")).assertExists()
         onNode(hasText("Groceries")).assertExists()
-        onNode(hasText("8")).assertExists()
+        onNode(hasTextEqualTo("8")).assertExists()
         onNode(hasText("Plumber Thursday")).assertExists()
     }
 

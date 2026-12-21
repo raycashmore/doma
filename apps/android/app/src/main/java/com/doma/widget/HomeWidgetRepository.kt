@@ -18,7 +18,7 @@ class HomeWidgetRepository(private val application: DomaApplication) {
                     .getOrThrow()
             }
         }
-        if (isCurrent()) application.widgetStateStore.saveHomeSummary(summary)
+        application.widgetStateStore.saveHomeSummary(summary, isCurrent)
     }.isSuccess
 
     private companion object {

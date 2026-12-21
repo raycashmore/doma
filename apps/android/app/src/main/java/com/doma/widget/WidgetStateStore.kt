@@ -110,8 +110,13 @@ class WidgetStateStore(context: Context) {
     @Synchronized
     fun readHomeSummary(): HomeWidgetSummary? = readState()?.homeSummary
 
+    /**
+     * Checks [isCurrent] under the same lock as [clear]: a sign-out forgets the login before it
+     * clears the store, so a summary fetched before it can never be written back after.
+     */
     @Synchronized
-    fun saveHomeSummary(summary: HomeWidgetSummary) {
+    fun saveHomeSummary(summary: HomeWidgetSummary, isCurrent: () -> Boolean) {
+        if (!isCurrent()) return
         writeState(stateOrNew().copy(homeSummary = summary))
     }
 

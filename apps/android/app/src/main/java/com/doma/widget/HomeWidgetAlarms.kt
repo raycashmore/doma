@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
  * Android has no widget timelines, so one alarm redraws the Home widget at the board's next change
  * time, and that redraw sets the next alarm. Exact alarms keep "Now" on time; without the
  * "Alarms & reminders" permission an inexact one still fires in Doze, up to a few minutes late.
+ * Revoking the permission stops the app and cancels its alarms; the 15-minute refresh sets them again.
  * Ray chose this on 21 December 2026 (RAY-322).
  */
 object HomeWidgetAlarms {
@@ -51,14 +52,15 @@ object HomeWidgetAlarms {
     internal const val ACTION_CHANGE = "com.doma.widget.HOME_WIDGET_CHANGE"
 }
 
-/** Redraws the Home widget from its saved summary at a change time, after a clock or time zone change, and when the exact-alarm permission changes. */
+/** Redraws the Home widget from its saved summary at a change time, after a clock or time zone change, and when the exact-alarm permission is granted. */
 class HomeWidgetChangeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val application = context.applicationContext as DomaApplication
         val pending = goAsync()
         application.backgroundScope.launch {
             try {
-                redrawHomeWidgets(application)
+                // A failed redraw must not crash the app in the background; the next refresh retries it.
+                runCatching { redrawHomeWidgets(application) }
             } finally {
                 pending.finish()
             }
