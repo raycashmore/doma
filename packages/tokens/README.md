@@ -8,7 +8,7 @@ pnpm --filter @repo/tokens check
 pnpm --filter @repo/tokens test
 ```
 
-iOS is a third source set (`source/ios.json`, selected by the `ios` section of `profile.json`). It holds a light and dark pair for each colour the app's `DomaColor` theme uses, and generates `generated/ios/DomaTokens.swift` as 0xRRGGBB plus alpha. Text colour aliases the web foundation value, so one shared change reaches web and iOS; the other values are iOS-only until the web has equivalents. The Xcode project compiles the generated file into the app and the widget. iOS is not yet in the Pencil manifest or the design-system pattern contracts.
+iOS is a third source set (`source/ios.json`, selected by the `ios` section of `profile.json`). It holds a light and dark pair for each colour the app's `DomaColor` theme uses, and generates `generated/ios/DomaTokens.swift` as 0xRRGGBB plus alpha. Text colour aliases the web foundation value, so one shared change reaches web and iOS; the other values are native-only until the web has equivalents. The Xcode project compiles the generated file into the app and the widget. Android gets the same pairs as `DomaColors` in `generated/android/DomaTokens.kt`, beside its own roles, for the Glance widgets. iOS is not yet in the Pencil manifest or the design-system pattern contracts.
 
 Only `generate` writes committed outputs. `check` and `build` render expected contents in memory and compare every allowlisted file and directory, without repairing stale/missing/extra artifacts. Generation also refuses unexpected artifacts. Tests use disposable canonical storage to demonstrate independent web/Android color and gap propagation, desired Pencil changes, and an unchanged real baseline.
 
