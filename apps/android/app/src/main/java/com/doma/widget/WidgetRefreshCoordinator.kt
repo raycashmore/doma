@@ -31,9 +31,14 @@ class WidgetRefreshCoordinator(
         val hasHomeWidget = GlanceAppWidgetManager(application).getGlanceIds(DomaHomeWidget::class.java).isNotEmpty()
         val hasSelections = application.widgetStateStore.readSelections().isNotEmpty()
         // Signed out with only the Home widget: nothing to fetch, and clearing the device again
-        // would end a sign-in under way. It just shows "Signed out".
+        // would end a sign-in under way. It just shows "Signed out". A login refused elsewhere (the
+        // Convex client forgets it itself) still owes one clear, which removes the saved summary.
         if (!hasSelections && (!hasHomeWidget || !application.deviceLogin.isLinked())) {
-            if (hasHomeWidget) redrawHomeWidgets(application)
+            if (hasHomeWidget && application.widgetStateStore.readHomeSummary() != null) {
+                application.account.clearDevice(forgetLogin = false)
+            } else if (hasHomeWidget) {
+                redrawHomeWidgets(application)
+            }
             return true
         }
         // Whatever happens, the Home widget redraws from its saved summary and sets its next alarm,
