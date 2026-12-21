@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DomaColors.warmTextSecondary (dark). -->
+    <color name="doma_home_countdown">#FFBCAB97</color>
+</resources>

@@ -52,6 +52,8 @@ private data class WidgetState(
     val selections: List<WidgetListSelection> = emptyList(),
     val snapshots: List<WidgetSnapshot> = emptyList(),
     val unavailableWidgetIds: List<Int> = emptyList(),
+    /** The Home widget's last summary, kept for network failures and redraws between fetches. */
+    val homeSummary: HomeWidgetSummary? = null,
 )
 
 class WidgetStateStore(context: Context) {
@@ -103,6 +105,14 @@ class WidgetStateStore(context: Context) {
         val state = readState() ?: return
         val snapshots = state.snapshots.filterNot { item -> item.list.publicId == snapshot.list.publicId } + snapshot
         writeState(state.copy(snapshots = snapshots))
+    }
+
+    @Synchronized
+    fun readHomeSummary(): HomeWidgetSummary? = readState()?.homeSummary
+
+    @Synchronized
+    fun saveHomeSummary(summary: HomeWidgetSummary) {
+        writeState(stateOrNew().copy(homeSummary = summary))
     }
 
     @Synchronized

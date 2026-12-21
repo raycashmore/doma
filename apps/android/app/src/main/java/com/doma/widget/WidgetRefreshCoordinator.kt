@@ -25,9 +25,11 @@ class WidgetRefreshCoordinator(
         }.isSuccess
     }
 
-    suspend fun refreshSelectedWidgets(): Boolean {
+    /** Refreshes every placed widget: the selected lists and the Home summary. False asks for a retry. */
+    suspend fun refreshWidgets(): Boolean {
         if (!application.configuration.isConfigured) return true
-        if (application.widgetStateStore.readSelections().isEmpty()) return true
+        val hasHomeWidget = GlanceAppWidgetManager(application).getGlanceIds(DomaHomeWidget::class.java).isNotEmpty()
+        if (application.widgetStateStore.readSelections().isEmpty() && !hasHomeWidget) return true
         val deviceLogin = application.deviceLogin
         // A sign-out or a new sign-in during this refresh ends it: nothing it fetched may be saved.
         val session = deviceLogin.session()
@@ -52,7 +54,9 @@ class WidgetRefreshCoordinator(
                     hasTransientFailure = true
                 }
             }
+        if (hasHomeWidget && !application.homeWidgetRepository.refresh(isCurrent)) hasTransientFailure = true
         updateAllWidgets()
+        redrawHomeWidgets(application)
         return !hasTransientFailure && isCurrent()
     }
 

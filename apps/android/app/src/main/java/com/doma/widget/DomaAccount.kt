@@ -75,6 +75,7 @@ class DomaAccount(
         endClerkSession()
         val manager = GlanceAppWidgetManager(application)
         manager.getGlanceIds(DomaListWidget::class.java).forEach { glanceId -> refreshDomaWidget(application, glanceId) }
+        redrawHomeWidgets(application)
     }
 
     private suspend fun endClerkSession() {
