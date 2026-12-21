@@ -1,4 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:usesCleartextTraffic="true" />
+    <!-- RAY-322 Doze spike: only used by the "exact" mode, granted by hand with appops. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <application android:usesCleartextTraffic="true">
+        <receiver
+            android:name=".spike.HomeSpikeWidgetReceiver"
+            android:exported="false"
+            android:label="@string/doma_home_spike_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/doma_home_spike_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".spike.HomeSpikeAlarmReceiver"
+            android:exported="false" />
+        <!-- Exported in debug builds only, so adb can start a run. -->
+        <receiver
+            android:name=".spike.HomeSpikeControlReceiver"
+            android:exported="true" />
+    </application>
 </manifest>
