@@ -22,6 +22,9 @@ object HomeWidgetLinks {
     fun note(context: Context, listsPwaUrl: String, note: HomeWidgetSummary.Note): Intent =
         web(context, noteUrl(listsPwaUrl, note))
 
+    /** Doma Home on the web, as iOS opens its Home board. */
+    fun home(context: Context, listsPwaUrl: String): Intent = web(context, homeUrl(listsPwaUrl))
+
     /** Doma's own screen, for a widget with no summary to open. */
     fun app(context: Context): Intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
@@ -40,6 +43,8 @@ fun listUrl(listsPwaUrl: String, publicId: String): String? =
 fun noteUrl(listsPwaUrl: String, note: HomeWidgetSummary.Note): String? = webBase(listsPwaUrl)?.resolvePath(
     if (note.kind == HomeWidgetSummary.Note.Kind.emailNotice) "/notices/${note.id}" else "/",
 )
+
+fun homeUrl(listsPwaUrl: String): String? = webBase(listsPwaUrl)?.resolvePath("/")
 
 private fun webBase(url: String): URI? {
     val base = runCatching { URI(url.trimEnd('/')) }.getOrNull() ?: return null

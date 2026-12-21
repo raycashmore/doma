@@ -29,7 +29,13 @@ class WidgetRefreshCoordinator(
     suspend fun refreshWidgets(): Boolean {
         if (!application.configuration.isConfigured) return true
         val hasHomeWidget = GlanceAppWidgetManager(application).getGlanceIds(DomaHomeWidget::class.java).isNotEmpty()
-        if (application.widgetStateStore.readSelections().isEmpty() && !hasHomeWidget) return true
+        val hasSelections = application.widgetStateStore.readSelections().isNotEmpty()
+        // Signed out with only the Home widget: nothing to fetch, and clearing the device again
+        // would end a sign-in under way. It just shows "Signed out".
+        if (!hasSelections && (!hasHomeWidget || !application.deviceLogin.isLinked())) {
+            if (hasHomeWidget) redrawHomeWidgets(application)
+            return true
+        }
         // Whatever happens, the Home widget redraws from its saved summary and sets its next alarm,
         // so a refresh that fails (no signal after a restart) never leaves it frozen.
         return try {

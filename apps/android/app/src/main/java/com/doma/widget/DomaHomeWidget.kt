@@ -2,6 +2,8 @@ package com.doma.widget
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.os.Build
 import android.os.SystemClock
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
@@ -139,7 +141,7 @@ internal fun HomeBoardContent(board: HomeWidgetBoard, listsPwaUrl: String) {
     val isSmall = LocalSize.current.width < DomaHomeWidget.MEDIUM_WIDTH
     val root = GlanceModifier.fillMaxSize().background(HomeStyle.background).padding(HomeStyle.inset)
     if (board.isAllClear) {
-        return Box(modifier = root.clickable(actionStartActivity(HomeWidgetLinks.calendar(board.date)))) {
+        return Box(modifier = root.clickable(actionStartActivity(HomeWidgetLinks.home(context, listsPwaUrl)))) {
             HomeTile(GlanceModifier.fillMaxSize(), fills = true) { HomeAllClear() }
         }
     }
@@ -189,7 +191,7 @@ private fun HomeBoardTile(board: HomeWidgetBoard, tile: HomeWidgetBoard.Tile, le
     val height = LocalSize.current.height - HomeStyle.inset * 2 - (lineTileHeight() + HomeStyle.gap) * others - 16.dp
     when (tile) {
         HomeWidgetBoard.Tile.Next -> board.next?.let { HomeNextTile(board, it, height) }
-        HomeWidgetBoard.Tile.Week -> HomeWeekTile(board, height)
+        HomeWidgetBoard.Tile.Week -> if (leads) HomeWeekTile(board, height) else HomeWeekLine(board)
         HomeWidgetBoard.Tile.List -> board.list?.let { HomeListTile(it, isLarge = leads) }
         HomeWidgetBoard.Tile.Note -> board.note?.let { HomeNoteTile(it, isLarge = leads) }
     }
@@ -227,7 +229,13 @@ private fun HomeNextTile(board: HomeWidgetBoard, event: HomeWidgetSummary.Event,
     val kicker = lineHeight(HomeStyle.kicker)
     val rowHeight = lineHeight(HomeStyle.supporting)
     val largeFits = kicker + lineHeight(HomeStyle.displaySmall) + rowHeight * rows.size <= height
-    Column {
+    // One sentence for TalkBack, as iOS reads its kicker as one Text.
+    val spoken = listOfNotNull(
+        if (underWay) "Now" else "Next",
+        rows.takeIf { it.isNotEmpty() }?.joinToString(", ") { listOfNotNull(it.who, it.what).joinToString(" ") } ?: event.title,
+        listOfNotNull(clock.lead ?: "at", "${clock.time} ${clock.period}").joinToString(" "),
+    ).joinToString(", ")
+    Column(modifier = GlanceModifier.semantics { contentDescription = spoken }) {
         HomeCountdown(underWay, if (underWay) end else event.startInstant, board.date)
         if (rows.isEmpty() || largeFits) {
             HomeLargeClock(clock)
@@ -265,6 +273,14 @@ private fun HomeCountdown(underWay: Boolean, target: Instant, now: Instant) {
         val base = SystemClock.elapsedRealtime() + (target.toEpochMilli() - now.toEpochMilli())
         setChronometer(R.id.doma_home_countdown, base, null, true)
         setChronometerCountDown(R.id.doma_home_countdown, true)
+        val secondary = DomaColors.warmTextSecondary
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // The launcher picks the colour for the current theme, as Glance's day/night colours do.
+            setColorInt(R.id.doma_home_countdown, "setTextColor", secondary.light.toInt(), secondary.dark.toInt())
+        } else {
+            val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            setTextColor(R.id.doma_home_countdown, (if (night) secondary.dark else secondary.light).toInt())
+        }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -312,6 +328,17 @@ private fun HomeWeekTile(board: HomeWidgetBoard, height: Dp) {
                 Text(event.title, maxLines = 1, style = TextStyle(fontSize = HomeStyle.supporting, color = HomeStyle.primary))
             }
         }
+    }
+}
+
+/** This week in a one-line tile: its first event only. */
+@Composable
+private fun HomeWeekLine(board: HomeWidgetBoard) {
+    val event = board.week.firstOrNull() ?: return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(format().rowLead(event, board.date), maxLines = 1, style = TextStyle(fontSize = HomeStyle.detail, color = HomeStyle.secondary))
+        Spacer(GlanceModifier.width(8.dp))
+        Text(event.title, maxLines = 1, style = TextStyle(fontSize = HomeStyle.supporting, color = HomeStyle.primary))
     }
 }
 

@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- DomaColors.warmTextSecondary (light). RemoteViews layouts can't read Glance colours. -->
-    <color name="doma_home_countdown">#FF7C6755</color>
-</resources>

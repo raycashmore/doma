@@ -67,6 +67,17 @@ class DomaHomeWidgetTest {
     }
 
     @Test
+    fun `in a small widget with nothing next, this week takes one line under the note`() = runGlanceAppWidgetUnitTest {
+        setContext(RuntimeEnvironment.getApplication())
+        setAppWidgetSize(DpSize(150.dp, 150.dp))
+        provideComposable { HomeBoardContent(board(events = listOf(swimming), list = null), listsUrl) }
+
+        onNode(hasText("Plumber Thursday")).assertExists()
+        onNode(hasText("Swimming")).assertExists()
+        onNode(hasText("THIS WEEK")).assertDoesNotExist()
+    }
+
+    @Test
     fun `an event under way reads now and counts to its end`() = runGlanceAppWidgetUnitTest {
         setContext(RuntimeEnvironment.getApplication())
         setAppWidgetSize(DpSize(320.dp, 160.dp))
@@ -103,5 +114,6 @@ class DomaHomeWidgetTest {
             noteUrl(listsUrl, HomeWidgetSummary.Note(HomeWidgetSummary.Note.Kind.emailNotice, "abc", "Rates due")),
         )
         assertEquals(null, listUrl("", "groceries"))
+        assertEquals("https://doma.example/", homeUrl(listsUrl))
     }
 }
