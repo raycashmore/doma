@@ -21,14 +21,18 @@ newer. Use the checked-in Gradle wrapper from this directory:
 ./gradlew :app:assembleRelease
 ```
 
-The release artifact is unsigned until the later sideload-release work adds the
-local signing configuration.
+`assembleRelease` is unsigned unless the release signing values are in
+`local.properties`. See [Signed release](#signed-release).
+
+The application ID is `com.doma.app`. Builds from before December 2026 used
+`com.doma.widget`: uninstall that app and place the widget again.
 
 ## Widget setup
 
 Add the **Doma list** widget from the Android launcher. Its configuration flow
-uses the native Google account prompt, then presents only the Lists visible to
-that Doma account. Each widget instance stores an independent list selection and
+uses the native Google account prompt once, then presents only the Lists visible
+to that Doma account. A signed-out widget, or one whose list has gone, opens the
+same flow when tapped. Each widget instance stores an independent list selection and
 an encrypted last successful snapshot. The rendered widget shows the list name,
 active count, ordered active titles, and a compact freshness label; it is
 resizable and scrollable. Tapping it opens the selected list in the configured
@@ -45,16 +49,65 @@ After the first configured widget, the companion registers its encrypted
 installation ID and current FCM token with Convex. An opaque FCM invalidation
 refreshes all configured snapshots; a 15-minute WorkManager job is the fallback
 when delivery is delayed. Neither message contains list content or an
-identifier. The last successful encrypted snapshot remains visible while an
-ordinary refresh fails.
+identifier. A refresh requested while one is running queues one more refresh, so
+the widget always ends on the latest state. The last successful encrypted
+snapshot remains visible, with its age, while an ordinary refresh fails.
 
 ## Authentication
 
-`DomaClerkConvexAuthProvider` is the narrow Convex `AuthProvider` adapter. It
-requests Clerk tokens using Doma's explicit `convex` JWT template and never
-persists or logs a token. Before a release, sign into Doma staging and call
-`lists/widget:getSnapshot` to prove the configured Clerk issuer and audience are
-accepted.
+Clerk is used only to sign in. `DomaAccount` then links a
+[device login](../../docs/auth.md#device-login) with a Clerk `convex` token and
+ends the Clerk session, so the widget keeps refreshing past Clerk's 7-day limit.
+`DomaDeviceLogin` (a port of the iOS `DomaDeviceLogin`) swaps the stored secret
+for an hour-long Convex token, one exchange at a time, and forgets the login only
+when the server rejects it. `DomaDeviceConvexAuthProvider` hands those tokens to
+the Convex client. The secret lives in an app-private file encrypted with an
+Android Keystore key, excluded from backups and device transfers, and never
+reaches a log or an error.
+
+Sign out from the Doma app. It clears the device login, the widgets' lists and
+the Firebase token at once, even offline, then revokes the device login and
+unregisters the widget device on the server as far as the network allows. A
+rejected device login clears the phone the same way. A refresh already running
+when the login ends saves nothing. If the phone cannot read its stored login, it
+keeps the last list rather than signing out; Sign out resets it.
+
+## Signed release
+
+Updates install over the previous build only when signed with the same key.
+Create the key once:
+
+```sh
+scripts/create-release-key.sh
+```
+
+It writes the key outside the repository, adds the `domaRelease*` values to
+`local.properties`, prints the SHA-1 and SHA-256 fingerprints, and copies the
+generated password to the clipboard. Keep the password and a copy of the key in
+a password manager: without them no later build installs over the app. Register
+the fingerprints as in [Android widget Firebase delivery](../../docs/deployment.md#android-widget-firebase-delivery),
+then build:
+
+```sh
+scripts/release-apk.sh
+```
+
+The script runs the unit tests and uses minutes since 2026-01-01 UTC as the
+version code, so each build installs over the last and keeps the sign-in and the
+widgets.
+
+### Install over Wi-Fi
+
+On the phone, turn on **Developer options → Wireless debugging** and open
+**Pair device with pairing code**. The phone advertises two ports; the pairing
+code is the only value to ask the owner for:
+
+```sh
+adb mdns services                       # _adb-tls-pairing and _adb-tls-connect addresses
+adb pair <pairing address> <code>       # once per computer
+adb connect <connect address>
+adb -s <connect address> install -r app/build/outputs/apk/release/app-release.apk
+```
 
 ## Shared List roles
 

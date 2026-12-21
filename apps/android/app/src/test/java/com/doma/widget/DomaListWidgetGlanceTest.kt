@@ -2,6 +2,7 @@ package com.doma.widget
 
 import android.app.Application
 import androidx.datastore.preferences.core.Preferences
+import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.AppWidgetId
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -22,6 +23,8 @@ class DomaWidgetTestApplication : Application()
 @RunWith(RobolectricTestRunner::class)
 @Config(application = DomaWidgetTestApplication::class, sdk = [35])
 class DomaListWidgetGlanceTest {
+    private val configure = actionStartActivity<WidgetConfigurationActivity>()
+
     @Test
     fun `refreshing widget content advances its render revision`() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
@@ -48,7 +51,7 @@ class DomaListWidgetGlanceTest {
         )
 
         provideComposable {
-            DomaListWidgetContent(snapshot, unavailable = false)
+            DomaListWidgetContent(snapshot, unavailable = false, signedOut = false, configure = configure)
         }
 
         onNode(hasText("Shopping")).assertExists()
@@ -71,13 +74,30 @@ class DomaListWidgetGlanceTest {
         )
 
         provideComposable {
-            DomaListWidgetContent(snapshot = oldSnapshot, unavailable = true)
+            DomaListWidgetContent(snapshot = oldSnapshot, unavailable = true, signedOut = false, configure = configure)
         }
 
-        onNode(hasText("List unavailable.")).assertExists()
+        onNode(hasText("List unavailable. Tap to choose another.")).assertExists()
         onNode(hasText(oldSnapshot.list.name)).assertDoesNotExist()
         onNode(hasText("Apples")).assertDoesNotExist()
         onNode(hasText("Open list ↗")).assertDoesNotExist()
+    }
+
+    @Test
+    fun `signed-out widget hides its list and offers sign-in`() = runGlanceAppWidgetUnitTest {
+        val oldSnapshot = WidgetSnapshot(
+            list = WidgetSnapshotList(publicId = "shopping", name = "Shopping", slug = "weekly-shop"),
+            activeItems = listOf(WidgetSnapshotItem(id = "item_1", title = "Apples")),
+            refreshedAt = 42_000,
+        )
+
+        provideComposable {
+            DomaListWidgetContent(snapshot = oldSnapshot, unavailable = false, signedOut = true, configure = configure)
+        }
+
+        onNode(hasText("Signed out. Tap to sign in.")).assertExists()
+        onNode(hasText("Apples")).assertDoesNotExist()
+        onNode(hasText(oldSnapshot.list.name)).assertDoesNotExist()
     }
 
     @Test

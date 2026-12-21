@@ -1,6 +1,8 @@
 package com.doma.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
@@ -10,11 +12,13 @@ import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.AppWidgetId
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
@@ -55,7 +59,10 @@ class DomaListWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val widgetId = (id as AppWidgetId).appWidgetId
-        val stateStore = (context.applicationContext as DomaApplication).widgetStateStore
+        val application = context.applicationContext as DomaApplication
+        val stateStore = application.widgetStateStore
+        val configure = Intent(context, WidgetConfigurationActivity::class.java)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
 
         provideContent {
             // The encrypted snapshot store is deliberately outside Glance state. This revision
@@ -64,7 +71,12 @@ class DomaListWidget : GlanceAppWidget() {
             val selection = stateStore.readSelection(widgetId)
             val snapshot = selection?.let { item -> stateStore.readSnapshot(item.listPublicId) }
             val unavailable = stateStore.isUnavailable(widgetId)
-            DomaListWidgetContent(snapshot = snapshot, unavailable = unavailable)
+            DomaListWidgetContent(
+                snapshot = snapshot,
+                unavailable = unavailable,
+                signedOut = !application.account.isSignedIn,
+                configure = actionStartActivity(configure),
+            )
         }
     }
 
@@ -104,22 +116,29 @@ suspend fun refreshDomaWidget(context: Context, glanceId: GlanceId) {
 }
 
 @Composable
-internal fun DomaListWidgetContent(snapshot: WidgetSnapshot?, unavailable: Boolean) {
+internal fun DomaListWidgetContent(
+    snapshot: WidgetSnapshot?,
+    unavailable: Boolean,
+    signedOut: Boolean,
+    configure: Action,
+) {
     when {
-        unavailable -> WidgetMessage("List unavailable.")
-        snapshot == null -> WidgetMessage("Choose a list in Doma.")
+        signedOut -> WidgetMessage("Signed out. Tap to sign in.", configure)
+        unavailable -> WidgetMessage("List unavailable. Tap to choose another.", configure)
+        snapshot == null -> WidgetMessage("Tap to choose a list.", configure)
         else -> ListWindow(snapshot)
     }
 }
 
 @Composable
-private fun WidgetMessage(message: String) {
+private fun WidgetMessage(message: String, action: Action) {
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(DomaWidgetColors.surface)
             .cornerRadius(20.dp)
-            .padding(16.dp),
+            .padding(16.dp)
+            .clickable(action),
     ) {
         Text("DOMA LISTS", style = TextStyle(color = ColorProvider(DomaWidgetColors.coral), fontSize = 10.sp, fontWeight = FontWeight.Bold))
         Text(
@@ -206,9 +225,10 @@ private object DomaWidgetColors {
 
 fun freshnessLabel(refreshedAt: Long, now: Long = System.currentTimeMillis()): String {
     val elapsedMinutes = ((now - refreshedAt).coerceAtLeast(0) / 60_000).toInt()
-    return when (elapsedMinutes) {
-        0 -> "updated now"
-        1 -> "updated 1m ago"
-        else -> "updated ${elapsedMinutes}m ago"
+    return when {
+        elapsedMinutes == 0 -> "updated now"
+        elapsedMinutes < 60 -> "updated ${elapsedMinutes}m ago"
+        elapsedMinutes < 24 * 60 -> "updated ${elapsedMinutes / 60}h ago"
+        else -> "updated ${elapsedMinutes / (24 * 60)}d ago"
     }
 }

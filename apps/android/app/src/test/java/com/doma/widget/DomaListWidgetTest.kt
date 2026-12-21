@@ -22,6 +22,12 @@ class DomaListWidgetTest {
     }
 
     @Test
+    fun `freshness label reports hours and then days for an old snapshot`() {
+        assertEquals("updated 3h ago", freshnessLabel(refreshedAt = 0, now = 3 * 3_600_000L + 59_000))
+        assertEquals("updated 8d ago", freshnessLabel(refreshedAt = 0, now = 8 * 86_400_000L))
+    }
+
+    @Test
     fun `PWA handoff targets the exact selected list`() {
         assertEquals(
             "https://doma.example.com/lists/l/shopping/weekly-shop",

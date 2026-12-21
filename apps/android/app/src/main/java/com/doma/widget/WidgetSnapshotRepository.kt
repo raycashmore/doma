@@ -20,31 +20,38 @@ sealed interface SnapshotRefreshResult {
 class WidgetSnapshotRepository(
     private val application: DomaApplication,
 ) {
+    private suspend fun login() = application.convexClient.ensureLoggedIn()
+
+    /** A refused device login fails with [DeviceLoginException]. */
     suspend fun visibleLists(): Result<List<WidgetVisibleList>> = runCatching {
-        withTimeout(SUBSCRIPTION_TIMEOUT_MS) {
-            application.convexClient
-                .subscribe<List<WidgetVisibleList>>("lists/queries:listVisibleToMe")
-                .first()
-                .getOrThrow()
-                .sortedBy { list -> list.name.lowercase() }
+        loggedIn(::login) {
+            withTimeout(SUBSCRIPTION_TIMEOUT_MS) {
+                application.convexClient
+                    .subscribe<List<WidgetVisibleList>>("lists/queries:listVisibleToMe")
+                    .first()
+                    .getOrThrow()
+                    .sortedBy { list -> list.name.lowercase() }
+            }
         }
     }
 
-    suspend fun refreshList(listPublicId: String): SnapshotRefreshResult = refreshWidgetSnapshot(
+    suspend fun refreshList(listPublicId: String, isCurrent: () -> Boolean = { true }): SnapshotRefreshResult = refreshWidgetSnapshot(
         listPublicId = listPublicId,
         load = {
-            withTimeout(SUBSCRIPTION_TIMEOUT_MS) {
-                application.convexClient
-                    .subscribe<WidgetSnapshotProjection?>(
-                        name = "lists/widget:getSnapshot",
-                        args = mapOf("publicId" to listPublicId),
-                    )
-                    .first()
-                    .getOrThrow()
+            loggedIn(::login) {
+                withTimeout(SUBSCRIPTION_TIMEOUT_MS) {
+                    application.convexClient
+                        .subscribe<WidgetSnapshotProjection?>(
+                            name = "lists/widget:getSnapshot",
+                            args = mapOf("publicId" to listPublicId),
+                        )
+                        .first()
+                        .getOrThrow()
+                }
             }
         },
-        save = application.widgetStateStore::saveSnapshot,
-        clearUnavailable = application.widgetStateStore::clearUnavailableList,
+        save = { snapshot -> if (isCurrent()) application.widgetStateStore.saveSnapshot(snapshot) },
+        clearUnavailable = { publicId -> if (isCurrent()) application.widgetStateStore.clearUnavailableList(publicId) },
     )
 
     private companion object {

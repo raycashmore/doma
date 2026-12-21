@@ -83,9 +83,11 @@ Convex remains the primary backend — most data and business logic belong there
 ### Android widget delivery
 
 `apps/android` is an independent native companion, not a Vercel zone or pnpm
-workspace package. It uses the same Clerk `convex` JWT template as the PWAs to
-query the narrow Convex widget projection. Its encrypted app-private state holds
-only its installation ID, per-widget list selections, and last successful
+workspace package. Clerk is used only for the first sign-in, with the same Clerk
+`convex` JWT template as the PWAs; the app then links a
+[device login](auth.md#device-login), as iOS does, and queries the narrow Convex
+widget projection with its tokens. Its encrypted app-private state holds only the
+device login, its installation ID, per-widget list selections, and last successful
 snapshots. Convex stores the current FCM token per authenticated installation,
 then sends only an opaque invalidation signal; Android refetches its own selected
 lists. A 15-minute WorkManager refresh is the delivery fallback.
@@ -95,7 +97,7 @@ lists. A 15-minute WorkManager refresh is the delivery fallback.
 `apps/ios` is an independent Xcode project, not a Vercel zone or pnpm workspace
 package. `DomaKit` (a local Swift package) holds the device login and typed wrappers
 for the Convex functions the app calls. Clerk is used only for the first sign-in,
-with the explicit Clerk `convex` JWT template, as on Android; the app then links a
+with the explicit Clerk `convex` JWT template; the app then links a
 [device login](auth.md#device-login) so it and its widgets outlive Clerk's 7-day
 session. Simulator builds target a development backend; device builds target
 production through an ignored `Device.xcconfig`. A Face ID lock gates the interface

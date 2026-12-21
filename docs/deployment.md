@@ -68,12 +68,31 @@ place it in `apps/android/local.properties`, source control, Vercel variables,
 or a mobile build.
 
 The sideloaded Android build instead needs these public client identifiers in
-its ignored `apps/android/local.properties`: Firebase application ID, project
-ID, Web API key, and sender ID, plus the Convex URL and matching Clerk
-publishable key. Register the Android package and debug/release signing
-fingerprints in both Google Cloud OAuth and Clerk Native Applications before
-testing Google sign-in. See `apps/android/config.example.properties` for exact
-property names.
+its ignored `apps/android/local.properties`: the Convex URL, the matching Clerk
+publishable key, and the Firebase application ID, project ID, Web API key and
+sender ID. `google-services.json` holds the last four: `client_info.mobilesdk_app_id`,
+`project_info.project_id`, `api_key[0].current_key` and `project_info.project_number`.
+See `apps/android/config.example.properties` for the property names. The
+companion signs in through a [device login](auth.md#device-login), so the
+deployment also needs the device login keys.
+
+Register `com.doma.app` with the release key's fingerprints in the Clerk
+environment the build uses (production for a phone build):
+
+1. Find the Google Cloud project holding the Web client whose ID Clerk's Google
+   connection uses (**SSO connections → Google**). Clerk accepts a Google sign-in
+   only from an Android client in that same project.
+2. There, create an **Android** OAuth client with `com.doma.app` and the SHA-1.
+3. In Clerk, enable the Native API and add `com.doma.app` with the SHA-256 under
+   **Native applications**.
+4. Add Firebase to that same project (**Add Firebase to Google Cloud project**)
+   and register the Android app without a SHA-1. Messaging needs no fingerprint,
+   and Google allows each package and SHA-1 pair in only one project, so a SHA-1
+   in Firebase can take the pair from step 2.
+
+`apps/android/scripts/create-release-key.sh` makes the key and prints both
+fingerprints; `apps/android/scripts/release-apk.sh` builds a signed release.
+See the Android README.
 
 - **Preview deployments → Default environment variables**: set the same backend env vars needed by Vercel Preview deployments. At minimum this includes `CLERK_JWT_ISSUER_DOMAIN`; Schedule previews also need the Google Calendar service account variables listed below. Vercel env vars do not automatically become Convex deployment env vars.
 

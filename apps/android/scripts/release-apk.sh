@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Builds a signed release APK for installing directly on a phone. Signs with the key named in
+# local.properties (see README "Signed release"). The version code defaults to minutes since
+# 2026-01-01 UTC, which always rises, so each build installs over the last and keeps its data.
+# Pass a number to override it.
+# Usage: scripts/release-apk.sh [version code]
+set -euo pipefail
+
+android_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$android_dir"
+
+if ! grep -qE '^domaReleaseStoreFile=.+' local.properties 2>/dev/null; then
+  echo "Add the release signing values to local.properties first (see README)." >&2
+  exit 1
+fi
+
+if [[ -n "$(git status --porcelain -- . ../../packages/tokens)" ]]; then
+  echo "Commit or stash your changes first: a release builds exactly what is committed." >&2
+  exit 1
+fi
+
+version_code="${1:-$(( ($(date -u +%s) - 1767225600) / 60 ))}"
+
+./gradlew -q :app:testDebugUnitTest
+./gradlew -q :app:assembleRelease -PdomaVersionCode="$version_code"
+
+apk="app/build/outputs/apk/release/app-release.apk"
+if [[ ! -f "$apk" ]]; then
+  echo "No signed APK at $apk. Check the signing values in local.properties." >&2
+  exit 1
+fi
+
+echo "Built version code $version_code: $android_dir/$apk"
+echo "Install it with: adb install -r \"$android_dir/$apk\""
