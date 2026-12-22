@@ -1,5 +1,6 @@
 package com.doma.widget
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -11,7 +12,9 @@ import androidx.work.WorkerParameters
 /**
  * Counts refresh requests against completed refreshes, so a request that arrives while a refresh is
  * running is never dropped, and a burst of requests costs at most one more refresh.
+ * It uses commit() so a count is on disk before its caller moves on.
  */
+@SuppressLint("ApplySharedPref")
 class WidgetRefreshRequests(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 

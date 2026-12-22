@@ -19,6 +19,8 @@ class DomaAccount(
     private val deviceLogin: DomaDeviceLogin,
     private val http: DomaConvexHttp,
 ) {
+    private val spentSession = SpentClerkSession(application)
+
     val isSignedIn: Boolean
         get() = deviceLogin.isLinked()
 
@@ -36,6 +38,14 @@ class DomaAccount(
         // A refused account must not come straight back with the same Clerk session.
         if (linked != DeviceLinkResult.Unreachable) endClerkSession()
         return linked
+    }
+
+    /** Whether a Clerk session is waiting to be linked. One left over from an earlier login is ended instead. */
+    suspend fun hasUnlinkedClerkSession(): Boolean {
+        val session = Clerk.activeSession ?: return false
+        if (!spentSession.matches(session.id)) return true
+        endClerkSession()
+        return false
     }
 
     suspend fun signOut() {
@@ -65,6 +75,8 @@ class DomaAccount(
      * Firebase registration. Used on sign-out and when the server refuses the device login.
      */
     suspend fun clearDevice(forgetLogin: Boolean) {
+        // First: forgetting the login shows the sign-in screen, which links any session still usable.
+        spendClerkSession()
         if (forgetLogin) deviceLogin.forget()
         application.widgetStateStore.clear()
         if (application.configuration.isConfigured) runCatching { application.convexClient.logout(application) }
@@ -78,8 +90,13 @@ class DomaAccount(
         redrawHomeWidgets(application)
     }
 
+    private fun spendClerkSession() {
+        if (application.configuration.isConfigured) Clerk.activeSession?.let { spentSession.remember(it.id) }
+    }
+
     private suspend fun endClerkSession() {
         if (!application.configuration.isConfigured) return
+        spendClerkSession()
         runCatching { if (Clerk.activeSession != null) Clerk.auth.signOut() }
     }
 

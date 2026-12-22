@@ -20,7 +20,7 @@ sealed interface SnapshotRefreshResult {
 class WidgetSnapshotRepository(
     private val application: DomaApplication,
 ) {
-    private suspend fun login() = application.convexClient.ensureLoggedIn()
+    private suspend fun login() = application.convexClient.ensureLoggedIn(application)
 
     /** A refused device login fails with [DeviceLoginException]. */
     suspend fun visibleLists(): Result<List<WidgetVisibleList>> = runCatching {

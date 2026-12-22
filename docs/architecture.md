@@ -11,7 +11,7 @@ Doma is a Vercel Multi-Zones monorepo. `apps/home` owns the apex domain and rewr
 | `apps/schedule`              | Next.js (App Router) | Mounts at `/schedule`, port 3003                                             |
 | `apps/lists`                 | SvelteKit            | `/lists` in production, root on port 3004 locally; native Svelte shell       |
 | `apps/meals`                 | TanStack Start       | Mounts at `/meals`, port 3005; household cookbook and weekday planning zone  |
-| `apps/android`               | Kotlin + Gradle      | Sideloaded companion with Glance list and Home widgets; outside Turbo/Vercel |
+| `apps/android`               | Kotlin + Gradle      | Sideloaded Lists app with Glance list and Home widgets; outside Turbo/Vercel |
 | `apps/ios`                   | SwiftUI + Xcode      | Native iOS/iPadOS app (Lists so far); outside Turbo and Vercel               |
 | `apps/api-bot`               | Hono on Vercel       | Shared bot gateway for Telegram delivery and chat                            |
 | `apps/api-agent`             | Hono + Vercel AI SDK | Inspectable, independently deployed AI agents; port 3006                     |
@@ -80,13 +80,14 @@ Non-Convex backend experiments live at `apps/api-<name>` (e.g. `apps/api-recipes
 
 Convex remains the primary backend — most data and business logic belong there. `apps/api-*` is for experiments that don't fit Convex's model (long-running jobs, webhook receivers, framework playgrounds).
 
-### Android widget delivery
+### Native Android app and widget delivery
 
-`apps/android` is an independent native companion, not a Vercel zone or pnpm
+`apps/android` is an independent native app, not a Vercel zone or pnpm
 workspace package. Clerk is used only for the first sign-in, with the same Clerk
 `convex` JWT template as the PWAs; the app then links a
-[device login](auth.md#device-login), as iOS does, and queries the narrow Convex
-widget projection with its tokens. Its encrypted app-private state holds only the
+[device login](auth.md#device-login), as iOS does. Its screens
+follow the same live Lists queries and call the same mutations as the PWA, while
+the widgets query the narrow Convex widget projection. Its encrypted app-private state holds only the
 device login, its installation ID, per-widget list selections, last successful list
 snapshots and the last Home widget summary. Convex stores the current FCM token per authenticated installation,
 then sends only an opaque invalidation signal; Android refetches its own selected

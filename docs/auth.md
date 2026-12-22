@@ -55,7 +55,7 @@ hour. The web apps stay on Clerk sessions.
 - A device unused for 60 days is refused and deleted when it next asks. A daily cron deletes any
   that never ask again, but only once the owner sets `DEVICE_LOGIN_CLEANUP=on` on the deployment:
   a job that deletes rows ships disabled.
-- iOS and the Android companion both use it. Android stores the login in an app-private file
+- iOS and the Android app both use it. Android stores the login in an app-private file
   encrypted with an Android Keystore key and excluded from backups and device transfers.
 - `devices/login:revoke` deletes the caller's own device, with either kind of token. The app calls it
   on sign-out. Offline, the device forgets its secret anyway; the row, now unusable, stays until the

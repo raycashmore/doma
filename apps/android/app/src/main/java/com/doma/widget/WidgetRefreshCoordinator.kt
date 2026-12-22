@@ -13,7 +13,7 @@ class WidgetRefreshCoordinator(
         val fcmToken = runCatching { Tasks.await(FirebaseMessaging.getInstance().token) }.getOrNull() ?: return false
         if (!isCurrent()) return false
         return runCatching {
-            loggedIn({ application.convexClient.ensureLoggedIn() }) {
+            loggedIn({ application.convexClient.ensureLoggedIn(application) }) {
                 application.convexClient.mutation(
                     name = "lists/widgetDevices:register",
                     args = mapOf(

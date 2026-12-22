@@ -1,6 +1,9 @@
 package com.doma.widget
 
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
@@ -79,6 +82,11 @@ class DomaDeviceLogin(
     /** Bumped when the login is forgotten, so an exchange that started before cannot bring it back. */
     private val generation = AtomicInteger()
 
+    private val _linked = MutableStateFlow(isLinked())
+
+    /** [isLinked], followed live: false as soon as the login is forgotten here or refused by the server. */
+    val linked: StateFlow<Boolean> = _linked.asStateFlow()
+
     /** Changes whenever the login is forgotten or replaced, so work begun under one login can tell it has ended. */
     fun session(): Int = generation.get()
 
@@ -94,11 +102,15 @@ class DomaDeviceLogin(
         }
         forget()
         return runCatching { storage.save(credential) }
+            .onSuccess { _linked.value = true }
             .fold(onSuccess = { DeviceLinkResult.Linked }, onFailure = { DeviceLinkResult.Unreachable })
     }
 
-    /** A Convex token for this device, exchanging the secret only when the current token is near expiry. */
-    suspend fun token(): DeviceTokenResult = exchangeLock.withLock {
+    /**
+     * A Convex token for this device, exchanging the secret only when the current token is near expiry,
+     * or always with [forceRefresh], for when Convex refused the current one.
+     */
+    suspend fun token(forceRefresh: Boolean = false): DeviceTokenResult = exchangeLock.withLock {
         val credential = try {
             storage.read()
         } catch (_: Exception) {
@@ -109,7 +121,7 @@ class DomaDeviceLogin(
         }
 
         cached?.let { current ->
-            if (current.credential == credential && current.expiresAt - REFRESH_MARGIN_MS > now()) {
+            if (!forceRefresh && current.credential == credential && current.expiresAt - REFRESH_MARGIN_MS > now()) {
                 return DeviceTokenResult.Issued(current.token)
             }
         }
@@ -160,6 +172,7 @@ class DomaDeviceLogin(
         generation.incrementAndGet()
         cached = null
         runCatching { storage.delete() }
+        _linked.value = false
     }
 
     internal companion object {

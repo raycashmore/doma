@@ -11,13 +11,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import com.clerk.api.Clerk
-import com.clerk.api.network.serialization.ClerkResult
-import com.clerk.api.network.serialization.shortErrorMessageOrNull
-import com.clerk.api.signin.SignIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import androidx.lifecycle.lifecycleScope
 
 class WidgetConfigurationActivity : ComponentActivity() {
@@ -59,30 +53,17 @@ class WidgetConfigurationActivity : ComponentActivity() {
                 return@launch
             }
 
-            if (!Clerk.isInitialized.value && Clerk.initializationError.value != null) {
-                Clerk.reinitialize()
-            }
-            val initializationError = awaitClerkInitialization()
-            if (initializationError != null) {
-                showError(
-                    "Doma sign-in could not start. Enable Clerk Native API in the Clerk Dashboard, then try again.",
-                )
-                return@launch
-            }
-
-            when {
-                domaApplication.account.isSignedIn -> loadLists()
-                // A Clerk session left from an earlier install links without a new sign-in.
-                Clerk.activeSession != null -> linkDevice()
-                else -> showSignIn()
-            }
+            showResult(domaApplication.signIn.resume())
         }
     }
 
-    private suspend fun awaitClerkInitialization(): Throwable? =
-        combine(Clerk.isInitialized, Clerk.initializationError) { initialized, error -> initialized to error }
-            .first { (initialized, error) -> initialized || error != null }
-            .second
+    private fun showResult(result: SignInResult) {
+        when (result) {
+            SignInResult.SignedIn -> loadLists()
+            is SignInResult.NeedsGoogle -> showSignIn(result.message)
+            is SignInResult.Failed -> showError(result.message)
+        }
+    }
 
     private fun showSignIn(message: String? = null) {
         content.removeAllViews()
@@ -99,38 +80,7 @@ class WidgetConfigurationActivity : ComponentActivity() {
         status = addStatus("Opening Google sign-in…")
         progress = ProgressBar(this).also(content::addView)
 
-        lifecycleScope.launch {
-            val result = runCatching {
-                SignIn.authenticateWithGoogleOneTap(transferable = false)
-            }.getOrElse { error ->
-                showSignIn(googleSignInErrorMessage(error))
-                return@launch
-            }
-
-            when (result) {
-                is ClerkResult.Success -> {
-                    val sessionId = result.value.signIn?.createdSessionId ?: result.value.signUp?.createdSessionId
-                    if (sessionId == null) {
-                        showSignIn("Google did not complete a Doma session. Try again.")
-                        return@launch
-                    }
-                    when (val activeSession = Clerk.auth.setActive(sessionId)) {
-                        is ClerkResult.Success -> linkDevice()
-                        is ClerkResult.Failure -> showSignIn(activeSession.shortErrorMessageOrNull())
-                    }
-                }
-
-                is ClerkResult.Failure -> showSignIn(result.shortErrorMessageOrNull())
-            }
-        }
-    }
-
-    private suspend fun linkDevice() {
-        when (domaApplication.account.linkFromClerk()) {
-            DeviceLinkResult.Linked -> loadLists()
-            DeviceLinkResult.Rejected -> showSignIn("Doma could not verify this account. Use an approved Google account.")
-            DeviceLinkResult.Unreachable -> showError("Could not reach Doma to finish signing in. Check your connection and try again.")
-        }
+        lifecycleScope.launch { showResult(domaApplication.signIn.withGoogle()) }
     }
 
     private fun loadLists() {
@@ -249,10 +199,3 @@ class WidgetConfigurationActivity : ComponentActivity() {
         })
     }
 }
-
-fun googleSignInErrorMessage(error: Throwable): String =
-    if (error.message?.contains("Google One Tap Client ID") == true) {
-        "Google sign-in is not configured for this Clerk environment."
-    } else {
-        "Google sign-in could not start. Try again."
-    }
