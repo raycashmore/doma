@@ -4,7 +4,8 @@ This is an independent Kotlin/Gradle Android project. It intentionally is not a
 pnpm workspace package or a Vercel deployment zone.
 
 The app (`com.doma.app`, Jetpack Compose) shows the signed-in person's lists live:
-choose Shared or Personal, open a list, and add, tick off and edit items. The
+choose Shared or Personal, open a list, and add, tick off and edit items.
+Completed items stay below, crossed out, and can be put back. The
 launcher widgets and the shared sign-in, storage and Convex code live in
 `com.doma.widget`.
 
@@ -84,7 +85,7 @@ size and follows light and dark mode. Tapping a tile opens the calendar at that
 time, the list or note in the Lists PWA, or Doma's web home.
 
 The board redraws itself when the next event starts or ends. With **Alarms &
-reminders** allowed for Doma (the app offers a button to that setting), those
+reminders** allowed for Doma (**Home widget timing** in the app's menu explains it and opens the setting), those
 redraws land on time even when the phone is idle. Without it Android may delay
 them by a couple of minutes; the countdown itself keeps ticking either way.
 

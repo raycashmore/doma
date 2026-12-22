@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** An open list as shown. */
-data class OpenList(val list: DomaList, val activeItems: List<DomaListItem>, val hasCompletedItems: Boolean)
+data class OpenList(val list: DomaList, val activeItems: List<DomaListItem>, val completedItems: List<DomaListItem>)
 
 class ListItemsViewModel(
     private val listPublicId: String,
@@ -38,10 +38,7 @@ class ListItemsViewModel(
     ) { state, held ->
         when (state) {
             is LiveState.Loaded -> LiveState.Loaded(
-                state.value?.let { items ->
-                    val hasCompletedItems = items.completedItems.isNotEmpty() || items.activeItems.any { held[it.id]?.completed == true }
-                    OpenList(items.list, items.activeItems(held), hasCompletedItems)
-                },
+                state.value?.let { OpenList(it.list, it.activeItems(held), it.completedItems(held)) },
             )
             LiveState.Loading -> LiveState.Loading
             LiveState.Failed -> LiveState.Failed
@@ -76,7 +73,10 @@ class ListItemsViewModel(
         _undoOffer.value = item
     }
 
-    fun undoTickOff(item: DomaListItem) = setCompleted(item, completed = false)
+    fun putBack(item: DomaListItem) {
+        setCompleted(item, completed = false)
+        undoOfferEnded(item)
+    }
 
     fun undoOfferEnded(item: DomaListItem) {
         _undoOffer.compareAndSet(item, null)

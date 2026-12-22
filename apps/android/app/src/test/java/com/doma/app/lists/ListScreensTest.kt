@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isEditable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -100,6 +102,19 @@ class ListScreensTest {
         compose.onNodeWithText("Discard").performClick()
         compose.onNodeWithText("Title").assertDoesNotExist()
         assertEquals(emptyList<String>(), client.calls)
+    }
+
+    @Test
+    fun `completed items stay on the list and can be put back`() {
+        client.server.value = Result.success(items(active = listOf(eggs), completed = listOf(milk)))
+        showList()
+
+        compose.onNodeWithText("Completed").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Put back Milk").assertIsOn().performClick()
+
+        compose.onNodeWithContentDescription("Tick off Milk").assertIsOff()
+        compose.onNodeWithText("Completed").assertDoesNotExist()
+        assertEquals(listOf("untick milk"), client.calls)
     }
 
     @Test

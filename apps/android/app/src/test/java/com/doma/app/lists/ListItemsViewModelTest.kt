@@ -54,6 +54,8 @@ class ListItemsViewModelTest {
 
     private fun shown() = (model.openList.value as LiveState.Loaded).value!!.activeItems
 
+    private fun completed() = (model.openList.value as LiveState.Loaded).value!!.completedItems
+
     private fun serverShows(active: List<DomaListItem>, completed: List<DomaListItem> = emptyList()) {
         client.server.value = Result.success(items(active, completed))
     }
@@ -126,19 +128,37 @@ class ListItemsViewModelTest {
         model.tickOff(milk)
         serverShows(active = listOf(eggs), completed = listOf(milk))
         advanceTimeBy(1_900)
-        model.undoTickOff(milk)
+        model.putBack(milk)
         advanceTimeBy(500)
 
         assertEquals(listOf(eggs, milk), shown())
     }
 
     @Test
-    fun `ticking off the last item counts as completed before the server confirms`() = openList {
-        serverShows(active = listOf(milk))
+    fun `a ticked item joins the top of the completed items at once, and leaves when put back`() = openList {
+        val bread = DomaListItem("bread", "Bread")
+        serverShows(active = listOf(milk, eggs), completed = listOf(bread))
         client.beforeSave = { CompletableDeferred<Unit>().await() }
-        model.tickOff(milk)
 
-        assertTrue((model.openList.value as LiveState.Loaded).value!!.hasCompletedItems)
+        model.tickOff(milk)
+        model.tickOff(eggs)
+        assertEquals(listOf(eggs, milk, bread), completed())
+
+        model.putBack(bread)
+        assertEquals(listOf(eggs, milk), completed())
+        assertEquals(listOf(bread), shown())
+
+        model.putBack(milk)
+        model.tickOff(milk)
+        assertEquals(listOf(milk, eggs), completed())
+    }
+
+    @Test
+    fun `putting an item back ends its undo offer`() = openList {
+        model.tickOff(milk)
+        assertEquals(milk, model.undoOffer.value)
+        model.putBack(milk)
+        assertNull(model.undoOffer.value)
     }
 
     @Test
@@ -147,7 +167,7 @@ class ListItemsViewModelTest {
         client.beforeSave = { save.await() }
 
         model.tickOff(milk)
-        model.undoTickOff(milk)
+        model.putBack(milk)
         assertEquals(listOf(milk, eggs), shown())
 
         // The tick lands first, but the undo is still on its way.

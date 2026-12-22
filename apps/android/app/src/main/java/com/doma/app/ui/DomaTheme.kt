@@ -34,13 +34,13 @@ private fun serif(size: Int, lineHeight: Int) =
     TextStyle(fontFamily = Merriweather, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = lineHeight.sp)
 
 private val DomaTypography = Typography(
-    headlineMedium = serif(30, 38),
+    headlineMedium = serif(34, 42),
     headlineSmall = serif(24, 32),
-    titleLarge = serif(20, 28),
+    titleLarge = serif(17, 24),
     titleMedium = sans(18, 24, FontWeight.SemiBold),
-    bodyLarge = sans(17, 24),
+    bodyLarge = sans(17, 22),
     bodyMedium = sans(15, 21),
-    bodySmall = sans(13, 18),
+    bodySmall = sans(13, 17),
     labelLarge = sans(15, 20, FontWeight.SemiBold),
 )
 

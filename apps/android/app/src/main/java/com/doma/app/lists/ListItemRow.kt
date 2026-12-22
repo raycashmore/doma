@@ -1,5 +1,6 @@
 package com.doma.app.lists
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,32 +24,46 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.doma.app.ui.current
+import com.doma.tokens.DomaColors
 
-/** An item still to do: the ring ticks it off, the rest of the row opens it for editing. */
+/** The ring ticks the item off or back on; the rest of the row opens it for editing. */
 @Composable
-fun ListItemRow(item: DomaListItem, onTickOff: () -> Unit, onEdit: () -> Unit, modifier: Modifier = Modifier) {
+fun ListItemRow(
+    item: DomaListItem,
+    isCompleted: Boolean,
+    onToggle: () -> Unit,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
                 .size(48.dp)
-                .toggleable(value = false, role = Role.Checkbox, onValueChange = { onTickOff() })
-                .semantics { contentDescription = "Tick off ${item.title}" },
+                .toggleable(value = isCompleted, role = Role.Checkbox, onValueChange = { onToggle() })
+                .semantics { contentDescription = if (isCompleted) "Put back ${item.title}" else "Tick off ${item.title}" },
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(24.dp).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape))
+            CompletionRing(isCompleted)
         }
         Column(
             Modifier
                 .weight(1f)
                 .clickable(onClickLabel = "Edit", onClick = onEdit)
-                .heightIn(min = 56.dp)
-                .padding(start = 4.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.Center,
+                .heightIn(min = 48.dp)
+                .padding(end = 20.dp, top = 8.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
-            Text(item.title, style = MaterialTheme.typography.bodyLarge)
-            if (!item.notes.isNullOrBlank()) {
+            Text(
+                item.title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (isCompleted) DomaColors.warmTextTertiary.current else MaterialTheme.colorScheme.onSurface,
+                textDecoration = if (isCompleted) TextDecoration.LineThrough else null,
+            )
+            if (!isCompleted && !item.notes.isNullOrBlank()) {
                 Text(
                     item.notes,
                     style = MaterialTheme.typography.bodySmall,
@@ -55,5 +73,16 @@ fun ListItemRow(item: DomaListItem, onTickOff: () -> Unit, onEdit: () -> Unit, m
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CompletionRing(isCompleted: Boolean) {
+    if (isCompleted) {
+        Box(Modifier.size(22.dp).background(MaterialTheme.colorScheme.secondary, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.Check, contentDescription = null, Modifier.size(16.dp), tint = DomaColors.warmBgCard.current)
+        }
+    } else {
+        Box(Modifier.size(22.dp).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape))
     }
 }

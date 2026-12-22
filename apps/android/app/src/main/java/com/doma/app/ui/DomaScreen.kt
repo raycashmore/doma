@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -30,7 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.doma.tokens.DomaColors
 
-/** A cream sheet under the dark header, as on iOS and the web. [isOffline] adds a line saying so. */
+/** A cream sheet under the dark header, as on iOS and the web. [title] takes its style from the header. [isOffline] adds a line saying so. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DomaScreen(
@@ -43,23 +42,10 @@ fun DomaScreen(
     content: @Composable () -> Unit,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val onHeader = DomaColors.warmTextOnDark.current
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
-                title = title,
-                navigationIcon = navigationIcon,
-                actions = actions,
-                scrollBehavior = scroll,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = DomaColors.warmBgDark.current,
-                    scrolledContainerColor = DomaColors.warmBgDark.current,
-                    titleContentColor = onHeader,
-                    navigationIconContentColor = onHeader,
-                    actionIconContentColor = onHeader,
-                ),
-            )
+            DomaHeader(title, scroll.state, navigationIcon, actions)
         },
         bottomBar = {
             Surface {

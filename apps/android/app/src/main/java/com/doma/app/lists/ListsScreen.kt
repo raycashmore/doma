@@ -39,7 +39,7 @@ fun ListsScreen(
     onSignOut: () -> Unit,
 ) {
     DomaScreen(
-        title = { Text("Lists", style = MaterialTheme.typography.headlineMedium) },
+        title = { Text("Lists") },
         snackbars = snackbars,
         isOffline = isOffline,
         actions = { AppMenu(onSignOut) },
@@ -82,9 +82,9 @@ private fun ListsByVisibility(lists: List<DomaList>, onOpen: (DomaList) -> Unit)
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClickLabel = "Open list") { onOpen(list) }
-                            .heightIn(min = 56.dp)
+                            .heightIn(min = 48.dp)
                             .wrapContentHeight(Alignment.CenterVertically)
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
                     )
                     HorizontalDivider(Modifier.padding(start = 20.dp))
                 }

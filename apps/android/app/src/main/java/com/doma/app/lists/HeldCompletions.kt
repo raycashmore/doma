@@ -24,7 +24,8 @@ class HeldCompletions(private val scope: CoroutineScope) {
     private var server: DomaListItems? = null
 
     fun hold(listPublicId: String, itemId: String, completed: Boolean, save: Deferred<Boolean>) {
-        _held.update { it + (itemId to Held(listPublicId, completed, savesInFlight = (it[itemId]?.savesInFlight ?: 0) + 1)) }
+        // Removed first, so the newest tick is always last.
+        _held.update { it - itemId + (itemId to Held(listPublicId, completed, savesInFlight = (it[itemId]?.savesInFlight ?: 0) + 1)) }
         scope.launch {
             val saved = save.await()
             val current = _held.value[itemId] ?: return@launch
@@ -67,3 +68,9 @@ class HeldCompletions(private val scope: CoroutineScope) {
 /** The items still to do, with [held] ticks applied. A reopened item goes last, as the server puts it. */
 fun DomaListItems.activeItems(held: Map<String, HeldCompletions.Held>): List<DomaListItem> =
     activeItems.filter { held[it.id]?.completed != true } + completedItems.filter { held[it.id]?.completed == false }
+
+/** The items ticked off, with [held] ticks applied. The newest goes first, as the server puts it. */
+fun DomaListItems.completedItems(held: Map<String, HeldCompletions.Held>): List<DomaListItem> {
+    val tickedHere = held.filterValues { it.completed }.keys.reversed()
+    return tickedHere.mapNotNull { id -> activeItems.find { it.id == id } } + completedItems.filter { held[it.id]?.completed != false }
+}
