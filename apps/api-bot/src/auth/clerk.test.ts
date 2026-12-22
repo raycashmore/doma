@@ -24,8 +24,6 @@ const config: BotConfig = {
   telegramBotToken: 'telegram-bot-token',
   telegramWebhookSecret: 'telegram-webhook-secret',
   telegramBotUsername: 'doma_bot',
-  upstashRedisRestUrl: 'https://upstash.example.com',
-  upstashRedisRestToken: 'upstash-token',
   appOrigin: 'https://app.example.com'
 };
 

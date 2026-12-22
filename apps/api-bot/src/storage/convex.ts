@@ -41,35 +41,30 @@ const saveNotificationAttempt = makeFunctionReference<'mutation', Auth & { recor
 );
 
 export function createConvexStorage(config: BotConfig): BotStorage {
-  const client = config.convexUrl ? new ConvexHttpClient(config.convexUrl, { logger: false }) : undefined;
+  const client = new ConvexHttpClient(config.convexUrl, { logger: false });
   const auth = { serviceToken: config.botServiceToken };
-
-  function storageClient() {
-    if (!client) throw new Error('CONVEX_URL is required for bot storage');
-    return client;
-  }
 
   return {
     async savePairingToken(record) {
-      await storageClient().mutation(savePairingToken, { ...auth, record });
+      await client.mutation(savePairingToken, { ...auth, record });
     },
     async consumePairingToken(tokenHash, now = Date.now()) {
-      return storageClient().mutation(consumePairingToken, { ...auth, tokenHash, now });
+      return client.mutation(consumePairingToken, { ...auth, tokenHash, now });
     },
     async upsertChannelLink(record) {
-      await storageClient().mutation(upsertChannelLink, { ...auth, record });
+      await client.mutation(upsertChannelLink, { ...auth, record });
     },
     async revokeChannelLink(clerkUserId, provider, now = Date.now()) {
-      await storageClient().mutation(revokeChannelLink, { ...auth, clerkUserId, provider, now });
+      await client.mutation(revokeChannelLink, { ...auth, clerkUserId, provider, now });
     },
     async getActiveChannelLinkForUser(clerkUserId, provider) {
-      return storageClient().query(getActiveChannelLinkForUser, { ...auth, clerkUserId, provider });
+      return client.query(getActiveChannelLinkForUser, { ...auth, clerkUserId, provider });
     },
     async getActiveChannelLinkByProviderUser(provider, providerUserId) {
-      return storageClient().query(getActiveChannelLinkByProviderUser, { ...auth, provider, providerUserId });
+      return client.query(getActiveChannelLinkByProviderUser, { ...auth, provider, providerUserId });
     },
     async saveNotificationAttempt(record) {
-      await storageClient().mutation(saveNotificationAttempt, { ...auth, record });
+      await client.mutation(saveNotificationAttempt, { ...auth, record });
     }
   };
 }

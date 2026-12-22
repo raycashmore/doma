@@ -26,8 +26,6 @@ const testConfig: BotConfig = {
   telegramBotToken: 'telegram-bot-token',
   telegramWebhookSecret: 'telegram-webhook-secret',
   telegramBotUsername: 'doma_bot',
-  upstashRedisRestUrl: 'https://upstash.example.com',
-  upstashRedisRestToken: 'upstash-token',
   appOrigin: 'https://app.example.com'
 };
 
@@ -41,21 +39,6 @@ describe('api-bot app', () => {
       config: testConfig,
       storage: createMemoryStorage(),
       captureForwardedEmail: async () => ({ status: 'created', capturedEmailId: 'captured_email_123' })
-    });
-
-    const response = await app.request('/health');
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ ok: true });
-  });
-
-  it('serves non-email routes without a Convex URL when forwarded email capture is unused', async () => {
-    const app = createApp({
-      config: {
-        ...testConfig,
-        convexUrl: undefined
-      },
-      storage: createMemoryStorage()
     });
 
     const response = await app.request('/health');

@@ -72,10 +72,6 @@ const answerSpendingInsightQuestionForBot = makeFunctionReference<
 >('insights/qa:answerSpendingInsightQuestionForBot');
 
 export function createConvexInsightsAnswer(config: BotConfig): AnswerSpendingInsightQuestion {
-  if (!config.convexUrl) {
-    throw new Error('CONVEX_URL is required for the insights capability');
-  }
-
   const client = new ConvexHttpClient(config.convexUrl);
 
   return (question) =>

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { BotStorage, ChannelLinkRecord } from '../storage/index.js';
+import type { BotStorage, ChannelLinkRecord } from '../storage/types.js';
 import { createNotificationRoutes } from './routes.js';
 
 function createStorage(link: ChannelLinkRecord | null = null) {

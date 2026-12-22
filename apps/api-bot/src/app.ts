@@ -19,7 +19,8 @@ import { createLinkingRoutes } from './linking/routes.js';
 import { createNotificationRoutes } from './notifications/routes.js';
 import { sendTelegramMessage, type TelegramMessageSender } from './providers/telegram/client.js';
 import { createTelegramWebhookRoutes } from './providers/telegram/webhook.js';
-import { type BotStorage, createRuntimeStorage } from './storage/index.js';
+import { createConvexStorage } from './storage/convex.js';
+import type { BotStorage } from './storage/types.js';
 
 export type CreateAppOptions = {
   config?: BotConfig;
@@ -54,15 +55,10 @@ function createRuntimeCapabilities(config: BotConfig): Record<string, Capability
     });
   }
 
-  if (config.convexUrl) {
-    // Runs in-process: the LLM intent router classifies spending insight
-    // questions here, and the capability calls Convex directly for the
-    // grounded answer.
-    capabilities.insights = createInsightsCapability({
-      answerQuestion: createConvexInsightsAnswer(config),
-      timeoutMs: config.insightsCapabilityTimeoutMs
-    });
-  }
+  capabilities.insights = createInsightsCapability({
+    answerQuestion: createConvexInsightsAnswer(config),
+    timeoutMs: config.insightsCapabilityTimeoutMs
+  });
 
   return capabilities;
 }
@@ -88,21 +84,12 @@ function createRuntimeClassifier(config: BotConfig): RouteClassifier | undefined
   return (messageText: string) => classifyIntent({ messageText, descriptors: defaultIntentDescriptors, provider });
 }
 
-function createRuntimeForwardedEmailCapture(config: BotConfig): CaptureForwardedEmail {
-  let captureForwardedEmail: CaptureForwardedEmail | undefined;
-
-  return (email) => {
-    captureForwardedEmail ??= createConvexForwardedEmailCapture(config);
-    return captureForwardedEmail(email);
-  };
-}
-
 export function createApp(options: CreateAppOptions = {}) {
   const config = options.config ?? getConfig();
-  const storage = options.storage ?? createRuntimeStorage(config);
+  const storage = options.storage ?? createConvexStorage(config);
   const capabilities = options.capabilities ?? createRuntimeCapabilities(config);
   const classify = options.classify ?? createRuntimeClassifier(config);
-  const captureForwardedEmail = options.captureForwardedEmail ?? createRuntimeForwardedEmailCapture(config);
+  const captureForwardedEmail = options.captureForwardedEmail ?? createConvexForwardedEmailCapture(config);
   const sendTelegram =
     options.sendTelegramMessage ??
     (({ chatId, text }: { chatId: string; text: string }) =>

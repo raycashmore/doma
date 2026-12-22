@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { authenticateClerkRequest } from '../auth/clerk.js';
 import type { BotConfig } from '../config.js';
 import { jsonError, jsonOk } from '../http/json.js';
-import type { BotStorage } from '../storage/index.js';
+import type { BotStorage } from '../storage/types.js';
 import { createPairingToken } from './pairing.js';
 
 export type CreateLinkingRoutesOptions = {

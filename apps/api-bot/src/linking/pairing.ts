@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-import type { BotStorage } from '../storage/index.js';
+import type { BotStorage } from '../storage/types.js';
 
 const pairingTokenTtlMs = 10 * 60 * 1_000;
 

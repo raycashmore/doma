@@ -152,7 +152,7 @@ history.
 | Data     | Convex                                                    | Reactive shared data with typed server functions               |
 | Identity | Clerk                                                     | One household session across independently deployed zones      |
 | Styling  | Tailwind CSS v4, shared design tokens, shadcn/ui          | Consistent visual language without coupling every app to React |
-| Services | Hono, Upstash Redis                                       | Small provider-facing APIs and webhook state                   |
+| Services | Hono, Convex                                              | Small provider-facing APIs and webhook state                   |
 | Quality  | TypeScript, Vitest, Testing Library, ESLint, Prettier     | Fast feedback across a mixed-framework workspace               |
 | Delivery | Vercel Multi-Zones, GitHub Actions                        | Independent deployments behind one domain                      |
 
