@@ -45,6 +45,9 @@ The server reads the clock when the query runs, so the app passes the current mi
 and on return to the app, so it never reuses a result cached for an older token. Saving a note replaces its title, detail and due date together, as on the
 web, so two people editing different fields of one note at once keep only the last save.
 The spending insight's sheet has Open Spending, which moves to the Spending tab.
+A posted notice's sheet renders its body's [Markdown subset](../../docs/notice-webhook.md#body-formatting)
+with `NoticeText`; its card shows the server's one-line plain `detail`. Keep `NoticeTextTests`'
+shared cases in step with `packages/convex/convex/home/noticeText.test.ts`.
 Settings, from the Home header, holds Sign out; Lists keeps its own Sign out and Paprika.
 
 ## Notice alerts
@@ -242,6 +245,9 @@ scripts/check.sh   # the static checks CI runs, without a build or simulator
 `test.sh` runs the suites with strict warnings, as CI does, and prints only compile errors and warnings,
 failed tests, test-host crashes and the counts, with the path to the full log.
 
+The app target defaults to main-actor isolation, so a suite testing its types needs `@MainActor`, and
+a static used in `@Test(arguments:)` needs `nonisolated`.
+
 A suite that makes `UIWindow`s should free them on the main thread: make it a `@MainActor final
 class` with an `isolated deinit` that hides them, as `SceneCoverTests` does. As a struct, that suite
 crashed the test host and failed whichever tests were running, likely because it was torn down off
@@ -270,7 +276,7 @@ household's phone. Check UI on that simulator too.
 ## Checking the UI in the simulator
 
 Debug simulator builds can reach signed-in screens headlessly; `SimulatorLaunch` is compiled
-out of device and release builds. Start `pnpm convex`, then run
+out of device and release builds. Start `pnpm convex` ([running and stopping it](../../docs/agents/commands.md#local-convex)), then run
 `AGENT_DEVICE=<agent-device command> scripts/app-shot.sh <simulator udid> [out.png]` after each change.
 It builds for that simulator, checks the target, leaves a sign-in ticket, installs, relaunches with the
 app lock skipped and, given a path, saves a screenshot. By hand, the same steps are:
@@ -341,8 +347,7 @@ script as you typed it, so use capitals and hyphens.
 - After `main thread execution timed out`, queued `home` and `app-switcher` commands can replay and reopen the app. Wait, then leave the app with `open <another bundle id>`.
 - `Runner did not accept connection: this Xcode cannot start its simulator service` while Xcode is current: update macOS to match Xcode and restart. That cleared it once, on macOS 27.0.1 with Xcode 27.2.
 
-Compile tests with `xcodebuild build-for-testing`: `build` alone skips them. The app target
-defaults to main-actor isolation, so tests of its types need `@MainActor`.
+Compile tests with `xcodebuild build-for-testing`: `build` alone skips them.
 
 ## Review standards
 

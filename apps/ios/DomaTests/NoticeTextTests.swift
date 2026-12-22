@@ -65,23 +65,30 @@ struct NoticeTextTests {
     #expect(rendered.links.isEmpty)
   }
 
-  /// Kept in step with the same cases in packages/convex/convex/home/noticeText.test.ts, so the
-  /// sheet and the card preview agree.
-  @Test(arguments: [
-    ("**My pick: https://example.com/a**", "My pick: example.com"),
-    ("[Wiki](https://en.wikipedia.org/wiki/Foo_(bar))", "Wiki"),
-    ("See https://en.wikipedia.org/wiki/Foo_(bar) now", "See en.wikipedia.org now"),
-    ("![Photo](https://example.com/p.jpg)", "Photo"),
-    ("_until 2 Jan_", "until 2 Jan"),
-    (#"\*not italic\*"#, "*not italic*"),
-    (#"[Stay A](https://example.com/a "Title")"#, "Stay A"),
-    ("https://example.com/_next/a_b", "example.com"),
-    ("https://example.com/café", "example.com"),
-    ("[HTTP Hotel deals](https://example.com/x)", "HTTP Hotel deals"),
-    ("Say <b>hi</b>", "Say <b>hi</b>"),
-  ])
-  func sharedCases(body: String, shows: String) {
-    #expect(render(body).text == shows)
+  nonisolated struct SharedCase: Decodable, CustomTestStringConvertible {
+    let `case`: String
+    let body: String
+    let shows: String
+    var testDescription: String { `case` }
+  }
+
+  /// One-line cases the card preview's plain text must match too: the Convex tests read this file.
+  nonisolated static let sharedCases: [SharedCase] = {
+    let file = URL(filePath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appending(path: "packages/convex/fixtures/noticeTextCases.json")
+    guard let data = try? Data(contentsOf: file), let cases = try? JSONDecoder().decode([SharedCase].self, from: data)
+    else { return [] }
+    return cases
+  }()
+
+  @Test func sharedCasesLoad() {
+    #expect(Self.sharedCases.count > 10)
+  }
+
+  @Test(arguments: sharedCases)
+  func sharedCase(_ shared: SharedCase) {
+    #expect(render(shared.body).text == shared.shows)
   }
 
   @Test func imageIsNotALink() {
