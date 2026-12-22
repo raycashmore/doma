@@ -90,7 +90,7 @@ fun ListItemsScreen(
         }
     }
 
-    model.editing?.let { edit -> ItemEditSheet(edit, onSave = model::saveEdit, onClose = model::closeEdit) }
+    ItemEditSheet(model.editing, onSave = model::saveEdit, onClose = model::closeEdit)
 }
 
 @Composable

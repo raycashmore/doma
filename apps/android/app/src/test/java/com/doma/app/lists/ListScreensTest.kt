@@ -24,6 +24,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -127,6 +128,25 @@ class ListScreensTest {
 
         compose.onNodeWithText("Undo").performClick()
         compose.onNodeWithContentDescription("Tick off Milk").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the editor slides away before it leaves, after a save and after a discard`() {
+        showList()
+        for (closing in listOf("Save", "Discard")) {
+            compose.onNodeWithText("Eggs").performClick()
+            compose.onNodeWithText("Title").performTextReplacement("Dozen eggs")
+            if (closing == "Discard") compose.onNodeWithText("Close").performClick()
+            val open = compose.onNodeWithText("Notes").fetchSemanticsNode().positionOnScreen.y
+
+            compose.mainClock.autoAdvance = false
+            compose.onNodeWithText(closing).performClick()
+            compose.mainClock.advanceTimeBy(150)
+            assertTrue(compose.onNodeWithText("Notes").fetchSemanticsNode().positionOnScreen.y > open)
+
+            compose.mainClock.autoAdvance = true
+            compose.onNodeWithText("Notes").assertDoesNotExist()
+        }
     }
 
     @Test

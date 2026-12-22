@@ -20,8 +20,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,13 +36,28 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 
-/** Edits an item's title and notes. Closing with unsaved edits asks first. */
+/**
+ * Edits an item's title and notes while [edit] is set. However it is cleared, the sheet slides away
+ * before it leaves the screen.
+ */
+@Composable
+fun ItemEditSheet(edit: ItemEdit?, onSave: () -> Unit, onClose: () -> Unit) {
+    var shown by remember { mutableStateOf(edit) }
+    LaunchedEffect(edit) { if (edit != null) shown = edit }
+    shown?.let { current ->
+        key(current) {
+            EditSheet(current, isClosing = edit !== current, onSave = onSave, onClose = onClose, onHidden = { shown = null })
+        }
+    }
+}
+
+/** Closing with unsaved edits asks first. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ItemEditSheet(edit: ItemEdit, onSave: () -> Unit, onClose: () -> Unit) {
+private fun EditSheet(edit: ItemEdit, isClosing: Boolean, onSave: () -> Unit, onClose: () -> Unit, onHidden: () -> Unit) {
     var isConfirmingDiscard by rememberSaveable { mutableStateOf(false) }
     // A save under way finishes by itself and the fields are locked, so closing then loses nothing.
-    val wouldLoseEdits by rememberUpdatedState(edit.hasChanges && !edit.isSaving)
+    val wouldLoseEdits by rememberUpdatedState(edit.hasChanges && !edit.isSaving && !isClosing)
     val requestClose = { if (wouldLoseEdits) isConfirmingDiscard = true else onClose() }
     val sheet = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
@@ -50,6 +68,15 @@ fun ItemEditSheet(edit: ItemEdit, onSave: () -> Unit, onClose: () -> Unit) {
             !stays
         },
     )
+    LaunchedEffect(isClosing) {
+        if (!isClosing) return@LaunchedEffect
+        // A touch can interrupt the slide; the sheet still has to go.
+        try {
+            sheet.hide()
+        } finally {
+            onHidden()
+        }
+    }
     ModalBottomSheet(onDismissRequest = requestClose, sheetState = sheet) {
         // Before the sheet's own back gesture, which would leave it shrunk when closing is refused.
         BackHandler(enabled = wouldLoseEdits) { isConfirmingDiscard = true }
