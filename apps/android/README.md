@@ -125,4 +125,12 @@ adb -s <connect address> install -r app/build/outputs/apk/release/app-release.ap
 
 The active-item title color and marker-to-title gap use committed Kotlin output from `packages/tokens/generated/android`, included by the Gradle Kotlin source sets. Gradle does not run Node or regenerate tokens. Use `pnpm --filter @repo/tokens generate` from the repository root after changing canonical token sources, and commit the outputs together. The Home widget takes its light and dark colors from the generated `DomaColors` pairs, the same values iOS uses.
 
+## Widget development gotchas
+
+- Use `SizeMode.Exact` when a layout depends on the widget's real size: under `SizeMode.Responsive`, `LocalSize` reports the nominal size bucket.
+- Glance unit tests need `setContext(RuntimeEnvironment.getApplication())`, or rendering fails with "No default context".
+- Match short numbers with `hasTextEqualTo`; `hasText("8")` also matches clock times such as `8:30`.
+- After a Gradle build, check the APK's timestamp before installing it on an emulator, so a filtered build log cannot hide a stale install.
+- Run adb scripts under `bash`: zsh does not split a variable such as `ADB="adb -s emulator-5554"` into words.
+
 Run `./gradlew :app:testDebugUnitTest :app:assembleDebug` for the JVM and debug-build proof. Glance tests cover saved/unavailable content, continuation and the Home board's layouts and links; board tests cover tile choice and redraw times; repository/state tests distinguish transient failure from unavailable access. Debug builds add a **Doma Home demo** widget that draws the real board from placeholder events, for checking layouts on an emulator. These tests do not establish launcher/TalkBack behavior or encrypted keystore persistence on a device.
