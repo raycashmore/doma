@@ -9,6 +9,7 @@
 import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
 
+import { botChannelLinks, botNotificationAttempts, botPairingTokens } from './bot/schema';
 import { briefingDeliveryAttemptsTable, briefingDeliveryScheduleSlotsTable, briefingsTable } from './briefing/schema';
 import { devicesTable } from './devices/schema';
 import {
@@ -26,6 +27,10 @@ import { paprikaConnectionsTable, paprikaImportedItemsTable } from './paprika/sc
 import { scheduleEventsTable, scheduleReminderAttemptsTable, scheduleSyncMetaTable } from './schedule/schema';
 
 export default defineSchema({
+  botChannelLinks,
+  botNotificationAttempts,
+  botPairingTokens,
+
   // ============================================================
   // CURRENT ACCOUNTS — Bank account balances (Current sheet)
   // ============================================================

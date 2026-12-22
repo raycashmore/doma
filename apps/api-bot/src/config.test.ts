@@ -161,6 +161,18 @@ describe('parseConfig', () => {
     );
   });
 
+  it('uses Convex storage without Redis credentials when explicitly selected', () => {
+    const env = {
+      ...validEnv,
+      BOT_STORAGE_BACKEND: 'convex',
+      CONVEX_URL: 'https://convex.example.com',
+      UPSTASH_REDIS_REST_URL: undefined,
+      UPSTASH_REDIS_REST_TOKEN: undefined
+    };
+    expect(parseConfig(env).botStorageBackend).toBe('convex');
+    expect(() => parseConfig({ ...env, CONVEX_URL: undefined })).toThrow('Invalid bot gateway config');
+  });
+
   it('accepts an HTTPS Upstash Redis REST URL', () => {
     expect(
       parseConfig({
