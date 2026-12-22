@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { isAuthorizedServiceRequest } from '../auth/serviceAuth.js';
 import { jsonError, jsonOk } from '../http/json.js';
 import type { TelegramMessageSender } from '../providers/telegram/client.js';
-import type { BotStorage } from '../storage/index.js';
+import type { BotStorage } from '../storage/types.js';
 
 export type NotificationSendRequest = {
   recipientUserId: string;

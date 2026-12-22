@@ -15,10 +15,6 @@ const captureForwardedEmailForBot = makeFunctionReference<
 >('email/capture:captureForwardedEmailForBot');
 
 export function createConvexForwardedEmailCapture(config: BotConfig): CaptureForwardedEmail {
-  if (!config.convexUrl) {
-    throw new Error('CONVEX_URL is required for forwarded email capture');
-  }
-
   const client = new ConvexHttpClient(config.convexUrl);
 
   return (email) =>

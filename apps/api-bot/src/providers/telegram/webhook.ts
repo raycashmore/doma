@@ -6,7 +6,7 @@ import { createCommandDispatcher, type RouteClassifier } from '../../dispatch/ro
 import type { CapabilityHandler } from '../../dispatch/types.js';
 import { jsonError, jsonOk } from '../../http/json.js';
 import { consumePairingToken } from '../../linking/pairing.js';
-import type { BotStorage } from '../../storage/index.js';
+import type { BotStorage } from '../../storage/types.js';
 import type { TelegramMessageSender } from './client.js';
 import { normalizeTelegramUpdate } from './normalize.js';
 import type { TelegramUpdate } from './types.js';

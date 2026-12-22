@@ -165,7 +165,7 @@ Set that as the Schedule Vercel project's Preview build command. If Vercel logs
 `CONVEX_DEPLOY_KEY`; check the variable's project, environment scope, branch
 scope, and redeploy after changes.
 
-For Vercel Preview on the Bot gateway, set the same Clerk server credentials plus the bot gateway variables from [Bot Gateway Environment](#bot-gateway-environment). Use preview Telegram bots and preview Upstash databases where possible.
+For Vercel Preview on the Bot gateway, set Clerk test credentials plus the bot gateway variables from [Bot Gateway Environment](#bot-gateway-environment). Set `CONVEX_URL` to a non-production Convex deployment with the bot storage functions deployed. Set the same preview-specific `BOT_SERVICE_TOKEN` on the gateway and that deployment, and use a separate Telegram bot for preview webhooks.
 
 For Vercel Preview on the Agent API, set the variables from
 [Agent API Environment](#agent-api-environment). Use the same preview Convex
@@ -255,14 +255,6 @@ stable domain used by Home's `/api/agent/*` rewrite. Its `vercel.json` routes
 Deploy Convex schema and function changes before deploying a new Agent API
 version that sends additional trace fields. The older Convex mutation validator
 will reject fields it does not yet recognize.
-
-### Migrate Telegram links to Convex
-
-1. Deploy the Convex bot storage functions before switching the gateway. Confirm that the gateway and Convex share the same `BOT_SERVICE_TOKEN`.
-2. In a private local environment, set the source Redis credentials and the intended `CONVEX_URL`. Run `pnpm --filter api-bot exec tsx scripts/copyTelegramLinks.ts --check <expected Convex URL>` to count active links. The script prints counts only.
-3. Set `BOT_STORAGE_BACKEND=redis-read-only` and deploy the gateway to pause new Telegram pairing and unlinking. Existing linked commands and forwarded-email ingestion remain available. Run the same command with `--copy` to copy active links, verify both lookup directions, and check that active counts match. Use `--verify` for a read-only recheck while the freeze is still active. In-flight pairing links should be regenerated after the cutover. Historical notification attempts expire in the old store.
-4. Set `BOT_STORAGE_BACKEND=convex` on the Bot gateway and deploy. Check Telegram link status, a linked Telegram command and forwarded-email ingestion. Configure a separate Preview Convex deployment and service token before switching Preview.
-5. Keep Redis available during validation. The gateway can be redeployed with `BOT_STORAGE_BACKEND=redis` if needed. Link changes made after the switch need reconciliation before rolling back. Once both environments have migrated, remove the Redis adapter and credentials, then disconnect the resource.
 
 ### Register Telegram webhook
 
@@ -445,7 +437,7 @@ Production checks:
 | `CLERK_SECRET_KEY`                          | Vercel Bot gateway, `.env.local`              | Used to verify Clerk bearer tokens                                                                                                          |
 | `CLERK_PUBLISHABLE_KEY`                     | Vercel Bot gateway, `.env.local`              | Clerk backend configuration                                                                                                                 |
 | `BOT_SERVICE_TOKEN`                         | Vercel Bot gateway, Schedule, Convex, callers | Shared bearer token for service-to-service sends, schedule bot reads, and forwarded email capture                                           |
-| `CONVEX_URL`                                | Vercel Bot gateway, `.env.local`              | Required for forwarded email capture and the insights capability; Convex deployment URL for gateway service clients                         |
+| `CONVEX_URL`                                | Vercel Bot gateway, `.env.local`              | Required Convex deployment URL for bot storage, insights, and forwarded-email capture                                                       |
 | `FORWARDED_EMAIL_ALLOWED_SENDERS`           | Vercel Bot gateway, `.env.local`              | Comma-separated sender allowlist for Resend forwarded email capture                                                                         |
 | `RESEND_API_KEY`                            | Vercel Bot gateway, `.env.local`              | Resend API key used to fetch received email bodies after `email.received` webhooks                                                          |
 | `RESEND_WEBHOOK_SECRET`                     | Vercel Bot gateway, Resend                    | Resend webhook signing secret used to verify `/inbound-email/resend` requests                                                               |
@@ -463,9 +455,6 @@ Production checks:
 | `TELEGRAM_BOT_TOKEN`                        | Vercel Bot gateway, `.env.local`              | Bot token from BotFather                                                                                                                    |
 | `TELEGRAM_WEBHOOK_SECRET`                   | Vercel Bot gateway, Telegram                  | Sent as Telegram's webhook secret token                                                                                                     |
 | `TELEGRAM_BOT_USERNAME`                     | Vercel Bot gateway, `.env.local`              | Bot username, ending in `bot`, without `@`                                                                                                  |
-| `BOT_STORAGE_BACKEND`                       | Vercel Bot gateway, `.env.local`              | Defaults to `redis` during migration. Set to `convex` after verifying the link copy.                                                        |
-| `UPSTASH_REDIS_REST_URL`                    | Vercel Bot gateway, `.env.local`              | HTTPS Upstash REST URL                                                                                                                      |
-| `UPSTASH_REDIS_REST_TOKEN`                  | Vercel Bot gateway, `.env.local`              | Upstash REST token                                                                                                                          |
 | `APP_ORIGIN`                                | Vercel Bot gateway, `.env.local`              | Public Home origin, for example `https://doma.example.com`                                                                                  |
 
 `VERCEL_ENV` is read from Vercel's system environment variables and should not

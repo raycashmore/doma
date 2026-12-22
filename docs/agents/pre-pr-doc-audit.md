@@ -12,7 +12,7 @@ Update the matching docs in the same PR when they are affected:
 - `AGENTS.md` for repo-wide agent instructions.
 - `docs/agents/*.md` for agent-only workflows, commands, privacy rules, and verification guidance.
 - `docs/architecture.md` for app boundaries, multi-zone routing, backend ownership, and generated-file rules.
-- `docs/deployment.md` for Vercel, Clerk, Convex, Telegram, Upstash, environment variables, and production/preview behavior.
+- `docs/deployment.md` for Vercel, Clerk, Convex, Telegram, environment variables, and production/preview behavior.
 - Feature docs such as `docs/auth.md`, `docs/frontend.md`, `docs/convex-backend.md`, `docs/offline.md`, and `docs/testing-and-ci.md` when their area changes.
 
 Use this quick checklist:

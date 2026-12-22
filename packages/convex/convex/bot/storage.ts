@@ -116,21 +116,6 @@ export const getActiveChannelLinkByProviderUser = query({
   }
 });
 
-export const countActiveTelegramLinksForMigration = query({
-  args: { serviceToken },
-  returns: v.number(),
-  handler: async (ctx, args) => {
-    authorize(args.serviceToken);
-    const rows = await ctx.db
-      .query('botChannelLinks')
-      .withIndex('by_record_provider_and_status_and_providerUserId', (q) =>
-        q.eq('record.provider', 'telegram').eq('record.status', 'active')
-      )
-      .take(1001);
-    return rows.length;
-  }
-});
-
 export const saveNotificationAttempt = mutation({
   args: { serviceToken, record: notificationAttempt },
   returns: v.null(),

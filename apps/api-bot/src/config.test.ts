@@ -10,8 +10,6 @@ const validEnv = {
   TELEGRAM_BOT_TOKEN: 'telegram-bot-token',
   TELEGRAM_WEBHOOK_SECRET: 'telegram-webhook-secret',
   TELEGRAM_BOT_USERNAME: 'doma_bot',
-  UPSTASH_REDIS_REST_URL: 'https://upstash.example.com',
-  UPSTASH_REDIS_REST_TOKEN: 'upstash-token',
   APP_ORIGIN: 'https://app.example.com'
 };
 
@@ -37,8 +35,6 @@ describe('parseConfig', () => {
       telegramBotToken: 'telegram-bot-token',
       telegramWebhookSecret: 'telegram-webhook-secret',
       telegramBotUsername: 'doma_bot',
-      upstashRedisRestUrl: 'https://upstash.example.com',
-      upstashRedisRestToken: 'upstash-token',
       appOrigin: 'https://app.example.com'
     });
   });
@@ -135,11 +131,8 @@ describe('parseConfig', () => {
     );
   });
 
-  it('does not require the unused Convex URL', () => {
-    const env: Record<string, string> = { ...validEnv };
-    delete env.CONVEX_URL;
-
-    expect(parseConfig(env).convexUrl).toBeUndefined();
+  it.each(['production', 'preview', 'development'])('requires a Convex URL in %s', (VERCEL_ENV) => {
+    expect(() => parseConfig({ ...validEnv, VERCEL_ENV, CONVEX_URL: undefined })).toThrow('Invalid bot gateway config');
   });
 
   it('normalizes an app origin with a trailing slash', () => {
@@ -153,42 +146,6 @@ describe('parseConfig', () => {
     delete env.BOT_SERVICE_TOKEN;
 
     expect(() => parseConfig(env)).toThrow(new Error('Invalid bot gateway config'));
-  });
-
-  it('throws a stable config error when the Upstash Redis REST URL is invalid', () => {
-    expect(() => parseConfig({ ...validEnv, UPSTASH_REDIS_REST_URL: 'not-a-url' })).toThrow(
-      new Error('Invalid bot gateway config')
-    );
-  });
-
-  it('uses Convex storage without Redis credentials when explicitly selected', () => {
-    const env = {
-      ...validEnv,
-      BOT_STORAGE_BACKEND: 'convex',
-      CONVEX_URL: 'https://convex.example.com',
-      UPSTASH_REDIS_REST_URL: undefined,
-      UPSTASH_REDIS_REST_TOKEN: undefined
-    };
-    expect(parseConfig(env).botStorageBackend).toBe('convex');
-    expect(() => parseConfig({ ...env, CONVEX_URL: undefined })).toThrow('Invalid bot gateway config');
-  });
-
-  it('accepts an HTTPS Upstash Redis REST URL', () => {
-    expect(
-      parseConfig({
-        ...validEnv,
-        UPSTASH_REDIS_REST_URL: 'https://upstash.example.com'
-      }).upstashRedisRestUrl
-    ).toBe('https://upstash.example.com');
-  });
-
-  it.each([
-    ['FTP', 'ftp://upstash.example.com'],
-    ['HTTP', 'http://upstash.example.com']
-  ])('throws a stable config error for a non-HTTPS %s Upstash URL', (_scheme, value) => {
-    expect(() => parseConfig({ ...validEnv, UPSTASH_REDIS_REST_URL: value })).toThrow(
-      new Error('Invalid bot gateway config')
-    );
   });
 
   it.each([
