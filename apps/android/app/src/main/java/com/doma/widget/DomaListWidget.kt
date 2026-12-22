@@ -17,9 +17,9 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.AppWidgetId
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
@@ -58,7 +58,7 @@ class DomaListWidget : GlanceAppWidget() {
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val widgetId = (id as AppWidgetId).appWidgetId
+        val widgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val application = context.applicationContext as DomaApplication
         val stateStore = application.widgetStateStore
         val configure = Intent(context, WidgetConfigurationActivity::class.java)
@@ -81,7 +81,7 @@ class DomaListWidget : GlanceAppWidget() {
     }
 
     override suspend fun onDelete(context: Context, glanceId: GlanceId) {
-        (context.applicationContext as DomaApplication).widgetStateStore.clearWidget((glanceId as AppWidgetId).appWidgetId)
+        (context.applicationContext as DomaApplication).widgetStateStore.clearWidget(GlanceAppWidgetManager(context).getAppWidgetId(glanceId))
         super.onDelete(context, glanceId)
     }
 }

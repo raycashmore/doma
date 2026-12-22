@@ -70,6 +70,16 @@ android {
     compose = true
   }
 
+  lint {
+    warningsAsErrors = true
+    // Update notices, which change without a change here.
+    disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
+    // Attributes older phones ignore, and KTX style.
+    disable += setOf("UnusedAttribute", "UseKtx")
+    // Wrong here: data_extraction_rules.xml excludes everything and backup is off, the receiver is not exported, and WidgetLaunchActivity is no splash screen.
+    disable += setOf("DataExtractionRules", "UnsafeProtectedBroadcastReceiver", "CustomSplashScreen")
+  }
+
   testOptions {
     unitTests {
       isIncludeAndroidResources = true

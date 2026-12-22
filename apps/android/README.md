@@ -173,4 +173,43 @@ The active-item title color and marker-to-title gap use committed Kotlin output 
 - After a Gradle build, check the APK's timestamp before installing it on an emulator, so a filtered build log cannot hide a stale install.
 - Run adb scripts under `bash`: zsh does not split a variable such as `ADB="adb -s emulator-5554"` into words.
 
-Run `./gradlew :app:testDebugUnitTest :app:assembleDebug` for the JVM and debug-build proof. Glance tests cover saved/unavailable content, continuation and the Home board's layouts and links; board tests cover tile choice and redraw times; repository/state tests distinguish transient failure from unavailable access. Debug builds add a **Doma Home demo** widget that draws the real board from placeholder events, for checking layouts on an emulator. These tests do not establish launcher/TalkBack behavior or encrypted keystore persistence on a device.
+## Checks
+
+Run what CI runs, from this directory; `pnpm gate` skips Android:
+
+```sh
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
+
+`ScreenRendersTest` draws each screen to `app/build/renders/*.png`, and the open list also
+in dark, large text and landscape. Look at them after changing a screen, and add new screens
+to it. They leave out the status bar and the keyboard, and show no motion.
+
+Glance tests cover saved/unavailable content, continuation and the Home board's layouts and links; board tests cover tile choice and redraw times; repository/state tests distinguish transient failure from unavailable access. Debug builds add a **Doma Home demo** widget that draws the real board from placeholder events, for checking layouts on an emulator. These tests do not establish launcher/TalkBack behavior or encrypted keystore persistence on a device.
+
+## Matching iOS
+
+The two apps stay in step. Before building or restyling a screen, read its view in `apps/ios/Doma` along with
+`DomaFont.swift` and `DomaHeaderedSheet.swift`, and take from them:
+
+- which content and states show, such as completed items
+- text sizes, row heights and padding, reading 1 pt as 1 dp or 1 sp
+- wording
+
+Controls and motion follow Material 3 instead: system back, snackbars, dialogs, and
+sheets that slide away before they leave the screen. Where a Material default size
+differs from iOS, as `LargeTopAppBar`'s fixed height does, use the iOS size.
+
+## Review standards
+
+- Compare each changed screen with its iOS view and its render, under
+  [Matching iOS](#matching-ios). Report a difference the change does not explain.
+- Screens under the dark header use `DomaScreen`. Colours come from `MaterialTheme` or
+  `DomaColors`, and text styles from `DomaTheme`.
+- Live queries go through `followLiveQuery`. Changes go through `ListSaves`, so they land in
+  order and a failure is reported.
+- An optimistic value stays until the live query confirms it or a short timeout ends, not just until the save returns.
+- Only an ended login passes `null` to the Convex client's `onIdToken`: it signs the client
+  out for good.
+- State that must survive a rotation, such as an undo offer or an unread failure, lives in
+  a view model or the application, not in the screen.

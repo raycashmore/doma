@@ -4,7 +4,10 @@ A change confined to `apps/ios/` runs the iOS checks instead: `apps/ios/scripts/
 tests with strict warnings from [the iOS app guide](../../apps/ios/README.md#running-the-tests), plus
 `pnpm exec prettier --check` on any changed Markdown.
 
-Otherwise, before committing, run the gate:
+A change that touches `apps/android/` also runs [the Android checks](../../apps/android/README.md#checks), which the
+gate skips.
+
+For anything outside `apps/ios/`, run the gate before committing:
 
 ```bash
 pnpm gate

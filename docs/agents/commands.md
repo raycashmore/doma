@@ -32,7 +32,7 @@ pnpm seed:url:clear -- <convex-url> # Clear seeded data from a specific Convex d
 pnpm prod:status <module>...       # Read-only: is this Convex function on production?
 pnpm prod:runs <module>            # Read-only: recent production runs, with trigger and result
 pnpm --filter lists test:browser   # Real-pointer drag test on the preview store; no backend needed
-(cd apps/android && ./gradlew :app:testDebugUnitTest :app:assembleDebug)  # Android tests and build; pnpm gate skips Android
+(cd apps/android && ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug)  # Android tests, lint and build; pnpm gate skips Android
 ```
 
 ## Package Manager

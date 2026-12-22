@@ -31,6 +31,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       # No local.properties here: the build takes blank client configuration and an unsigned release.
-      - name: Test and build
+      - name: Test, lint and build
         working-directory: apps/android
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
