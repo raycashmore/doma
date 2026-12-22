@@ -3,10 +3,22 @@ name: iOS
 on:
   push:
     branches: [main]
-    paths: ['apps/ios/**', 'packages/tokens/generated/ios/**', '.github/workflows/ios.yml']
+    paths:
+      - 'apps/ios/**'
+      - 'packages/tokens/generated/ios/**'
+      # NoticeTextTests reads these cases and must agree with the server's plain text.
+      - 'packages/convex/fixtures/noticeTextCases.json'
+      - 'packages/convex/convex/home/noticeText.ts'
+      - '.github/workflows/ios.yml'
   pull_request:
     branches: [main]
-    paths: ['apps/ios/**', 'packages/tokens/generated/ios/**', '.github/workflows/ios.yml']
+    paths:
+      - 'apps/ios/**'
+      - 'packages/tokens/generated/ios/**'
+      # NoticeTextTests reads these cases and must agree with the server's plain text.
+      - 'packages/convex/fixtures/noticeTextCases.json'
+      - 'packages/convex/convex/home/noticeText.ts'
+      - '.github/workflows/ios.yml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
