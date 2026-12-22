@@ -12,11 +12,12 @@ import {
   readJsonBody,
   readTextField
 } from '../webhookRequest';
+import { plainNoticeText } from './noticeText';
 
 // `POST /api/notices`: trusted callers post a notice to the household noticeboard. The route only
 // writes; it never returns board data. See RAY-316 and docs/notice-webhook.md.
 
-export const MAX_REQUEST_BYTES = 8 * 1024;
+export const MAX_REQUEST_BYTES = 16 * 1024;
 export const MAX_ACTIVE_NOTICES_PER_SOURCE = 20;
 const DEFAULT_LIFETIME_MS = 7 * 24 * 60 * 60 * 1_000;
 
@@ -24,7 +25,7 @@ const textLimits = {
   source: { required: true, max: 40 },
   dedupeKey: { required: true, max: 120 },
   title: { required: true, max: 80 },
-  body: { required: false, max: 1_000 }
+  body: { required: false, max: 4_000 }
 } satisfies Record<string, { required: boolean; max: number }>;
 
 const isoTimestamp = /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/u;
@@ -151,7 +152,11 @@ export async function noticeForAlertHandler(
 ) {
   const notice = await ctx.db.get(noticeId);
   if (!notice || notice.expiresAt <= now) return null;
-  return { title: notice.title, body: notice.body, expiresAt: notice.expiresAt };
+  return {
+    title: notice.title,
+    ...(notice.body ? { body: plainNoticeText(notice.body) } : {}),
+    expiresAt: notice.expiresAt
+  };
 }
 
 /** What an alert shows, or null once the notice is gone or has expired. */
