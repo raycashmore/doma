@@ -100,7 +100,7 @@ describe('POST /api/notices', () => {
     ['dedupeKey', { dedupeKey: 'x'.repeat(121) }],
     ['title', { title: 'x'.repeat(81) }],
     ['title', { title: 42 }],
-    ['body', { body: 'x'.repeat(1_001) }],
+    ['body', { body: 'x'.repeat(4_001) }],
     ['eventDate', { eventDate: '2026-02-30' }],
     ['eventDate', { eventDate: '10/12/2026' }],
     ['expiresAt', { expiresAt: '2026-02-30T00:00:00Z' }],
@@ -125,9 +125,16 @@ describe('POST /api/notices', () => {
     expect(await response.json()).toEqual({ errors: [expect.objectContaining({ field: 'request' })] });
   });
 
-  it('rejects a body over 8 KB with a 413', async () => {
+  it('accepts a 4,000-character body, room for a short list of options with links', async () => {
     const handler = deps();
-    const response = await handleNoticeRequest(post({ ...validNotice, padding: 'x'.repeat(8 * 1024) }), handler);
+    const response = await handleNoticeRequest(post({ ...validNotice, body: 'x'.repeat(4_000) }), handler);
+
+    expect(response.status).toBe(201);
+  });
+
+  it('rejects a body over 32 KB with a 413', async () => {
+    const handler = deps();
+    const response = await handleNoticeRequest(post({ ...validNotice, padding: 'x'.repeat(32 * 1024) }), handler);
 
     expect(response.status).toBe(413);
     expect(handler.upsert).not.toHaveBeenCalled();
@@ -370,6 +377,12 @@ describe('noticeForAlertHandler', () => {
 
   it('reads a current notice for its alert', async () => {
     await expect(read(stored)).resolves.toEqual(stored);
+  });
+
+  it('alerts with plain text, never Markdown', async () => {
+    await expect(
+      read({ ...stored, body: '**My pick:** [Stay A — $216](https://example.com/rooms/1)' })
+    ).resolves.toEqual({ ...stored, body: 'My pick: Stay A — $216' });
   });
 
   it.each([

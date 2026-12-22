@@ -133,6 +133,34 @@ export const seedNoticeboard = internalMutation({
       inserted.push('email notice');
     }
 
+    // A posted notice using every part of the body's Markdown subset (docs/notice-webhook.md).
+    const postedNotice = await ctx.db
+      .query('webhookNotices')
+      .withIndex('by_source_and_dedupe_key', (q) => q.eq('source', 'Example Agent').eq('dedupeKey', 'fixture-stays'))
+      .first();
+    if (!postedNotice) {
+      await ctx.db.insert('webhookNotices', {
+        source: 'Example Agent',
+        dedupeKey: 'fixture-stays',
+        title: 'Pick a stay for the weekend',
+        body: [
+          'One night, sleeping four. Prices are totals for the night.',
+          '',
+          '**My pick:** [Stay A, Townsville — $216](https://www.example.com/rooms/1)',
+          'Queen plus two singles. Free cancellation until *the week before*.',
+          '',
+          'Fallbacks:',
+          '- [Motel, Hilltown — $190](https://www.example.com/rooms/3)',
+          '- Cabin, Lakeside ~$210: https://www.example.org/cabins/4'
+        ].join('\n'),
+        eventDate: shiftCalendarDate(localDate, 5),
+        expiresAt: now + 30 * DAY_MS,
+        createdAt: now,
+        updatedAt: now
+      });
+      inserted.push('posted notice');
+    }
+
     const events = await ctx.db.query('scheduleEvents').collect();
     await Promise.all(events.map((event) => ctx.db.delete(event._id)));
     for (const [index, event] of FIXTURE_EVENTS.entries()) {

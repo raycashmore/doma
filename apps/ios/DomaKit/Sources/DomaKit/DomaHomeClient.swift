@@ -163,14 +163,17 @@ public struct DomaBoardSpendingInsight: Decodable, Equatable, Sendable {
 }
 
 /// A notice a trusted caller posted through the notice webhook (`sourceKind: "webhookNotice"`).
-/// Its text is the caller's, shown as plain text.
+/// Its text is the caller's.
 public struct DomaBoardPostedNotice: Decodable, Equatable, Sendable {
   public let id: String
   public let display: DomaBoardDisplay
   /// The caller's own label, shown as "From …".
   public let from: String
   public let title: String
+  /// The body as one line of plain text, for the card.
   public let detail: String?
+  /// The body as posted, in the small Markdown subset of docs/notice-webhook.md, for the detail sheet.
+  public let richDetail: String?
   /// `YYYY-MM-DD`, the day of the event the notice is about.
   public let dueDate: String?
   public let dueState: DomaDueState

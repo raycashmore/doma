@@ -472,7 +472,7 @@ describe('readActiveBoard', () => {
       recipes: [],
       webhookNotices: [
         webhookNotice('undated', { updatedAt: 5 }),
-        webhookNotice('upcoming', { eventDate: '2026-07-16', body: 'Hall doors open at 11.' }),
+        webhookNotice('upcoming', { eventDate: '2026-07-16', body: '**Hall doors** open at 11.' }),
         webhookNotice('expired', { expiresAt: now.getTime() }),
         webhookNotice('dismissed'),
         webhookNotice('past', { eventDate: '2026-07-13' })
@@ -493,6 +493,7 @@ describe('readActiveBoard', () => {
         priority: 'low',
         title: 'Notice upcoming',
         detail: 'Hall doors open at 11.',
+        richDetail: '**Hall doors** open at 11.',
         dueDate: '2026-07-16',
         dueState: 'upcoming',
         occurredAt: 1

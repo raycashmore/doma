@@ -6,6 +6,7 @@ import { calendarDateInTimeZone, weekFactsForCalendarDate } from '../calendarDat
 import { pickLatestSpendingInsight } from '../insights/latest';
 import { displayMembersFromConfig, parseScheduleMembers, type ScheduleDisplayMember } from '../schedule/config';
 import { dueStateFor, dueStateRank, isActiveEmailNotice, webhookNoticeBoardId } from './boardRules';
+import { plainNoticeText } from './noticeText';
 
 type ActiveBoardQueryCtx = Pick<QueryCtx, 'auth' | 'db'>;
 
@@ -218,7 +219,9 @@ export async function readActiveBoard(ctx: ActiveBoardQueryCtx, options: ActiveB
         display: 'standard' as const,
         priority: dueState === 'dueToday' ? ('medium' as const) : ('low' as const),
         title: notice.title,
-        detail: notice.body,
+        // `detail` is plain text for previews; the detail sheet renders `richDetail`.
+        detail: notice.body && plainNoticeText(notice.body),
+        ...(notice.body ? { richDetail: notice.body } : {}),
         ...(notice.eventDate ? { dueDate: notice.eventDate } : {}),
         dueState,
         occurredAt: notice.updatedAt

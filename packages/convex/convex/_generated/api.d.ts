@@ -48,6 +48,7 @@ import type * as home_archives from "../home/archives.js";
 import type * as home_boardRules from "../home/boardRules.js";
 import type * as home_devFixtures from "../home/devFixtures.js";
 import type * as home_manualNotes from "../home/manualNotes.js";
+import type * as home_noticeText from "../home/noticeText.js";
 import type * as home_webhookNotices from "../home/webhookNotices.js";
 import type * as home_widgetSummary from "../home/widgetSummary.js";
 import type * as http from "../http.js";
@@ -162,6 +163,7 @@ declare const fullApi: ApiFromModules<{
   "home/boardRules": typeof home_boardRules;
   "home/devFixtures": typeof home_devFixtures;
   "home/manualNotes": typeof home_manualNotes;
+  "home/noticeText": typeof home_noticeText;
   "home/webhookNotices": typeof home_webhookNotices;
   "home/widgetSummary": typeof home_widgetSummary;
   http: typeof http;

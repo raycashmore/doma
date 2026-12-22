@@ -1,0 +1,40 @@
+[
+  {
+    "case": "a named link with bold",
+    "body": "**My pick:** [Stay A — $216](https://example.com/rooms/1)",
+    "shows": "My pick: Stay A — $216"
+  },
+  {
+    "case": "a bare web address",
+    "body": "Book here: https://www.example.com/rooms/123",
+    "shows": "Book here: example.com"
+  },
+  { "case": "a bare web address ending a sentence", "body": "See https://example.com/a.", "shows": "See example.com." },
+  { "case": "a link that is not a web address", "body": "[Call them](tel:0200000000)", "shows": "Call them" },
+  { "case": "italics", "body": "Free cancellation *until 2 Jan*", "shows": "Free cancellation until 2 Jan" },
+  { "case": "a broken link", "body": "Pick [Stay A](", "shows": "Pick [Stay A](" },
+  { "case": "prices and arithmetic stars", "body": "2 * 3 nights, $5*", "shows": "2 * 3 nights, $5*" },
+  {
+    "case": "bold around a bare address",
+    "body": "**My pick: https://example.com/a**",
+    "shows": "My pick: example.com"
+  },
+  { "case": "a link with parentheses", "body": "[Wiki](https://en.wikipedia.org/wiki/Foo_(bar))", "shows": "Wiki" },
+  {
+    "case": "a bare address with parentheses",
+    "body": "See https://en.wikipedia.org/wiki/Foo_(bar) now",
+    "shows": "See en.wikipedia.org now"
+  },
+  { "case": "an image", "body": "![Photo](https://example.com/p.jpg)", "shows": "Photo" },
+  { "case": "underscore italics", "body": "_until 2 Jan_", "shows": "until 2 Jan" },
+  { "case": "escaped stars", "body": "\\*not italic\\*", "shows": "*not italic*" },
+  { "case": "a link with a title", "body": "[Stay A](https://example.com/a \"Title\")", "shows": "Stay A" },
+  { "case": "underscores in an address", "body": "https://example.com/_next/a_b", "shows": "example.com" },
+  { "case": "an address with an accent", "body": "https://example.com/café", "shows": "example.com" },
+  {
+    "case": "a link named like an address",
+    "body": "[HTTP Hotel deals](https://example.com/x)",
+    "shows": "HTTP Hotel deals"
+  },
+  { "case": "inline HTML", "body": "Say <b>hi</b>", "shows": "Say <b>hi</b>" }
+]

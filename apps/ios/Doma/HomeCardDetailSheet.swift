@@ -77,13 +77,14 @@ struct HomeCardDetailSheet: View {
     }
   }
 
-  private var lead: String? {
+  private var lead: AttributedString? {
     switch item {
     case .today, .meals: nil
-    case .note(let note): note.detail
-    case .emailNotice(let notice): notice.detail
-    case .spendingInsight(let insight): insight.title
-    case .postedNotice(let notice): notice.detail
+    case .note(let note): note.detail.map(AttributedString.init)
+    case .emailNotice(let notice): AttributedString(notice.detail)
+    case .spendingInsight(let insight): AttributedString(insight.title)
+    // Links open in the browser or the site's app.
+    case .postedNotice(let notice): notice.richDetail.map(NoticeText.attributed) ?? notice.detail.map(AttributedString.init)
     }
   }
 
