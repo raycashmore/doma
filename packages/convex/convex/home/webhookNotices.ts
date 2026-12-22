@@ -17,7 +17,8 @@ import { plainNoticeText } from './noticeText';
 // `POST /api/notices`: trusted callers post a notice to the household noticeboard. The route only
 // writes; it never returns board data. See RAY-316 and docs/notice-webhook.md.
 
-export const MAX_REQUEST_BYTES = 16 * 1024;
+// Room for a 4,000-character body even when a client escapes every character as `\uXXXX`.
+export const MAX_REQUEST_BYTES = 32 * 1024;
 export const MAX_ACTIVE_NOTICES_PER_SOURCE = 20;
 const DEFAULT_LIFETIME_MS = 7 * 24 * 60 * 60 * 1_000;
 

@@ -47,8 +47,9 @@ The iOS detail sheet renders a small Markdown subset in `body`:
 | `https://www.example.com/a/1`   | A tappable link named "example.com"           |
 | `- Motel ~$190` on its own line | • Motel ~$190                                 |
 
-Only `http` and `https` links are tappable; any other link shows its label as plain text. Headings,
-HTML, images and tables appear literally.
+Only `http` and `https` links are tappable; any other link shows its label as plain text. An image
+shows its description, not the picture. Headings, HTML and tables appear literally. Stick to the
+table: other inline Markdown may render on iOS but is not supported.
 
 The board card, the web board and push alerts show the body as one line of plain text: link labels
 and site names without the addresses, no formatting marks, paragraphs joined with a space.
@@ -85,7 +86,7 @@ alert, even one that brings an expired notice back: use a new `dedupeKey` to ale
 | `200`  | `{"id": "…", "dedupeKey": "…", "status": "updated"}`   | The same `source` and `dedupeKey` already existed; it was replaced. |
 | `400`  | `{"errors": [{"field": "eventDate", "message": "…"}]}` | Invalid JSON (`field: "request"`) or an invalid field.              |
 | `401`  | empty                                                  | Missing or wrong token.                                             |
-| `413`  | `{"errors": [{"field": "request", "message": "…"}]}`   | Body over 16 KB.                                                    |
+| `413`  | `{"errors": [{"field": "request", "message": "…"}]}`   | Body over 32 KB of UTF-8.                                           |
 | `429`  | `{"errors": [{"field": "source", "message": "…"}]}`    | The source already has 20 unexpired notices.                        |
 | `500`  | `{"error": "Something went wrong"}`                    | Unexpected error. Safe to retry with the same `dedupeKey`.          |
 

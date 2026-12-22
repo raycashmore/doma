@@ -132,9 +132,9 @@ describe('POST /api/notices', () => {
     expect(response.status).toBe(201);
   });
 
-  it('rejects a body over 16 KB with a 413', async () => {
+  it('rejects a body over 32 KB with a 413', async () => {
     const handler = deps();
-    const response = await handleNoticeRequest(post({ ...validNotice, padding: 'x'.repeat(16 * 1024) }), handler);
+    const response = await handleNoticeRequest(post({ ...validNotice, padding: 'x'.repeat(32 * 1024) }), handler);
 
     expect(response.status).toBe(413);
     expect(handler.upsert).not.toHaveBeenCalled();

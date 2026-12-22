@@ -16,7 +16,7 @@ enum NoticeText {
       if let link = run.link {
         if isWebAddress(link) {
           // The parser links a typed-out address itself, showing all of it.
-          if String(piece.characters).lowercased().hasPrefix("http") {
+          if URL(string: String(piece.characters)) == link {
             piece = AttributedString(site(of: link), attributes: run.attributes)
           }
           piece.underlineStyle = .single

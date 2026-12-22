@@ -65,6 +65,36 @@ struct NoticeTextTests {
     #expect(rendered.links.isEmpty)
   }
 
+  /// Kept in step with the same cases in packages/convex/convex/home/noticeText.test.ts, so the
+  /// sheet and the card preview agree.
+  @Test(arguments: [
+    ("**My pick: https://example.com/a**", "My pick: example.com"),
+    ("[Wiki](https://en.wikipedia.org/wiki/Foo_(bar))", "Wiki"),
+    ("See https://en.wikipedia.org/wiki/Foo_(bar) now", "See en.wikipedia.org now"),
+    ("![Photo](https://example.com/p.jpg)", "Photo"),
+    ("_until 2 Jan_", "until 2 Jan"),
+    (#"\*not italic\*"#, "*not italic*"),
+    (#"[Stay A](https://example.com/a "Title")"#, "Stay A"),
+    ("https://example.com/_next/a_b", "example.com"),
+    ("https://example.com/café", "example.com"),
+    ("[HTTP Hotel deals](https://example.com/x)", "HTTP Hotel deals"),
+    ("Say <b>hi</b>", "Say <b>hi</b>"),
+  ])
+  func sharedCases(body: String, shows: String) {
+    #expect(render(body).text == shows)
+  }
+
+  @Test func imageIsNotALink() {
+    #expect(render("![Photo](https://example.com/p.jpg)").links.isEmpty)
+  }
+
+  @Test func italicIsEmphasised() {
+    let text = NoticeText.attributed("Free *until 2 Jan*")
+    let emphasised = text.runs.filter { $0.inlinePresentationIntent?.contains(.emphasized) == true }
+
+    #expect(emphasised.map { String(text[$0.range].characters) } == ["until 2 Jan"])
+  }
+
   @Test func headingsAndBrokenLinksStayLiteral() {
     #expect(render("# Stays").text == "# Stays")
     #expect(render("Pick [Stay A](").text == "Pick [Stay A](")
