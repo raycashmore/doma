@@ -10,7 +10,7 @@ class HomeWidgetRepository(private val application: DomaApplication) {
     suspend fun refresh(isCurrent: () -> Boolean): Boolean = runCatching {
         // The query reads the clock, so a token from the current minute avoids a cached older result.
         val token = (Instant.now().toEpochMilli() / 60_000).toDouble()
-        val summary = loggedIn({ application.convexClient.ensureLoggedIn() }) {
+        val summary = loggedIn({ application.convexClient.ensureLoggedIn(application) }) {
             withTimeout(QUERY_TIMEOUT_MS) {
                 application.convexClient
                     .subscribe<HomeWidgetSummary>("home/widgetSummary:homeWidgetSummary", args = mapOf("refreshToken" to token))

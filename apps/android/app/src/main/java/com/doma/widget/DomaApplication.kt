@@ -5,11 +5,21 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.clerk.api.Clerk
+import com.doma.app.lists.ConvexListsClient
+import com.doma.app.lists.HeldCompletions
+import com.doma.app.lists.ListSaves
+import com.doma.app.lists.ListsClient
 import com.google.firebase.FirebaseApp
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
 
 class DomaApplication : Application() {
     lateinit var configuration: DomaConfiguration
@@ -27,7 +37,28 @@ class DomaApplication : Application() {
 
     val account by lazy { DomaAccount(this, deviceLogin, convexHttp) }
 
-    val convexClient by lazy { DomaConvexClient.create(configuration, deviceLogin) }
+    val signIn by lazy { DomaSignIn(account) }
+
+    /** A login the server refused still owes this phone a clear-out, which the widget refresh does. */
+    val convexClient by lazy {
+        DomaConvexClient.create(configuration, deviceLogin, onRejected = { WidgetRefreshWork.enqueueNow(this) })
+    }
+
+    val listsClient: ListsClient by lazy { ConvexListsClient(this, convexClient) }
+
+    val listSaves by lazy { ListSaves(backgroundScope, deviceLogin::session) }
+
+    /** Outlives a list's screen, as its saves do, so reopening the list shows the same ticks. */
+    val heldCompletions by lazy { HeldCompletions(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
+
+    /** True once the live connection has been down for long enough to mention. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val isOffline: Flow<Boolean> by lazy {
+        listsClient.isConnected.distinctUntilChanged().transformLatest { isConnected ->
+            if (!isConnected) delay(OFFLINE_NOTICE_DELAY_MS)
+            emit(!isConnected)
+        }
+    }
 
     private val convexHttp by lazy { DomaConvexHttp(configuration.convexUrl) }
 
@@ -36,6 +67,11 @@ class DomaApplication : Application() {
     val homeWidgetRepository by lazy { HomeWidgetRepository(this) }
 
     val widgetRefreshCoordinator by lazy { WidgetRefreshCoordinator(this) }
+
+    /** Outlives the screen, so closing the app does not leave it half signed out. */
+    fun signOut() {
+        backgroundScope.launch(Dispatchers.Main) { account.signOut() }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -59,6 +95,7 @@ class DomaApplication : Application() {
     }
 
     private companion object {
+        const val OFFLINE_NOTICE_DELAY_MS = 3_000L
         const val WIDGET_REFRESH_WORK_NAME = "doma-widget-refresh"
     }
 }

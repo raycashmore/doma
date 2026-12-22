@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:usesCleartextTraffic="true">
+        <!-- Signs an emulator in with a Clerk development ticket. See README.md. -->
+        <activity
+            android:name=".DebugSignInActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="doma-debug" android:host="sign-in" />
+            </intent-filter>
+        </activity>
         <receiver
             android:name=".DomaHomeDemoWidgetReceiver"
             android:exported="false"

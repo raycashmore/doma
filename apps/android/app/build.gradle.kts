@@ -55,6 +55,10 @@ android {
   }
 
   buildTypes {
+    debug {
+      // scripts/local-gradle.sh sets this, so a local-backend build installs beside a signed-in one.
+      applicationIdSuffix = clientConfig("domaDebugIdSuffix").ifBlank { null }
+    }
     release {
       // Unsigned without the local signing values; scripts/release-apk.sh refuses to build without them.
       signingConfig = signingConfigs.findByName("release")
@@ -93,7 +97,13 @@ android {
 
 dependencies {
   implementation("androidx.core:core-ktx:1.16.0")
-  implementation("androidx.activity:activity-ktx:1.10.1")
+  implementation(platform("androidx.compose:compose-bom:2026.06.01"))
+  implementation("androidx.compose.material3:material3")
+  implementation("androidx.compose.material:material-icons-core")
+  implementation("androidx.activity:activity-compose:1.10.1")
+  implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+  implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+  implementation("androidx.navigation:navigation-compose:2.9.4")
   implementation("androidx.appcompat:appcompat:1.7.1")
   implementation("androidx.glance:glance-appwidget:1.1.1")
   implementation("androidx.work:work-runtime-ktx:2.10.1")
@@ -101,8 +111,14 @@ dependencies {
   implementation("dev.convex:android-convexmobile:0.9.0")
   implementation("com.google.firebase:firebase-messaging:24.1.2")
   implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
+  debugImplementation("androidx.compose.ui:ui-test-manifest")
+  testImplementation(platform("androidx.compose:compose-bom:2026.06.01"))
+  testImplementation("androidx.compose.ui:ui-test-junit4")
+  testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
   testImplementation("junit:junit:4.13.2")
   testImplementation("androidx.glance:glance-testing:1.1.1")
   testImplementation("androidx.glance:glance-appwidget-testing:1.1.1")
   testImplementation("org.robolectric:robolectric:4.15.1")
+  androidTestImplementation("androidx.test:runner:1.6.2")
+  androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

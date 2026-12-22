@@ -1,7 +1,12 @@
-# Doma Android companion
+# Doma Android app
 
 This is an independent Kotlin/Gradle Android project. It intentionally is not a
 pnpm workspace package or a Vercel deployment zone.
+
+The app (`com.doma.app`, Jetpack Compose) shows the signed-in person's lists live:
+choose Shared or Personal, open a list, and add, tick off and edit items. The
+launcher widgets and the shared sign-in, storage and Convex code live in
+`com.doma.widget`.
 
 ## Local configuration
 
@@ -13,7 +18,7 @@ credentials. Firebase configuration is also local: application ID, project ID,
 Web API key, and sender ID. These are public client identifiers, unlike the
 Firebase service account used by Convex.
 
-The companion requires JDK 17, Android SDK platform 37, and Android API 26 or
+The app requires JDK 17, Android SDK platform 37, and Android API 26 or
 newer. Use the checked-in Gradle wrapper from this directory:
 
 ```sh
@@ -26,6 +31,39 @@ newer. Use the checked-in Gradle wrapper from this directory:
 
 The application ID is `com.doma.app`. Builds from before December 2026 used
 `com.doma.widget`: uninstall that app and place the widget again.
+
+### Local backend
+
+`scripts/local-gradle.sh` runs Gradle against the local Convex backend and the
+Clerk development instance in the repository's `.env.local`, and refuses
+anything else. It installs as `com.doma.app.local`, beside any other build, and
+forwards the backend's port with `adb reverse`:
+
+```sh
+pnpm convex                                  # from the repository root, in its own terminal
+scripts/local-gradle.sh :app:installDebug
+scripts/test-live.sh                         # live contract tests, on an emulator
+```
+
+An emulator signs in without Google by opening
+`doma-debug://sign-in?ticket=<ticket>` in a debug build.
+`../ios/scripts/mint-test-sign-in-ticket.sh` prints a one-use ticket for the
+development user; do not log it.
+
+## Lists
+
+Screens follow Convex queries through `followLiveQuery`, which subscribes again
+after a failure. A subscription outlives the hourly device token: the Convex
+client asks for a new one when it expires or the connection drops. Once a list
+has loaded, a lost connection leaves it on screen with an offline line.
+
+`ListSaves` sends changes one at a time, in the order they were made, and
+reports each failure. `HeldCompletions` shows a tick at once and holds it until
+the live list confirms it.
+
+The theme maps the generated `DomaColors` to Material 3. The fonts are the iOS
+app's DM Sans and Merriweather, under the Open Font License in
+`app/src/main/assets/fonts-OFL.txt`.
 
 ## Widget setup
 
@@ -52,12 +90,12 @@ them by a couple of minutes; the countdown itself keeps ticking either way.
 
 The native Google prompt requires the Android application's Google client to be
 registered in the Clerk Dashboard before the first real-device sign-in. Keep
-Clerk restricted to approved accounts; the companion calls the non-transferable
+Clerk restricted to approved accounts; the app calls the non-transferable
 sign-in flow and does not offer sign-up.
 
 ## Refresh
 
-After the first configured list widget, or a placed Home widget, the companion registers its encrypted
+After the first configured list widget, or a placed Home widget, the app registers its encrypted
 installation ID and current FCM token with Convex. An opaque FCM invalidation
 refreshes all configured snapshots and the Home board; a 15-minute WorkManager job is the fallback
 when delivery is delayed. Neither message contains list content or an
@@ -73,7 +111,8 @@ ends the Clerk session, so the widget keeps refreshing past Clerk's 7-day limit.
 `DomaDeviceLogin` (a port of the iOS `DomaDeviceLogin`) swaps the stored secret
 for an hour-long Convex token, one exchange at a time, and forgets the login only
 when the server rejects it. `DomaDeviceConvexAuthProvider` hands those tokens to
-the Convex client. The secret lives in an app-private file encrypted with an
+the Convex client. Only an ended login clears that client: being offline when a
+token runs out leaves it alone, so it recovers with the connection. The secret lives in an app-private file encrypted with an
 Android Keystore key, excluded from backups and device transfers, and never
 reaches a log or an error.
 
