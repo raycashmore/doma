@@ -2,5 +2,7 @@
 <resources>
     <string name="doma_list_widget_description">Active items from a selected Doma list</string>
     <string name="doma_list_widget_name">Doma list</string>
+    <string name="doma_home_widget_name">Doma Home</string>
+    <string name="doma_home_widget_description">What\'s next, this week, the Groceries count and the top note</string>
     <style name="Theme.Doma" parent="Theme.AppCompat.DayNight.NoActionBar" />
 </resources>

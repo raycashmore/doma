@@ -65,7 +65,7 @@ class WidgetRefreshWorker(
         val covered = requests.pending()
         if (covered == null && tags.contains(ON_DEMAND_TAG)) return Result.success()
 
-        if (!application.widgetRefreshCoordinator.refreshSelectedWidgets()) return Result.retry()
+        if (!application.widgetRefreshCoordinator.refreshWidgets()) return Result.retry()
         covered?.let(requests::complete)
         return Result.success()
     }

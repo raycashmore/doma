@@ -38,6 +38,18 @@ active count, ordered active titles, and a compact freshness label; it is
 resizable and scrollable. Tapping it opens the selected list in the configured
 Lists PWA.
 
+Add the **Doma Home** widget for the same board as the iOS Home widget: the next
+event with its countdown, this week, a grocery list and the latest note. It
+follows the Doma account signed in to the app and needs no configuration. Small
+and medium layouts follow the widget's size; text scales with the phone's font
+size and follows light and dark mode. Tapping a tile opens the calendar at that
+time, the list or note in the Lists PWA, or Doma's web home.
+
+The board redraws itself when the next event starts or ends. With **Alarms &
+reminders** allowed for Doma (the app offers a button to that setting), those
+redraws land on time even when the phone is idle. Without it Android may delay
+them by a couple of minutes; the countdown itself keeps ticking either way.
+
 The native Google prompt requires the Android application's Google client to be
 registered in the Clerk Dashboard before the first real-device sign-in. Keep
 Clerk restricted to approved accounts; the companion calls the non-transferable
@@ -45,9 +57,9 @@ sign-in flow and does not offer sign-up.
 
 ## Refresh
 
-After the first configured widget, the companion registers its encrypted
+After the first configured list widget, or a placed Home widget, the companion registers its encrypted
 installation ID and current FCM token with Convex. An opaque FCM invalidation
-refreshes all configured snapshots; a 15-minute WorkManager job is the fallback
+refreshes all configured snapshots and the Home board; a 15-minute WorkManager job is the fallback
 when delivery is delayed. Neither message contains list content or an
 identifier. A refresh requested while one is running queues one more refresh, so
 the widget always ends on the latest state. The last successful encrypted
@@ -111,6 +123,6 @@ adb -s <connect address> install -r app/build/outputs/apk/release/app-release.ap
 
 ## Shared List roles
 
-The active-item title color and marker-to-title gap use committed Kotlin output from `packages/tokens/generated/android`, included by the Gradle Kotlin source sets. Gradle does not run Node or regenerate tokens. Use `pnpm --filter @repo/tokens generate` from the repository root after changing canonical token sources, and commit the outputs together. Only those two call sites adopt the shared roles; the other widget colors remain local.
+The active-item title color and marker-to-title gap use committed Kotlin output from `packages/tokens/generated/android`, included by the Gradle Kotlin source sets. Gradle does not run Node or regenerate tokens. Use `pnpm --filter @repo/tokens generate` from the repository root after changing canonical token sources, and commit the outputs together. The Home widget takes its light and dark colors from the generated `DomaColors` pairs, the same values iOS uses.
 
-Run `./gradlew :app:testDebugUnitTest :app:assembleDebug` for the JVM and debug-build proof. Glance tests cover saved/unavailable content and continuation; repository/state tests distinguish transient failure from unavailable access. These tests do not establish launcher/TalkBack behavior or encrypted keystore persistence on a device.
+Run `./gradlew :app:testDebugUnitTest :app:assembleDebug` for the JVM and debug-build proof. Glance tests cover saved/unavailable content, continuation and the Home board's layouts and links; board tests cover tile choice and redraw times; repository/state tests distinguish transient failure from unavailable access. Debug builds add a **Doma Home demo** widget that draws the real board from placeholder events, for checking layouts on an emulator. These tests do not establish launcher/TalkBack behavior or encrypted keystore persistence on a device.

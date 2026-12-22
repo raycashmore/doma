@@ -1,6 +1,10 @@
 package com.doma.widget
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
@@ -34,7 +38,18 @@ class MainActivity : ComponentActivity() {
         when {
             !domaApplication.configuration.isConfigured -> addText("Add Doma client configuration to local.properties.")
             domaApplication.account.isSignedIn -> {
-                addText("Signed in to Doma. Your list widgets stay up to date.")
+                addText("Signed in to Doma. Your widgets stay up to date.")
+                if (!HomeWidgetAlarms.canScheduleExact(this) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    addText("Turn on Alarms & reminders for Doma so the Home widget shows what's next on time.")
+                    content.addView(
+                        Button(this).apply {
+                            text = "Open Alarms & reminders"
+                            setOnClickListener {
+                                startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+                            }
+                        },
+                    )
+                }
                 content.addView(
                     Button(this).apply {
                         text = "Sign out"
@@ -43,7 +58,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            else -> addText("Signed out. Add the Doma list widget, or tap one, to sign in.")
+            else -> addText("Signed out. Add the Doma list widget, or tap one, to sign in. The Home widget then fills in too.")
         }
     }
 

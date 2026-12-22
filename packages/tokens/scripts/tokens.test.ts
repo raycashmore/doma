@@ -56,11 +56,20 @@ for (const platform of ['web', 'android'] as const)
     });
     const changed = await tokenFiles(root);
     const native = platform === 'web' ? 'web/tokens.css' : 'android/DomaTokens.kt';
-    // iOS keeps the web text colour, so a web foundation change reaches it too; Android never shares it.
-    const unchanged = platform === 'web' ? ['android/DomaTokens.kt'] : ['web/tokens.css', 'ios/DomaTokens.swift'];
+    // The native apps' theme keeps the web text colour, so a web foundation change reaches iOS and
+    // Android's theme colours too; Android's own roles never share it.
+    const unchanged = platform === 'web' ? [] : ['web/tokens.css', 'ios/DomaTokens.swift'];
+    const androidRoles = (text: string) => /object DomaTokens \{[^}]*\}/.exec(text)![0];
     assert.notEqual(changed[native], baseline[native]);
     for (const other of unchanged) assert.equal(changed[other], baseline[other]);
     assert.equal(changed['ios/DomaTokens.swift'] !== baseline['ios/DomaTokens.swift'], platform === 'web');
+    if (platform === 'web') {
+      assert.equal(androidRoles(changed['android/DomaTokens.kt']!), androidRoles(baseline['android/DomaTokens.kt']!));
+      assert.match(
+        changed['android/DomaTokens.kt']!,
+        /warmTextPrimary = DomaColorPair\(light = 0x80336699, dark = 0xFFF6EDE0\)/
+      );
+    }
     assert.match(changed[native]!, platform === 'web' ? /#33669980/ : /0x80336699/);
     assert.match(changed[native]!, platform === 'web' ? /11.5px/ : /11.5f/);
     const desired = (text: string) =>

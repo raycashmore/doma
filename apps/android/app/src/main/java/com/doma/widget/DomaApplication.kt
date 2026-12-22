@@ -33,6 +33,8 @@ class DomaApplication : Application() {
 
     val widgetSnapshotRepository by lazy { WidgetSnapshotRepository(this) }
 
+    val homeWidgetRepository by lazy { HomeWidgetRepository(this) }
+
     val widgetRefreshCoordinator by lazy { WidgetRefreshCoordinator(this) }
 
     override fun onCreate() {
