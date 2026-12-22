@@ -54,8 +54,9 @@ const botConfigSchema = z.object({
     .string()
     .regex(/^[A-Za-z0-9_]{5,32}$/)
     .regex(/bot$/i),
-  UPSTASH_REDIS_REST_URL: z.string().url().startsWith('https://'),
-  UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
+  BOT_STORAGE_BACKEND: z.enum(['redis', 'redis-read-only', 'convex']).default('redis'),
+  UPSTASH_REDIS_REST_URL: z.string().url().startsWith('https://').optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
   APP_ORIGIN: z.string().min(1).transform(parseAppOrigin)
 });
 
@@ -79,8 +80,9 @@ export type BotConfig = {
   telegramBotToken: string;
   telegramWebhookSecret: string;
   telegramBotUsername: string;
-  upstashRedisRestUrl: string;
-  upstashRedisRestToken: string;
+  botStorageBackend?: 'redis-read-only' | 'convex';
+  upstashRedisRestUrl?: string;
+  upstashRedisRestToken?: string;
   appOrigin: string;
 };
 
@@ -88,6 +90,16 @@ export function parseConfig(env: Record<string, unknown>): BotConfig {
   const result = botConfigSchema.safeParse(env);
 
   if (!result.success) {
+    throw new Error('Invalid bot gateway config');
+  }
+
+  if (
+    result.data.BOT_STORAGE_BACKEND !== 'convex' &&
+    (!result.data.UPSTASH_REDIS_REST_URL || !result.data.UPSTASH_REDIS_REST_TOKEN)
+  ) {
+    throw new Error('Invalid bot gateway config');
+  }
+  if (result.data.BOT_STORAGE_BACKEND === 'convex' && !result.data.CONVEX_URL) {
     throw new Error('Invalid bot gateway config');
   }
 
@@ -113,6 +125,7 @@ export function parseConfig(env: Record<string, unknown>): BotConfig {
     telegramBotToken: result.data.TELEGRAM_BOT_TOKEN,
     telegramWebhookSecret: result.data.TELEGRAM_WEBHOOK_SECRET,
     telegramBotUsername: result.data.TELEGRAM_BOT_USERNAME,
+    ...(result.data.BOT_STORAGE_BACKEND !== 'redis' && { botStorageBackend: result.data.BOT_STORAGE_BACKEND }),
     upstashRedisRestUrl: result.data.UPSTASH_REDIS_REST_URL,
     upstashRedisRestToken: result.data.UPSTASH_REDIS_REST_TOKEN,
     appOrigin: result.data.APP_ORIGIN

@@ -53,6 +53,9 @@ function isActiveClerkUserLink(record: ChannelLinkRecord | null, clerkUserId: st
 }
 
 export function createUpstashStorage(config: BotConfig): BotStorage {
+  if (!config.upstashRedisRestUrl || !config.upstashRedisRestToken) {
+    throw new Error('Redis credentials are required for bot storage');
+  }
   const redis = new Redis({
     url: config.upstashRedisRestUrl,
     token: config.upstashRedisRestToken

@@ -256,6 +256,14 @@ Deploy Convex schema and function changes before deploying a new Agent API
 version that sends additional trace fields. The older Convex mutation validator
 will reject fields it does not yet recognize.
 
+### Migrate Telegram links to Convex
+
+1. Deploy the Convex bot storage functions before switching the gateway. Confirm that the gateway and Convex share the same `BOT_SERVICE_TOKEN`.
+2. In a private local environment, set the source Redis credentials and the intended `CONVEX_URL`. Run `pnpm --filter api-bot exec tsx scripts/copyTelegramLinks.ts --check <expected Convex URL>` to count active links. The script prints counts only.
+3. Set `BOT_STORAGE_BACKEND=redis-read-only` and deploy the gateway to pause new Telegram pairing and unlinking. Existing linked commands and forwarded-email ingestion remain available. Run the same command with `--copy` to copy active links, verify both lookup directions, and check that active counts match. Use `--verify` for a read-only recheck while the freeze is still active. In-flight pairing links should be regenerated after the cutover. Historical notification attempts expire in the old store.
+4. Set `BOT_STORAGE_BACKEND=convex` on the Bot gateway and deploy. Check Telegram link status, a linked Telegram command and forwarded-email ingestion. Configure a separate Preview Convex deployment and service token before switching Preview.
+5. Keep Redis available during validation. The gateway can be redeployed with `BOT_STORAGE_BACKEND=redis` if needed. Link changes made after the switch need reconciliation before rolling back. Once both environments have migrated, remove the Redis adapter and credentials, then disconnect the resource.
+
 ### Register Telegram webhook
 
 Telegram will not send inbound messages to the bot gateway until its webhook URL
@@ -455,6 +463,7 @@ Production checks:
 | `TELEGRAM_BOT_TOKEN`                        | Vercel Bot gateway, `.env.local`              | Bot token from BotFather                                                                                                                    |
 | `TELEGRAM_WEBHOOK_SECRET`                   | Vercel Bot gateway, Telegram                  | Sent as Telegram's webhook secret token                                                                                                     |
 | `TELEGRAM_BOT_USERNAME`                     | Vercel Bot gateway, `.env.local`              | Bot username, ending in `bot`, without `@`                                                                                                  |
+| `BOT_STORAGE_BACKEND`                       | Vercel Bot gateway, `.env.local`              | Defaults to `redis` during migration. Set to `convex` after verifying the link copy.                                                        |
 | `UPSTASH_REDIS_REST_URL`                    | Vercel Bot gateway, `.env.local`              | HTTPS Upstash REST URL                                                                                                                      |
 | `UPSTASH_REDIS_REST_TOKEN`                  | Vercel Bot gateway, `.env.local`              | Upstash REST token                                                                                                                          |
 | `APP_ORIGIN`                                | Vercel Bot gateway, `.env.local`              | Public Home origin, for example `https://doma.example.com`                                                                                  |
