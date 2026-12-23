@@ -80,7 +80,7 @@ fun ListsScreen(
         }
     }
 
-    model.newList?.let { NewListDialog(it, onCreate = model::createList, onClose = model::closeNewList) }
+    NewListSheet(model.newList, onCreate = model::createList, onClose = model::closeNewList)
 }
 
 @Composable

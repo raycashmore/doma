@@ -64,7 +64,7 @@ class ListsViewModel(
         newList = null
     }
 
-    /** Opens the list once it exists, unless the person has closed the dialog by then. */
+    /** Opens the list once it exists, unless the person has closed the form by then. */
     fun createList() {
         val draft = newList?.takeIf { it.canCreate } ?: return
         val name = draft.trimmedName

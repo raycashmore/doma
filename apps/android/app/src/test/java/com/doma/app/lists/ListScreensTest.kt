@@ -305,7 +305,7 @@ class ListScreensTest {
     fun `the editor can delete its item`() {
         showList()
         compose.onNodeWithText("Eggs").performClick()
-        compose.onNodeWithText("Delete item").performClick()
+        compose.onNodeWithContentDescription("Delete item").performClick()
 
         compose.onNodeWithText("Title").assertDoesNotExist()
         compose.onNodeWithText("Eggs").assertDoesNotExist()
