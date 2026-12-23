@@ -16,6 +16,7 @@ class ListsPlace(context: Context) {
 
     val lastListId: String? get() = preferences.getString(LAST_LIST, null)
 
+    @Synchronized
     fun opened(list: DomaList) {
         preferences.edit { putString(LAST_LIST, list.publicId) }
         showTab(list.visibility)
@@ -27,6 +28,7 @@ class ListsPlace(context: Context) {
     }
 
     /** For a list that is gone. */
+    @Synchronized
     fun forget(listPublicId: String) {
         if (lastListId == listPublicId) preferences.edit { remove(LAST_LIST) }
     }

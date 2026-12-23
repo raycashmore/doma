@@ -38,7 +38,7 @@ fun <T : Any> DomaSheet(
     LaunchedEffect(value) { if (value != null) shown = value }
     shown?.let { current ->
         key(current) {
-            SlidingSheet(isClosing = value !== current, hasUnsavedChanges(current), onClose, onHidden = { shown = null }) { requestClose ->
+            SlidingSheet(isClosing = value !== current, hasUnsavedChanges(current), onClose, onHidden = { if (shown === current) shown = null }) { requestClose ->
                 content(current, requestClose)
             }
         }

@@ -55,11 +55,13 @@ class ListScreensTest {
     private var isShowing by mutableStateOf(true)
     private var hasGoneBack = false
     private var showScreen = {}
+    private lateinit var listModel: ListItemsViewModel
 
     private fun showList() {
         val scope = CoroutineScope(Dispatchers.Main)
         val saves = ListSaves(scope) { 1 }
-        val model = listModel(client, scope, saves)
+        listModel = listModel(client, scope, saves)
+        val model = listModel
         showScreen = {
             compose.activity.setContent {
                 val snackbars = remember { SnackbarHostState() }
@@ -180,6 +182,15 @@ class ListScreensTest {
             compose.mainClock.autoAdvance = true
             compose.onNodeWithText("Notes").assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun `a sheet stays open when a second tap replaces what it shows`() {
+        showList()
+        compose.runOnUiThread { listModel.edit(milk) }
+        compose.waitForIdle()
+        compose.runOnUiThread { listModel.edit(eggs) }
+        compose.onNodeWithText("Title").assertIsDisplayed()
     }
 
     @Test
