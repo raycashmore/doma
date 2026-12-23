@@ -4,9 +4,11 @@ This is an independent Kotlin/Gradle Android project. It intentionally is not a
 pnpm workspace package or a Vercel deployment zone.
 
 The app (`com.doma.app`, Jetpack Compose) shows the signed-in person's lists live:
-choose Shared or Personal, open a list, and add, tick off and edit items.
-Completed items stay below, crossed out, and can be put back. The
-launcher widgets and the shared sign-in, storage and Convex code live in
+choose Shared or Personal, open a list, and add, tick off, edit, reorder and
+delete items. Commas and line breaks make separate items. Completed items stay
+below, crossed out, and can be put back or cleared. Lists can be created,
+renamed, reordered, deleted, and set as the default or Groceries list. The app
+reopens the last list used. The launcher widgets and the shared sign-in, storage and Convex code live in
 `com.doma.widget`.
 
 ## Local configuration
@@ -60,7 +62,17 @@ has loaded, a lost connection leaves it on screen with an offline line.
 
 `ListSaves` sends changes one at a time, in the order they were made, and
 reports each failure. `HeldCompletions` shows a tick at once and holds it until
-the live list confirms it.
+the live list confirms it, and `HeldOrder` does the same for a dragged order.
+A dragged order of items also outlives its screen.
+Press and hold a row to drag it; TalkBack offers **Move up** and **Move down**
+instead. Dragging uses the `sh.calvin.reorderable` library.
+
+The server cannot bring back a deleted item, so `HeldDeletions` hides the item at
+once and sends the deletion only when its Undo ends: the message times out, the
+person ticks, moves, deletes or clears something else, or they leave the list or
+the app. Rotating the phone keeps the offer. A failure message waits for the offer on
+screen, though it can come before the next one. If Android ends the app before the deletion is sent, the
+item stays.
 
 The theme maps the generated `DomaColors` to Material 3. The fonts are the iOS
 app's DM Sans and Merriweather, under the Open Font License in
@@ -74,8 +86,7 @@ to that Doma account. A signed-out widget, or one whose list has gone, opens the
 same flow when tapped. Each widget instance stores an independent list selection and
 an encrypted last successful snapshot. The rendered widget shows the list name,
 active count, ordered active titles, and a compact freshness label; it is
-resizable and scrollable. Tapping it opens the selected list in the configured
-Lists PWA.
+resizable and scrollable. Tapping it opens the selected list in the app.
 
 Add the **Doma Home** widget for the same board as the iOS Home widget: the next
 event with its countdown, this week, a grocery list and the latest note. It
@@ -150,16 +161,18 @@ widgets.
 
 ### Install over Wi-Fi
 
-On the phone, turn on **Developer options → Wireless debugging** and open
-**Pair device with pairing code**. The phone advertises two ports; the pairing
-code is the only value to ask the owner for:
+On the phone, turn on **Developer options → Wireless debugging**, then:
 
 ```sh
-adb mdns services                       # _adb-tls-pairing and _adb-tls-connect addresses
-adb pair <pairing address> <code>       # once per computer
-adb connect <connect address>
-adb -s <connect address> install -r app/build/outputs/apk/release/app-release.apk
+scripts/install-phone.sh
 ```
+
+It finds the phone, installs over the current app and prints the installed version.
+A computer needs pairing once. Open **Pair device with pairing code** on the phone,
+ask the owner for the code and run `adb pair <pairing address> <code>`. The phone
+shows the address. If `adb` says "No route to host" while the phone answers a ping,
+macOS is blocking the running adb server: start your own with
+`ANDROID_ADB_SERVER_PORT=5038`, as the script does.
 
 ## Shared List roles
 
@@ -172,6 +185,8 @@ The active-item title color and marker-to-title gap use committed Kotlin output 
 - Match short numbers with `hasTextEqualTo`; `hasText("8")` also matches clock times such as `8:30`.
 - After a Gradle build, check the APK's timestamp before installing it on an emulator, so a filtered build log cannot hide a stale install.
 - Run adb scripts under `bash`: zsh does not split a variable such as `ADB="adb -s emulator-5554"` into words.
+- To test with the app closed, kill it with `adb shell run-as com.doma.app.local kill -9 <pid>`. `am kill` spares an app with a placed widget.
+- `agent-device` swaps in an invisible keyboard. To see a form above the real one, set `show_ime_with_hard_keyboard` to 1 and `ime set` Gboard, then restore both.
 
 ## Checks
 
@@ -183,7 +198,8 @@ Run what CI runs, from this directory; `pnpm gate` skips Android:
 
 `ScreenRendersTest` draws each screen to `app/build/renders/*.png`, and the open list also
 in dark, large text and landscape. Look at them after changing a screen, and add new screens
-to it. They leave out the status bar and the keyboard, and show no motion.
+to it. They leave out the status bar and the keyboard, and show no motion. A sheet or dialog
+is drawn without the screen behind it, so judge its width on the emulator.
 
 Glance tests cover saved/unavailable content, continuation and the Home board's layouts and links; board tests cover tile choice and redraw times; repository/state tests distinguish transient failure from unavailable access. Debug builds add a **Doma Home demo** widget that draws the real board from placeholder events, for checking layouts on an emulator. These tests do not establish launcher/TalkBack behavior or encrypted keystore persistence on a device.
 
@@ -196,8 +212,9 @@ The two apps stay in step. Before building or restyling a screen, read its view 
 - text sizes, row heights and padding, reading 1 pt as 1 dp or 1 sp
 - wording
 
-Controls and motion follow Material 3 instead: system back, snackbars, dialogs, and
-sheets that slide away before they leave the screen. Where a Material default size
+Controls and motion follow Material 3 instead: system back, snackbars and dialogs. A form
+that is a sheet on iOS is a `DomaSheet` here, which slides away before it leaves the screen;
+dialogs are for confirmations and a single field. Where a Material default size
 differs from iOS, as `LargeTopAppBar`'s fixed height does, use the iOS size.
 
 ## Review standards

@@ -10,8 +10,11 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import com.doma.app.SignInScreen
 import com.doma.app.ui.DomaTheme
 import com.doma.widget.SignInResult
@@ -55,21 +58,34 @@ class ScreenRendersTest {
 
     private fun renderList(name: String, prepare: () -> Unit = {}) {
         val scope = CoroutineScope(Dispatchers.Main)
-        val client = FakeListsClient(items(active = listOf(milk, eggs, longItem), completed = listOf(DomaListItem("bread", "Bread"))))
-        val model = ListItemsViewModel(groceries.publicId, client, ListSaves(scope) { 1 }, HeldCompletions(scope))
+        val client = FakeListsClient(items(active = listOf(milk.copy(source = "paprika"), eggs, longItem), completed = listOf(DomaListItem("bread", "Bread"))))
+        val model = listModel(client, scope)
         render(name, { ListItemsScreen(model, "Groceries", remember { SnackbarHostState() }, isOffline = false, onBack = {}) }, prepare)
     }
 
-    private fun renderLists(name: String) = render(name, {
-        val lists = LiveState.Loaded(listOf(groceries, DomaList("list_2", "Weekend away", ListVisibility.Shared)))
-        ListsScreen(lists, remember { SnackbarHostState() }, isOffline = true, onOpen = {}, onRetry = {}, onSignOut = {})
-    })
+    private fun renderLists(name: String, prepare: () -> Unit = {}) {
+        val client = FakeListsClient()
+        client.lists.value = Result.success(listOf(groceries, DomaList("list_3", "Weekend away", ListVisibility.Shared)))
+        val model = listsModel(client)
+        render(name, { ListsScreen(model, remember { SnackbarHostState() }, isOffline = true, onOpen = {}, onSignOut = {}) }, prepare)
+    }
 
     @Test
     fun `sign-in`() = render("sign-in", { SignInScreen(SignInResult.NeedsGoogle(), onContinueWithGoogle = {}, onTryAgain = {}) })
 
     @Test
     fun lists() = renderLists("lists")
+
+    @Test
+    fun `new list`() = renderLists("new-list") { compose.onNodeWithContentDescription("New list").performClick() }
+
+    @Test
+    fun `list settings`() = renderList("list-settings") { compose.onNodeWithContentDescription("List settings").performClick() }
+
+    @Test
+    fun `list with an undo offer`() = renderList("list-undo") {
+        compose.onNodeWithText("Eggs").performTouchInput { swipeLeft() }
+    }
 
     @Test
     fun list() = renderList("list")

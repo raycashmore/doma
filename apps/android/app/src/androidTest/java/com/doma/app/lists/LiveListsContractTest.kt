@@ -12,8 +12,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,9 +26,6 @@ class LiveListsContractTest {
     private val client get() = application.listsClient
     private lateinit var listId: String
 
-    @Serializable
-    private data class CreatedList(val publicId: String)
-
     @Before
     fun createFixtureList() = runBlocking {
         check(BuildConfig.DOMA_CONVEX_URL.startsWith("http://127.0.0.1:")) { "Live tests run only against a local backend" }
@@ -39,16 +34,12 @@ class LiveListsContractTest {
             assertEquals(SignInResult.SignedIn, application.signInWithTicket(ticket))
         }
         eventually(client.visibleLists()) { true }
-        listId = application.convexClient
-            .mutation<CreatedList>("lists/mutations:createList", mapOf("name" to "Live test list", "visibility" to "personal"))
-            .publicId
+        listId = client.createList("Live test list", ListVisibility.Personal)
     }
 
     @After
     fun deleteFixtureList() = runBlocking {
-        if (::listId.isInitialized) {
-            application.convexClient.mutation<JsonElement>("lists/mutations:deleteList", mapOf("publicId" to listId))
-        }
+        if (::listId.isInitialized) client.deleteList(listId)
         Unit
     }
 
@@ -62,8 +53,7 @@ class LiveListsContractTest {
         val list = eventually(client.visibleLists()) { lists -> lists.any { it.publicId == listId } }.first { it.publicId == listId }
         assertEquals(DomaList(listId, "Live test list", ListVisibility.Personal), list)
 
-        client.addItem(listId, "Milk")
-        client.addItem(listId, "Eggs")
+        client.addItems(listId, listOf("Milk", "Eggs"))
         val added = items { it.activeItems.size == 2 }
         assertEquals(listOf("Milk", "Eggs"), added.activeItems.map { it.title })
         val milk = added.activeItems.first().id
@@ -78,6 +68,57 @@ class LiveListsContractTest {
         assertEquals(listOf("Eggs"), items { it.completedItems.isNotEmpty() }.activeItems.map { it.title })
         client.setCompleted(milk, false)
         assertEquals(listOf("Eggs", "Oat milk"), items { it.completedItems.isEmpty() }.activeItems.map { it.title })
+    }
+
+    @Test
+    fun itemsAreReorderedDeletedAndCleared() = runBlocking {
+        client.addItems(listId, listOf("Milk", "Eggs", "Bread"))
+        val (milk, eggs, bread) = items { it.activeItems.size == 3 }.activeItems.map { it.id }
+
+        client.reorderItem(bread, 0)
+        assertEquals(listOf(bread, milk, eggs), items { it.activeItems.first().id == bread }.activeItems.map { it.id })
+
+        client.deleteItem(eggs)
+        items { list -> list.activeItems.map { it.id } == listOf(bread, milk) }
+
+        client.setCompleted(milk, true)
+        items { it.completedItems.size == 1 }
+        client.clearCompletedItems(listId)
+        assertEquals(listOf(bread), items { it.completedItems.isEmpty() }.activeItems.map { it.id })
+    }
+
+    @Test
+    fun aListIsRenamedAndReordered() = runBlocking {
+        client.renameList(listId, "Renamed test list")
+        items { it.list.name == "Renamed test list" }
+
+        fun personal(lists: List<DomaList>) = lists.filter { it.visibility == ListVisibility.Personal }.map { it.publicId }
+        val another = client.createList("Another live test list", ListVisibility.Personal)
+        try {
+            val before = eventually(client.visibleLists()) { lists -> personal(lists).containsAll(listOf(listId, another)) }
+            client.reorderList(another, personal(before).indexOf(listId))
+            eventually(client.visibleLists()) { lists -> personal(lists).run { indexOf(another) == indexOf(listId) - 1 } }
+        } finally {
+            client.deleteList(another)
+        }
+        Unit
+    }
+
+    /** Puts the development person's own choices back afterwards. */
+    @Test
+    fun aListBecomesTheDefaultAndTheGroceriesList() = runBlocking {
+        val default = eventually(client.defaultList()) { true }
+        val groceries = eventually(client.groceriesList()) { true }
+        try {
+            client.setDefaultList(listId)
+            client.setGroceriesList(listId)
+            eventually(client.defaultList()) { it?.publicId == listId }
+            eventually(client.groceriesList()) { it?.publicId == listId }
+        } finally {
+            default?.let { client.setDefaultList(it.publicId) }
+            groceries?.let { client.setGroceriesList(it.publicId) }
+        }
+        Unit
     }
 
     @Test

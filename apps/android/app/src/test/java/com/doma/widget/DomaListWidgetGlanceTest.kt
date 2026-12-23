@@ -9,7 +9,7 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
 import androidx.glance.testing.unit.hasText
-import androidx.glance.testing.unit.hasStartActivityClickAction
+import androidx.glance.appwidget.testing.unit.hasStartActivityClickAction
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -41,6 +41,7 @@ class DomaListWidgetGlanceTest {
 
     @Test
     fun `configured widget renders its saved list snapshot`() = runGlanceAppWidgetUnitTest {
+        setContext(RuntimeEnvironment.getApplication())
         val snapshot = WidgetSnapshot(
             list = WidgetSnapshotList(publicId = "shopping", name = "Shopping", slug = "weekly-shop"),
             activeItems = listOf(
@@ -59,8 +60,8 @@ class DomaListWidgetGlanceTest {
         onNode(hasText("Rice")).assertExists()
         onNode(hasText("2 active · updated now")).assertExists()
         onNode(
-            hasText("Open list ↗").and(
-                hasStartActivityClickAction<WidgetLaunchActivity>(snapshot.listActionParameters()),
+            hasText("Open list").and(
+                hasStartActivityClickAction(ListLink.intent(RuntimeEnvironment.getApplication(), "shopping")),
             ),
         ).assertExists()
     }
@@ -80,7 +81,7 @@ class DomaListWidgetGlanceTest {
         onNode(hasText("List unavailable. Tap to choose another.")).assertExists()
         onNode(hasText(oldSnapshot.list.name)).assertDoesNotExist()
         onNode(hasText("Apples")).assertDoesNotExist()
-        onNode(hasText("Open list ↗")).assertDoesNotExist()
+        onNode(hasText("Open list")).assertDoesNotExist()
     }
 
     @Test
@@ -98,19 +99,5 @@ class DomaListWidgetGlanceTest {
         onNode(hasText("Signed out. Tap to sign in.")).assertExists()
         onNode(hasText("Apples")).assertDoesNotExist()
         onNode(hasText(oldSnapshot.list.name)).assertDoesNotExist()
-    }
-
-    @Test
-    fun `widget continuation carries selected list identity and slug`() {
-        val snapshot = WidgetSnapshot(
-            list = WidgetSnapshotList(publicId = "shopping", name = "Shopping", slug = "weekly-shop"),
-            activeItems = listOf(WidgetSnapshotItem(id = "item_1", title = "Rice")),
-            refreshedAt = 42_000,
-        )
-
-        val parameters = snapshot.listActionParameters()
-
-        assertEquals("shopping", parameters[WidgetActionParameters.listPublicId])
-        assertEquals("weekly-shop", parameters[WidgetActionParameters.listSlug])
     }
 }

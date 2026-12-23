@@ -7,8 +7,11 @@ import androidx.work.WorkManager
 import com.clerk.api.Clerk
 import com.doma.app.lists.ConvexListsClient
 import com.doma.app.lists.HeldCompletions
+import com.doma.app.lists.HeldDeletions
+import com.doma.app.lists.HeldOrders
 import com.doma.app.lists.ListSaves
 import com.doma.app.lists.ListsClient
+import com.doma.app.lists.ListsPlace
 import com.google.firebase.FirebaseApp
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +20,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -41,7 +45,11 @@ class DomaApplication : Application() {
 
     /** A login the server refused still owes this phone a clear-out, which the widget refresh does. */
     val convexClient by lazy {
-        DomaConvexClient.create(configuration, deviceLogin, onRejected = { WidgetRefreshWork.enqueueNow(this) })
+        DomaConvexClient.create(configuration, deviceLogin, onRejected = {
+            // Not left to the refresh, which may run after someone else has signed in.
+            listsPlace.clear()
+            WidgetRefreshWork.enqueueNow(this)
+        })
     }
 
     val listsClient: ListsClient by lazy { ConvexListsClient(this, convexClient) }
@@ -50,6 +58,15 @@ class DomaApplication : Application() {
 
     /** Outlives a list's screen, as its saves do, so reopening the list shows the same ticks. */
     val heldCompletions by lazy { HeldCompletions(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
+
+    val heldDeletions by lazy { HeldDeletions(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
+
+    val heldOrders by lazy { HeldOrders(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
+
+    val listsPlace by lazy { ListsPlace(this) }
+
+    /** A list a widget asked for. It waits here until the app can show it, which may be after signing in. */
+    val listToOpen = MutableStateFlow<String?>(null)
 
     /** True once the live connection has been down for long enough to mention. */
     @OptIn(ExperimentalCoroutinesApi::class)

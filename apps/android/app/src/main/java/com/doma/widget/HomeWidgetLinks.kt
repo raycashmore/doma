@@ -8,7 +8,7 @@ import android.provider.CalendarContract
 import java.net.URI
 import java.time.Instant
 
-/** Where the Home widget's tiles open. The list and the note open Doma on the web until the app has native screens (RAY-323, RAY-325). */
+/** Where the Home widget's tiles open. The list and the note open Doma on the web until RAY-325. */
 object HomeWidgetLinks {
     /** The phone's calendar, at [at]. */
     fun calendar(at: Instant): Intent = Intent(

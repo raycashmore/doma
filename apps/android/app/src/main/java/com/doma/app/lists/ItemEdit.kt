@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
  * One item's edits until they are saved. Only a field changed here is written, so a household
  * member's edit to the other survives. A retry after a partial save sends only what remains.
  */
-class ItemEdit(item: DomaListItem) {
+class ItemEdit(val item: DomaListItem) {
     val itemId = item.id
     val title = TextFieldState(item.title)
     val notes = TextFieldState(item.notes.orEmpty())

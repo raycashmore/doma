@@ -12,10 +12,8 @@ import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalContext
 import androidx.glance.action.Action
-import androidx.glance.action.ActionParameters
-import androidx.glance.action.actionParametersOf
-import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.GlanceAppWidget
@@ -39,14 +37,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.doma.tokens.DomaTokens
-
-object WidgetActionParameters {
-    const val LIST_PUBLIC_ID = "doma_list_public_id"
-    const val LIST_SLUG = "doma_list_slug"
-
-    val listPublicId = ActionParameters.Key<String>(LIST_PUBLIC_ID)
-    val listSlug = ActionParameters.Key<String>(LIST_SLUG)
-}
 
 class DomaListWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(
@@ -99,11 +89,6 @@ internal object ListItemTokenAdapter {
     val contentGap: Dp = DomaTokens.spaceListItemContentGap.dp
 }
 
-internal fun WidgetSnapshot.listActionParameters(): ActionParameters = actionParametersOf(
-    WidgetActionParameters.listPublicId to list.publicId,
-    WidgetActionParameters.listSlug to list.slug,
-)
-
 internal suspend fun advanceDomaWidgetRenderRevision(context: Context, glanceId: GlanceId) {
     updateAppWidgetState(context, glanceId) { preferences ->
         preferences[WidgetGlanceState.revision] = (preferences[WidgetGlanceState.revision] ?: 0) + 1
@@ -151,9 +136,7 @@ private fun WidgetMessage(message: String, action: Action) {
 
 @Composable
 private fun ListWindow(snapshot: WidgetSnapshot) {
-    val action = actionStartActivity<WidgetLaunchActivity>(
-        snapshot.listActionParameters(),
-    )
+    val action = actionStartActivity(ListLink.intent(LocalContext.current, snapshot.list.publicId))
 
     Column(
         modifier = GlanceModifier
@@ -174,7 +157,7 @@ private fun ListWindow(snapshot: WidgetSnapshot) {
                 )
             }
             Text(
-                text = "Open list ↗",
+                text = "Open list",
                 modifier = GlanceModifier
                     .background(DomaWidgetColors.chocolate)
                     .cornerRadius(12.dp)

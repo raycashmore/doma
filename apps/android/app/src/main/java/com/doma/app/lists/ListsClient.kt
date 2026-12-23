@@ -21,7 +21,28 @@ interface ListsClient {
     /** Null when the list is gone or not visible to the signed-in account. */
     fun items(listPublicId: String): Flow<Result<DomaListItems?>>
 
-    suspend fun addItem(listPublicId: String, title: String)
+    /** Null when none is set, or it is gone or no longer visible. */
+    fun defaultList(): Flow<Result<ChosenList?>>
+
+    /** Where recipe ingredients and Paprika items go. */
+    fun groceriesList(): Flow<Result<ChosenList?>>
+
+    /** Returns the new list's public ID. */
+    suspend fun createList(name: String, visibility: ListVisibility): String
+    suspend fun renameList(publicId: String, name: String)
+    suspend fun deleteList(publicId: String)
+
+    /** Moves a list within its tab, for the signed-in person only. */
+    suspend fun reorderList(publicId: String, targetIndex: Int)
+    suspend fun setDefaultList(publicId: String)
+    suspend fun setGroceriesList(publicId: String)
+
+    suspend fun addItems(listPublicId: String, titles: List<String>)
+    suspend fun deleteItem(itemId: String)
+
+    /** [targetIndex] is the item's place in the new active order. */
+    suspend fun reorderItem(itemId: String, targetIndex: Int)
+    suspend fun clearCompletedItems(listPublicId: String)
     suspend fun setCompleted(itemId: String, completed: Boolean)
     suspend fun renameItem(itemId: String, title: String)
 
@@ -42,8 +63,40 @@ class ConvexListsClient(
         convex.subscribe<DomaListItems?>("lists/queries:getVisibleListItemsByPublicId", mapOf("publicId" to listPublicId))
     }
 
-    override suspend fun addItem(listPublicId: String, title: String) =
-        mutate("lists/mutations:createListItems", mapOf("listPublicId" to listPublicId, "titles" to listOf(title)))
+    override fun defaultList() = loggedInQuery { convex.subscribe<ChosenList?>("lists/queries:getDefaultList") }
+
+    override fun groceriesList() = loggedInQuery { convex.subscribe<ChosenList?>("lists/groceries:getGroceriesList") }
+
+    override suspend fun createList(name: String, visibility: ListVisibility): String {
+        convex.ensureLoggedIn(context).getOrThrow()
+        val args = mapOf("name" to name, "visibility" to if (visibility == ListVisibility.Shared) "shared" else "personal")
+        return convex.mutation<ChosenList>("lists/mutations:createList", args).publicId
+    }
+
+    override suspend fun renameList(publicId: String, name: String) =
+        mutate("lists/mutations:renameList", mapOf("publicId" to publicId, "name" to name))
+
+    override suspend fun deleteList(publicId: String) = mutate("lists/mutations:deleteList", mapOf("publicId" to publicId))
+
+    // Indexes go as doubles: Convex reads a whole number as an int64, which `v.number()` rejects.
+    override suspend fun reorderList(publicId: String, targetIndex: Int) =
+        mutate("lists/preferences:reorderList", mapOf("publicId" to publicId, "targetIndex" to targetIndex.toDouble()))
+
+    override suspend fun setDefaultList(publicId: String) = mutate("lists/bot:setDefaultList", mapOf("publicId" to publicId))
+
+    override suspend fun setGroceriesList(publicId: String) =
+        mutate("lists/groceries:setGroceriesList", mapOf("publicId" to publicId))
+
+    override suspend fun addItems(listPublicId: String, titles: List<String>) =
+        mutate("lists/mutations:createListItems", mapOf("listPublicId" to listPublicId, "titles" to titles))
+
+    override suspend fun deleteItem(itemId: String) = mutate("lists/mutations:deleteListItem", mapOf("itemId" to itemId))
+
+    override suspend fun reorderItem(itemId: String, targetIndex: Int) =
+        mutate("lists/mutations:reorderListItem", mapOf("itemId" to itemId, "targetIndex" to targetIndex.toDouble()))
+
+    override suspend fun clearCompletedItems(listPublicId: String) =
+        mutate("lists/mutations:clearCompletedListItems", mapOf("listPublicId" to listPublicId))
 
     override suspend fun setCompleted(itemId: String, completed: Boolean) = mutate(
         if (completed) "lists/mutations:completeListItem" else "lists/mutations:uncompleteListItem",

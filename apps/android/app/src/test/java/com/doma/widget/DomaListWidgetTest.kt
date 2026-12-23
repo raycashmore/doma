@@ -28,14 +28,6 @@ class DomaListWidgetTest {
     }
 
     @Test
-    fun `PWA handoff targets the exact selected list`() {
-        assertEquals(
-            "https://doma.example.com/lists/l/shopping/weekly-shop",
-            buildListPwaUrl("https://doma.example.com/lists/", "shopping", "weekly-shop"),
-        )
-    }
-
-    @Test
     fun `server snapshot receives its freshness timestamp locally`() {
         val snapshot = WidgetSnapshotProjection(
             list = WidgetSnapshotList(publicId = "shopping", name = "Shopping", slug = "weekly-shop"),

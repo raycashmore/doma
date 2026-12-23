@@ -24,7 +24,7 @@ CI checks the proof schema/app pin, opaque file fingerprint, unique node IDs/par
 
 ## Remaining review
 
-The guide labels all four exports as illustrations and the pattern as proposed. Native browser detail/completion keyboard checks passed in RAY-228. Launcher/TalkBack, screen-reader drag handling, encrypted keystore persistence and actual PWA launch still need device review; no Android device was attached for RAY-229. Representative contrast review found the small coral widget brand at 3.05:1; this is an existing gap, not a passing accessibility result. Maintainer approval of shared promotion is still required. Hosting and owner usefulness belong to RAY-230 and have no publication authority from this work.
+The guide labels all four exports as illustrations and the pattern as proposed. Native browser detail/completion keyboard checks passed in RAY-228. TalkBack, screen-reader drag handling and encrypted keystore persistence still need device review; no Android device was attached for RAY-229. Representative contrast review found the small coral widget brand at 3.05:1; this is an existing gap, not a passing accessibility result. Maintainer approval of shared promotion is still required. Hosting and owner usefulness belong to RAY-230 and have no publication authority from this work.
 
 ## Where designs live
 
