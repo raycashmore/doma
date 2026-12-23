@@ -1,59 +1,92 @@
 package com.doma.app.lists
 
 import android.app.Application
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isEditable
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import com.doma.app.ui.DomaTheme
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h891dp")
 class ListScreensTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val client = FakeListsClient(items(active = listOf(milk, eggs)))
 
-    private var rotations by mutableIntStateOf(0)
+    private var isShowing by mutableStateOf(true)
+    private var hasGoneBack = false
+    private var showScreen = {}
 
     private fun showList() {
         val scope = CoroutineScope(Dispatchers.Main)
-        val model = ListItemsViewModel(groceries.publicId, client, ListSaves(scope) { 1 }, HeldCompletions(scope))
-        compose.setContent {
-            // A new key rebuilds the screen around the same model, as a rotation does.
-            key(rotations) {
-                DomaTheme { ListItemsScreen(model, "Groceries", remember { SnackbarHostState() }, isOffline = false, onBack = {}) }
+        val saves = ListSaves(scope) { 1 }
+        val model = listModel(client, scope, saves)
+        showScreen = {
+            compose.activity.setContent {
+                val snackbars = remember { SnackbarHostState() }
+                LaunchedEffect(Unit) {
+                    saves.nextFailure.filterNotNull().collect {
+                        snackbars.showFailure(it.message)
+                        saves.failureShown(it)
+                    }
+                }
+                if (isShowing) DomaTheme { ListItemsScreen(model, "Groceries", snackbars, isOffline = false, onBack = { hasGoneBack = true }) }
             }
         }
+        compose.runOnUiThread(showScreen)
     }
 
-    private fun showLists(lists: LiveState<List<DomaList>>, onOpen: (DomaList) -> Unit = {}) = compose.setContent {
-        DomaTheme { ListsScreen(lists, remember { SnackbarHostState() }, isOffline = false, onOpen, onRetry = {}, onSignOut = {}) }
+    /** Rebuilds the activity around the same model. */
+    private fun rotate() {
+        compose.activityRule.scenario.recreate()
+        compose.runOnUiThread(showScreen)
+    }
+
+    private fun showLists(lists: Result<List<DomaList>>, onOpen: (DomaList) -> Unit = {}) {
+        client.lists.value = lists
+        val model = listsModel(client)
+        compose.setContent {
+            DomaTheme { ListsScreen(model, remember { SnackbarHostState() }, isOffline = false, onOpen, onSignOut = {}) }
+        }
     }
 
     @Test
@@ -124,7 +157,7 @@ class ListScreensTest {
         compose.onNodeWithContentDescription("Tick off Milk").performClick()
         compose.onNodeWithText("Undo").assertIsDisplayed()
 
-        rotations++
+        rotate()
 
         compose.onNodeWithText("Undo").performClick()
         compose.onNodeWithContentDescription("Tick off Milk").assertIsDisplayed()
@@ -165,8 +198,7 @@ class ListScreensTest {
     @Test
     fun `lists are shown by who can see them`() {
         var opened: DomaList? = null
-        val errands = DomaList("list_2", "Errands", ListVisibility.Personal)
-        showLists(LiveState.Loaded(listOf(groceries, errands))) { opened = it }
+        showLists(Result.success(listOf(groceries, errands))) { opened = it }
 
         compose.onNodeWithText("Groceries").assertIsDisplayed()
         compose.onNodeWithText("Errands").assertDoesNotExist()
@@ -179,7 +211,196 @@ class ListScreensTest {
 
     @Test
     fun `lists that cannot load offer to try again`() {
-        showLists(LiveState.Failed)
+        showLists(Result.failure(IOException("offline")))
         compose.onNodeWithText("Try again").assertIsDisplayed()
+    }
+
+    private fun act(on: String, action: String) = compose.runOnUiThread {
+        val actions = compose.onNodeWithText(on).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        actions.single { it.label == action }.action()
+    }
+
+    /** Presses, holds, then moves by [rows] rows. */
+    private fun drag(on: String, rows: Int) = compose.onNodeWithText(on).performTouchInput {
+        down(center)
+        advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+        repeat(10) { moveBy(Offset(0f, rows * 5.5.dp.toPx())) }
+        up()
+    }
+
+    private fun top(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y
+
+    @Test
+    fun `swiping an item away deletes it, and undo puts the row back in place`() {
+        showList()
+        compose.onNodeWithText("Milk").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("Milk").assertDoesNotExist()
+
+        compose.onNodeWithText("Undo").performClick()
+        compose.onNodeWithText("Milk").assertIsDisplayed()
+        assertTrue(top("Milk") < top("Eggs"))
+        assertEquals(emptyList<String>(), client.calls)
+    }
+
+    @Test
+    fun `leaving the list while undo shows deletes the item`() {
+        showList()
+        act(on = "Milk", action = "Delete")
+        compose.onNodeWithText("Undo").assertIsDisplayed()
+
+        isShowing = false
+        compose.waitForIdle()
+        assertEquals(listOf("delete milk"), client.calls)
+    }
+
+    @Test
+    fun `rotating while undo shows keeps the offer and sends nothing`() {
+        showList()
+        act(on = "Milk", action = "Delete")
+        rotate()
+
+        assertEquals(emptyList<String>(), client.calls)
+        compose.onNodeWithText("Undo").performClick()
+        compose.onNodeWithText("Milk").assertIsDisplayed()
+        assertEquals(emptyList<String>(), client.calls)
+    }
+
+    @Test
+    fun `leaving the app while undo shows deletes the item`() {
+        showList()
+        act(on = "Milk", action = "Delete")
+        compose.onNodeWithText("Undo").assertIsDisplayed()
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("delete milk"), client.calls)
+    }
+
+    @Test
+    fun `a failure elsewhere waits for a deletion's undo`() {
+        val tick = CompletableDeferred<Unit>()
+        client.beforeSave = { call -> if (call.startsWith("tick")) tick.await() }
+        showList()
+        compose.onNodeWithContentDescription("Tick off Eggs").performClick()
+        act(on = "Milk", action = "Delete")
+        compose.onNodeWithText("Deleted “Milk”").assertIsDisplayed()
+        tick.completeExceptionally(IOException("refused"))
+
+        compose.onNodeWithText("Undo").performClick()
+        compose.onNodeWithText("Milk").assertIsDisplayed()
+        compose.onNodeWithText("The change to “Eggs” was not saved.").assertIsDisplayed()
+        assertEquals(emptyList<String>(), client.calls)
+    }
+
+    @Test
+    fun `a failed tick takes the place of its undo`() {
+        client.beforeSave = { throw IOException("refused") }
+        showList()
+        compose.onNodeWithContentDescription("Tick off Milk").performClick()
+        compose.onNodeWithText("The change to “Milk” was not saved.").assertIsDisplayed()
+        compose.onNodeWithText("Undo").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the editor can delete its item`() {
+        showList()
+        compose.onNodeWithText("Eggs").performClick()
+        compose.onNodeWithText("Delete item").performClick()
+
+        compose.onNodeWithText("Title").assertDoesNotExist()
+        compose.onNodeWithText("Eggs").assertDoesNotExist()
+        compose.onNodeWithText("Deleted “Eggs”").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an item is dragged into place`() {
+        showList()
+        drag(on = "Milk", rows = 1)
+        compose.waitForIdle()
+
+        assertEquals(listOf("move milk 1"), client.calls)
+        assertTrue(top("Milk") > top("Eggs"))
+    }
+
+    @Test
+    fun `an item can be moved without dragging`() {
+        showList()
+        act(on = "Eggs", action = "Move up")
+        compose.waitForIdle()
+        assertEquals(listOf("move eggs 0"), client.calls)
+        assertTrue(top("Eggs") < top("Milk"))
+    }
+
+    @Test
+    fun `clearing completed items asks first`() {
+        client.server.value = Result.success(items(active = listOf(eggs), completed = listOf(milk)))
+        showList()
+        compose.onNodeWithContentDescription("Clear completed items").performClick()
+        assertEquals(emptyList<String>(), client.calls)
+        compose.onNodeWithText("Clear completed").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("clear completed"), client.calls)
+    }
+
+    @Test
+    fun `a list is renamed and deleted from its settings`() {
+        showList()
+        compose.onNodeWithContentDescription("List settings").performClick()
+        compose.onNodeWithText("Set as default").performClick()
+        client.default.value = ChosenList(groceries.publicId)
+
+        compose.onNodeWithContentDescription("List settings").performClick()
+        compose.onNodeWithText("Default list").assertIsNotEnabled()
+        compose.onNodeWithText("Set as Groceries list").performClick()
+
+        compose.onNodeWithContentDescription("List settings").performClick()
+        compose.onNodeWithText("Rename").performClick()
+        compose.onNodeWithText("List name").performTextReplacement("Food")
+        compose.onNodeWithText("Save").performClick()
+
+        compose.onNodeWithContentDescription("List settings").performClick()
+        compose.onNodeWithText("Delete list").performClick()
+        compose.onNodeWithText("Delete Groceries?").assertIsDisplayed()
+        compose.onNodeWithText("Delete list").performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf("default list_1", "groceries list_1", "rename list list_1 Food", "delete list list_1"), client.calls)
+        assertTrue(hasGoneBack)
+    }
+
+    @Test
+    fun `an item from Paprika says so`() {
+        client.server.value = Result.success(items(active = listOf(milk.copy(source = "paprika"))))
+        showList()
+        compose.onNodeWithText("Milk , from Paprika").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a new list opens once it is created, and a failure keeps what was typed`() {
+        var opened: DomaList? = null
+        showLists(Result.success(listOf(groceries))) { opened = it }
+        client.beforeSave = { throw IOException("refused") }
+        compose.onNodeWithContentDescription("New list").performClick()
+        compose.onNodeWithText("List name").performTextInput(" Camping ")
+        compose.onNodeWithText("Create").performClick()
+        compose.onNodeWithText("The list was not created. Try again.").assertIsDisplayed()
+        assertEquals(null, opened)
+
+        client.beforeSave = {}
+        compose.onNodeWithText("Create").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("create Personal Camping"), client.calls)
+        assertEquals(DomaList("list_new", "Camping", ListVisibility.Personal), opened)
+    }
+
+    @Test
+    fun `lists are dragged into order within their tab`() {
+        val camping = DomaList("list_3", "Camping", ListVisibility.Shared)
+        showLists(Result.success(listOf(groceries, errands, camping)))
+        drag(on = "Groceries", rows = 1)
+        compose.waitForIdle()
+
+        assertEquals(listOf("move list list_1 1"), client.calls)
+        assertTrue(top("Groceries") > top("Camping"))
     }
 }

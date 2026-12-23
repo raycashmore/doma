@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
@@ -21,14 +23,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.doma.app.ui.current
 import com.doma.tokens.DomaColors
+import com.doma.widget.R
 
 /** The ring ticks the item off or back on; the rest of the row opens it for editing. */
 @Composable
@@ -37,6 +47,7 @@ fun ListItemRow(
     isCompleted: Boolean,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
+    accessibilityActions: List<CustomAccessibilityAction>,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -53,12 +64,14 @@ fun ListItemRow(
             Modifier
                 .weight(1f)
                 .clickable(onClickLabel = "Edit", onClick = onEdit)
+                .semantics { customActions = accessibilityActions }
                 .heightIn(min = 48.dp)
                 .padding(end = 20.dp, top = 8.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
             Text(
-                item.title,
+                titleText(item),
+                inlineContent = if (item.isFromPaprika) paprikaMark else emptyMap(),
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (isCompleted) DomaColors.warmTextTertiary.current else MaterialTheme.colorScheme.onSurface,
                 textDecoration = if (isCompleted) TextDecoration.LineThrough else null,
@@ -75,6 +88,23 @@ fun ListItemRow(
         }
     }
 }
+
+/** The mark follows the last word, so it wraps with the title. */
+private fun titleText(item: DomaListItem) = buildAnnotatedString {
+    append(item.title)
+    if (item.isFromPaprika) {
+        append(" ")
+        appendInlineContent(PAPRIKA_MARK, alternateText = ", from Paprika")
+    }
+}
+
+private const val PAPRIKA_MARK = "paprika"
+
+private val paprikaMark = mapOf(
+    PAPRIKA_MARK to InlineTextContent(Placeholder(0.8.em, 0.8.em, PlaceholderVerticalAlign.TextCenter)) {
+        Icon(painterResource(R.drawable.ic_basket), contentDescription = null, tint = DomaColors.warmTextTertiary.current)
+    },
+)
 
 @Composable
 private fun CompletionRing(isCompleted: Boolean) {

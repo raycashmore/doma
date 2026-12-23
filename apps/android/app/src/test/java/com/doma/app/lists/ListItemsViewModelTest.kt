@@ -25,6 +25,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,7 +37,11 @@ class ListItemsViewModelTest {
     private var session = 1
     private lateinit var saves: ListSaves
     private lateinit var completions: HeldCompletions
+    private lateinit var deletions: HeldDeletions
+    private lateinit var orders: HeldOrders
     private lateinit var model: ListItemsViewModel
+    private val place = ListsPlace(RuntimeEnvironment.getApplication())
+    private val bread = DomaListItem("bread", "Bread")
 
     @Before
     fun setMain() = Dispatchers.setMain(dispatcher)
@@ -47,9 +52,15 @@ class ListItemsViewModelTest {
     private fun openList(test: suspend TestScope.() -> Unit) = runTest(dispatcher) {
         saves = ListSaves(backgroundScope) { session }
         completions = HeldCompletions(backgroundScope)
-        model = ListItemsViewModel(groceries.publicId, client, saves, completions)
-        backgroundScope.launch { model.openList.collect {} }
+        deletions = HeldDeletions(backgroundScope)
+        orders = HeldOrders(backgroundScope)
+        reopen()
         test()
+    }
+
+    private fun TestScope.reopen() {
+        model = ListItemsViewModel(groceries.publicId, client, saves, completions, deletions, orders.of(groceries.publicId), place)
+        backgroundScope.launch { model.openList.collect {} }
     }
 
     private fun shown() = (model.openList.value as LiveState.Loaded).value!!.activeItems
@@ -117,8 +128,7 @@ class ListItemsViewModelTest {
         client.beforeSave = { save.await() }
         model.tickOff(milk)
 
-        model = ListItemsViewModel(groceries.publicId, client, saves, completions)
-        backgroundScope.launch { model.openList.collect {} }
+        reopen()
 
         assertEquals(listOf(eggs), shown())
     }
@@ -136,7 +146,6 @@ class ListItemsViewModelTest {
 
     @Test
     fun `a ticked item joins the top of the completed items at once, and leaves when put back`() = openList {
-        val bread = DomaListItem("bread", "Bread")
         serverShows(active = listOf(milk, eggs), completed = listOf(bread))
         client.beforeSave = { CompletableDeferred<Unit>().await() }
 
@@ -156,7 +165,7 @@ class ListItemsViewModelTest {
     @Test
     fun `putting an item back ends its undo offer`() = openList {
         model.tickOff(milk)
-        assertEquals(milk, model.undoOffer.value)
+        assertEquals(milk, model.undoOffer.value?.item)
         model.putBack(milk)
         assertNull(model.undoOffer.value)
     }
@@ -184,10 +193,10 @@ class ListItemsViewModelTest {
         client.beforeSave = { call -> if (call == "add Bread") first.await() }
 
         model.newItem.type("  Bread ")
-        model.addItem()
+        model.addItems()
         assertEquals("", model.newItem.text.toString())
         model.newItem.type("Jam")
-        model.addItem()
+        model.addItems()
         first.complete(Unit)
 
         assertEquals(listOf("add Bread", "add Jam"), client.calls)
@@ -197,13 +206,13 @@ class ListItemsViewModelTest {
     fun `text that was not added comes back, unless something new was typed`() = openList {
         client.beforeSave = { throw IOException("refused") }
         model.newItem.type("Bread")
-        model.addItem()
+        model.addItems()
         assertEquals("Bread", model.newItem.text.toString())
         assertEquals("“Bread” was not added.", saves.nextFailure.first()!!.message)
 
         val held = CompletableDeferred<Unit>()
         client.beforeSave = { held.await(); throw IOException("refused") }
-        model.addItem()
+        model.addItems()
         model.newItem.type("Jam")
         held.complete(Unit)
         assertEquals("Jam", model.newItem.text.toString())
@@ -268,5 +277,189 @@ class ListItemsViewModelTest {
         first.complete(Unit)
 
         assertEquals(listOf("tick milk"), client.calls)
+    }
+
+    @Test
+    fun `a deleted item is hidden at once and only sent when its undo ends`() = openList {
+        model.delete(milk)
+        assertEquals(listOf(eggs), shown())
+        assertEquals(emptyList<String>(), client.calls)
+
+        model.undoOfferEnded(model.undoOffer.value!!)
+        assertEquals(listOf("delete milk"), client.calls)
+
+        // An update from before the deletion landed.
+        serverShows(active = listOf(milk, eggs.copy(title = "Dozen eggs")))
+        assertEquals(listOf("Dozen eggs"), shown().map { it.title })
+    }
+
+    @Test
+    fun `undoing a deletion brings the item back whole and sends nothing`() = openList {
+        serverShows(active = listOf(eggs, milk), completed = listOf(bread))
+        model.delete(eggs)
+        model.undo(model.undoOffer.value!!)
+        assertEquals(listOf(eggs, milk), shown())
+
+        model.delete(bread)
+        assertEquals(emptyList<DomaListItem>(), completed())
+        model.undo(model.undoOffer.value!!)
+        assertEquals(listOf(bread), completed())
+        model.finishDeletion()
+        assertEquals(emptyList<String>(), client.calls)
+    }
+
+    @Test
+    fun `deleting the same item twice keeps its undo`() = openList {
+        model.delete(milk)
+        model.delete(milk)
+        assertEquals(emptyList<String>(), client.calls)
+        model.undo(model.undoOffer.value!!)
+        assertEquals(listOf(milk, eggs), shown())
+    }
+
+    @Test
+    fun `leaving while undo is on offer deletes the item for good, and it stays gone when reopened`() = openList {
+        client.beforeSave = { CompletableDeferred<Unit>().await() }
+        model.delete(milk)
+        model.finishDeletion()
+        assertNull(model.undoOffer.value)
+
+        reopen()
+        assertEquals(listOf(eggs), shown())
+    }
+
+    @Test
+    fun `leaving keeps a tick's undo offer`() = openList {
+        model.tickOff(milk)
+        model.finishDeletion()
+        assertNotNull(model.undoOffer.value)
+    }
+
+    @Test
+    fun `a failed deletion puts the item back and says so`() = openList {
+        client.beforeSave = { throw IOException("refused") }
+        model.delete(milk)
+        model.finishDeletion()
+
+        assertEquals(listOf(milk, eggs), shown())
+        assertEquals("“Milk” was not deleted.", saves.nextFailure.first()!!.message)
+    }
+
+    @Test
+    fun `the next change sends the deletion before it`() = openList {
+        serverShows(active = listOf(milk, eggs, bread))
+        model.delete(milk)
+        model.delete(eggs)
+        assertEquals(listOf("delete milk"), client.calls)
+        model.tickOff(bread)
+        assertEquals(listOf("delete milk", "delete eggs", "tick bread"), client.calls)
+    }
+
+    @Test
+    fun `an item deleted elsewhere while undo is on offer is not deleted twice`() = openList {
+        model.delete(milk)
+        serverShows(active = listOf(eggs))
+        assertNull(model.undoOffer.value)
+        assertEquals(emptyList<String>(), client.calls)
+    }
+
+    @Test
+    fun `a moved item stays put while it saves, and a waiting deletion goes first`() = openList {
+        serverShows(active = listOf(milk, eggs, bread))
+        val save = CompletableDeferred<Unit>()
+        client.beforeSave = { save.await() }
+
+        model.delete(milk)
+        model.move("bread", 0)
+        assertEquals(listOf(bread, eggs), shown())
+        serverShows(active = listOf(eggs, bread))
+        assertEquals(listOf(bread, eggs), shown())
+
+        save.complete(Unit)
+        assertEquals(listOf("delete milk", "move bread 0"), client.calls)
+        assertEquals(listOf(bread, eggs), shown())
+    }
+
+    @Test
+    fun `a move still saving is shown when the list is reopened`() = openList {
+        client.beforeSave = { CompletableDeferred<Unit>().await() }
+        model.move("eggs", 0)
+        reopen()
+        assertEquals(listOf(eggs, milk), shown())
+    }
+
+    @Test
+    fun `a failed move restores the server's order and says so`() = openList {
+        client.beforeSave = { throw IOException("refused") }
+        model.move("eggs", 0)
+        assertEquals(listOf(milk, eggs), shown())
+        assertEquals("The new order was not saved.", saves.nextFailure.first()!!.message)
+    }
+
+    @Test
+    fun `commas and pasted lines add separate items in one save, and all come back if it fails`() = openList {
+        model.newItem.type("Jam, Tea\nRice")
+        model.addItems()
+        assertEquals(listOf("add Jam|Tea|Rice"), client.calls)
+
+        client.beforeSave = { throw IOException("refused") }
+        model.newItem.type("Jam, Tea")
+        model.addItems()
+        assertEquals("Jam, Tea", model.newItem.text.toString())
+        assertEquals("2 items were not added.", saves.nextFailure.first()!!.message)
+    }
+
+    @Test
+    fun `clearing completed items ends an undo that could no longer work`() = openList {
+        model.tickOff(milk)
+        model.clearCompleted()
+        assertNull(model.undoOffer.value)
+        assertEquals(listOf("tick milk", "clear completed"), client.calls)
+    }
+
+    @Test
+    fun `the list says whether it is the default or Groceries list`() = openList {
+        backgroundScope.launch { model.isDefault.collect {} }
+        backgroundScope.launch { model.isGroceries.collect {} }
+        client.default.value = ChosenList(groceries.publicId)
+        client.groceriesChoice.value = ChosenList("another")
+        assertTrue(model.isDefault.value)
+        assertFalse(model.isGroceries.value)
+    }
+
+    @Test
+    fun `an opened list is remembered with its tab until it is deleted`() = openList {
+        place.showTab(ListVisibility.Personal)
+        reopen()
+        assertEquals(groceries.publicId, place.lastListId)
+        assertEquals(ListVisibility.Shared, place.tab.value)
+
+        model.delete(milk)
+        model.deleteList()
+        assertNull(place.lastListId)
+        assertEquals(listOf("delete milk", "delete list list_1"), client.calls)
+    }
+
+    @Test
+    fun `a list that could not be deleted is still remembered`() = openList {
+        client.beforeSave = { throw IOException("refused") }
+        model.deleteList()
+        assertEquals(groceries.publicId, place.lastListId)
+    }
+
+    @Test
+    fun `a remembered list that is gone is forgotten`() = openList {
+        client.server.value = Result.success(null)
+        assertNull(place.lastListId)
+    }
+
+    @Test
+    fun `a list deleted elsewhere closes its editor and drops a waiting deletion`() = openList {
+        model.edit(eggs)
+        model.delete(milk)
+        client.server.value = Result.success(null)
+        assertNull(model.editing)
+        model.finishDeletion()
+        assertEquals(emptyList<String>(), client.calls)
     }
 }

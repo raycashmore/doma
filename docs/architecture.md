@@ -89,7 +89,8 @@ workspace package. Clerk is used only for the first sign-in, with the same Clerk
 follow the same live Lists queries and call the same mutations as the PWA, while
 the widgets query the narrow Convex widget projection. Its encrypted app-private state holds only the
 device login, its installation ID, per-widget list selections, last successful list
-snapshots and the last Home widget summary. Convex stores the current FCM token per authenticated installation,
+snapshots and the last Home widget summary. Plain app-private preferences hold the last list opened and its tab,
+cleared when the login ends. Convex stores the current FCM token per authenticated installation,
 then sends only an opaque invalidation signal; Android refetches its own selected
 lists and the Home widget summary. The Home widget schedules an alarm for its
 next redraw time, exact when Alarms & reminders is allowed. A 15-minute WorkManager refresh is the

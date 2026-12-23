@@ -24,7 +24,15 @@ data class DomaListItem(
     @SerialName("_id") val id: String,
     val title: String,
     val notes: String? = null,
-)
+    /** The app that added the item; null for items added in Doma. */
+    val source: String? = null,
+) {
+    val isFromPaprika: Boolean get() = source == "paprika"
+}
+
+/** The list a person has chosen for a job, such as their default or Groceries list. */
+@Serializable
+data class ChosenList(val publicId: String)
 
 @Serializable
 data class DomaListItems(

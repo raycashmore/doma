@@ -4,9 +4,11 @@ This is an independent Kotlin/Gradle Android project. It intentionally is not a
 pnpm workspace package or a Vercel deployment zone.
 
 The app (`com.doma.app`, Jetpack Compose) shows the signed-in person's lists live:
-choose Shared or Personal, open a list, and add, tick off and edit items.
-Completed items stay below, crossed out, and can be put back. The
-launcher widgets and the shared sign-in, storage and Convex code live in
+choose Shared or Personal, open a list, and add, tick off, edit, reorder and
+delete items. Commas and line breaks make separate items. Completed items stay
+below, crossed out, and can be put back or cleared. Lists can be created,
+renamed, reordered, deleted, and set as the default or Groceries list. The app
+reopens the last list used. The launcher widgets and the shared sign-in, storage and Convex code live in
 `com.doma.widget`.
 
 ## Local configuration
@@ -60,7 +62,16 @@ has loaded, a lost connection leaves it on screen with an offline line.
 
 `ListSaves` sends changes one at a time, in the order they were made, and
 reports each failure. `HeldCompletions` shows a tick at once and holds it until
-the live list confirms it.
+the live list confirms it, and `HeldOrder` does the same for a dragged order.
+A dragged order of items also outlives its screen.
+Press and hold a row to drag it; TalkBack offers **Move up** and **Move down**
+instead. Dragging uses the `sh.calvin.reorderable` library.
+
+The server cannot bring back a deleted item, so `HeldDeletions` hides the item at
+once and sends the deletion only when its Undo ends: the message times out, the
+person ticks, moves, deletes or clears something else, or they leave the list or
+the app. Rotating the phone keeps the offer, and a failure message waits for it. If Android ends the app before the deletion is sent, the
+item stays.
 
 The theme maps the generated `DomaColors` to Material 3. The fonts are the iOS
 app's DM Sans and Merriweather, under the Open Font License in
@@ -74,8 +85,7 @@ to that Doma account. A signed-out widget, or one whose list has gone, opens the
 same flow when tapped. Each widget instance stores an independent list selection and
 an encrypted last successful snapshot. The rendered widget shows the list name,
 active count, ordered active titles, and a compact freshness label; it is
-resizable and scrollable. Tapping it opens the selected list in the configured
-Lists PWA.
+resizable and scrollable. Tapping it opens the selected list in the app.
 
 Add the **Doma Home** widget for the same board as the iOS Home widget: the next
 event with its countdown, this week, a grocery list and the latest note. It

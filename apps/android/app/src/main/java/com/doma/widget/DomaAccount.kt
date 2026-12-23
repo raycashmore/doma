@@ -79,6 +79,7 @@ class DomaAccount(
         spendClerkSession()
         if (forgetLogin) deviceLogin.forget()
         application.widgetStateStore.clear()
+        application.listsPlace.clear()
         if (application.configuration.isConfigured) runCatching { application.convexClient.logout(application) }
         if (application.configuration.firebase.isConfigured) {
             // Not awaited: an old token the server still holds is retired on its next send.

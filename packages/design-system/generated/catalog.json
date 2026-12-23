@@ -13,7 +13,7 @@
         "widget"
       ],
       "status": "proposed",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "contractPath": "packages/design-system/patterns/list-overview-and-access/contract.json",
       "guidePath": "packages/design-system/patterns/list-overview-and-access/guide.md",
       "tokenRoles": [
@@ -90,14 +90,14 @@
             "No separate transient-error banner or inline retry in message states."
           ],
           "gaps": [
-            "TalkBack, launcher interaction and reading order not yet verified.",
-            "Encrypted on-device persistence and real PWA launch remain device checks; JVM tests cover state transitions and action targets."
+            "TalkBack and reading order not yet verified.",
+            "Encrypted on-device persistence remains a device check; JVM tests cover state transitions and action targets."
           ],
           "sourcePaths": [
             "apps/android/app/src/main/java/com/doma/widget/DomaListWidget.kt",
             "apps/android/app/src/main/java/com/doma/widget/WidgetSnapshotRepository.kt",
             "apps/android/app/src/main/java/com/doma/widget/WidgetStateStore.kt",
-            "apps/android/app/src/main/java/com/doma/widget/WidgetLaunchActivity.kt"
+            "apps/android/app/src/main/java/com/doma/widget/ListLink.kt"
           ],
           "testPaths": [
             "apps/android/app/src/test/java/com/doma/widget/DomaListWidgetGlanceTest.kt",

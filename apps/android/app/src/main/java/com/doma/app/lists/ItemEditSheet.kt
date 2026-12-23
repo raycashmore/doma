@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -35,18 +35,19 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.doma.app.ui.ConfirmDialog
 
 /**
  * Edits an item's title and notes while [edit] is set. However it is cleared, the sheet slides away
  * before it leaves the screen.
  */
 @Composable
-fun ItemEditSheet(edit: ItemEdit?, onSave: () -> Unit, onClose: () -> Unit) {
+fun ItemEditSheet(edit: ItemEdit?, onSave: () -> Unit, onDelete: (DomaListItem) -> Unit, onClose: () -> Unit) {
     var shown by remember { mutableStateOf(edit) }
     LaunchedEffect(edit) { if (edit != null) shown = edit }
     shown?.let { current ->
         key(current) {
-            EditSheet(current, isClosing = edit !== current, onSave = onSave, onClose = onClose, onHidden = { shown = null })
+            EditSheet(current, isClosing = edit !== current, onSave, onDelete = { onDelete(current.item) }, onClose, onHidden = { shown = null })
         }
     }
 }
@@ -54,7 +55,14 @@ fun ItemEditSheet(edit: ItemEdit?, onSave: () -> Unit, onClose: () -> Unit) {
 /** Closing with unsaved edits asks first. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditSheet(edit: ItemEdit, isClosing: Boolean, onSave: () -> Unit, onClose: () -> Unit, onHidden: () -> Unit) {
+private fun EditSheet(
+    edit: ItemEdit,
+    isClosing: Boolean,
+    onSave: () -> Unit,
+    onDelete: () -> Unit,
+    onClose: () -> Unit,
+    onHidden: () -> Unit,
+) {
     var isConfirmingDiscard by rememberSaveable { mutableStateOf(false) }
     // A save under way finishes by itself and the fields are locked, so closing then loses nothing.
     val wouldLoseEdits by rememberUpdatedState(edit.hasChanges && !edit.isSaving && !isClosing)
@@ -80,25 +88,21 @@ private fun EditSheet(edit: ItemEdit, isClosing: Boolean, onSave: () -> Unit, on
     ModalBottomSheet(onDismissRequest = requestClose, sheetState = sheet) {
         // Before the sheet's own back gesture, which would leave it shrunk when closing is refused.
         BackHandler(enabled = wouldLoseEdits) { isConfirmingDiscard = true }
-        ItemEditForm(edit, onSave = onSave, onCancel = requestClose)
+        ItemEditForm(edit, onSave = onSave, onDelete = onDelete, onCancel = requestClose)
     }
     if (isConfirmingDiscard) {
-        AlertDialog(
-            onDismissRequest = { isConfirmingDiscard = false },
-            title = { Text("Discard your changes?") },
-            confirmButton = {
-                TextButton(onClick = {
-                    isConfirmingDiscard = false
-                    onClose()
-                }) { Text("Discard") }
-            },
-            dismissButton = { TextButton(onClick = { isConfirmingDiscard = false }) { Text("Keep editing") } },
+        ConfirmDialog(
+            title = "Discard your changes?",
+            confirmLabel = "Discard",
+            dismissLabel = "Keep editing",
+            onConfirm = onClose,
+            onClose = { isConfirmingDiscard = false },
         )
     }
 }
 
 @Composable
-fun ItemEditForm(edit: ItemEdit, onSave: () -> Unit, onCancel: () -> Unit) {
+fun ItemEditForm(edit: ItemEdit, onSave: () -> Unit, onDelete: () -> Unit, onCancel: () -> Unit) {
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -122,5 +126,11 @@ fun ItemEditForm(edit: ItemEdit, onSave: () -> Unit, onCancel: () -> Unit) {
             TextButton(onClick = onCancel) { Text("Close") }
             Button(onClick = onSave, enabled = edit.canSave) { Text(if (edit.isSaving) "Saving…" else "Save") }
         }
+        TextButton(
+            onClick = onDelete,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !edit.isSaving,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) { Text("Delete item") }
     }
 }

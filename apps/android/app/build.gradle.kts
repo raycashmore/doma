@@ -76,8 +76,8 @@ android {
     disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     // Attributes older phones ignore, and KTX style.
     disable += setOf("UnusedAttribute", "UseKtx")
-    // Wrong here: data_extraction_rules.xml excludes everything and backup is off, the receiver is not exported, and WidgetLaunchActivity is no splash screen.
-    disable += setOf("DataExtractionRules", "UnsafeProtectedBroadcastReceiver", "CustomSplashScreen")
+    // Wrong here: data_extraction_rules.xml excludes everything and backup is off, and the receiver is not exported.
+    disable += setOf("DataExtractionRules", "UnsafeProtectedBroadcastReceiver")
   }
 
   testOptions {
@@ -117,6 +117,7 @@ dependencies {
   implementation("androidx.appcompat:appcompat:1.7.1")
   implementation("androidx.glance:glance-appwidget:1.1.1")
   implementation("androidx.work:work-runtime-ktx:2.10.1")
+  implementation("sh.calvin.reorderable:reorderable:3.1.0")
   implementation("com.clerk:clerk-android-api:1.5.1")
   implementation("dev.convex:android-convexmobile:0.9.0")
   implementation("com.google.firebase:firebase-messaging:24.1.2")

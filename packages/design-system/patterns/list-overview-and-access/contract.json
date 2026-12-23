@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "list-overview-and-access",
   "kind": "pattern",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "proposed",
   "title": "List overview and access",
   "summary": "Identify a list, read active items, understand unavailable access and continue on web or Android.",
@@ -73,7 +73,7 @@
     {
       "id": "continue",
       "level": "must",
-      "behaviour": "Offer native continuation appropriate to the accessible list; the widget opens the selected web list rather than editing it.",
+      "behaviour": "Offer native continuation appropriate to the accessible list; the widget opens the selected list in the Android app rather than editing it.",
       "platforms": ["web", "android"]
     },
     {
@@ -126,7 +126,7 @@
         "apps/android/app/src/main/java/com/doma/widget/DomaListWidget.kt",
         "apps/android/app/src/main/java/com/doma/widget/WidgetSnapshotRepository.kt",
         "apps/android/app/src/main/java/com/doma/widget/WidgetStateStore.kt",
-        "apps/android/app/src/main/java/com/doma/widget/WidgetLaunchActivity.kt"
+        "apps/android/app/src/main/java/com/doma/widget/ListLink.kt"
       ],
       "testPaths": [
         "apps/android/app/src/test/java/com/doma/widget/DomaListWidgetGlanceTest.kt",
@@ -142,8 +142,8 @@
         "No separate transient-error banner or inline retry in message states."
       ],
       "gaps": [
-        "TalkBack, launcher interaction and reading order not yet verified.",
-        "Encrypted on-device persistence and real PWA launch remain device checks; JVM tests cover state transitions and action targets."
+        "TalkBack and reading order not yet verified.",
+        "Encrypted on-device persistence remains a device check; JVM tests cover state transitions and action targets."
       ]
     }
   ],
