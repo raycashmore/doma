@@ -353,15 +353,16 @@
   async function handleCreateItem() {
     const submitted = itemDraft.trim();
     const titles = submittedTitles(submitted);
-    if (!selectedRow?.publicId || titles.length === 0) return;
+    const listPublicId = selectedRow?.publicId;
+    if (!listPublicId || titles.length === 0) return;
     itemMutationError = null;
     itemDraft = '';
 
     try {
-      await store.createItems({ listPublicId: selectedRow.publicId, titles });
+      await store.createItems({ listPublicId, titles });
     } catch (error) {
-      itemDraft ||= submitted;
-      itemMutationError = describeError(error, 'Unable to add item.');
+      if (selectedRow?.publicId === listPublicId) itemDraft ||= submitted;
+      itemMutationError = `${titles.join(', ')}: ${describeError(error, 'Unable to add.')}`;
     }
   }
 

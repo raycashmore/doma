@@ -222,6 +222,23 @@ describe('ListsScreen item header', () => {
     await tick();
     expect(field.value).toBe('');
     await vi.waitFor(() => expect(field.value).toBe('milk, eggs'));
+    expect(target.textContent).toContain('milk, eggs: offline');
+  });
+
+  it('keeps failed text out of a list opened since', async () => {
+    const target = await renderScreen();
+    await provideLiveData();
+    let reject: (reason: Error) => void = () => {};
+    const pending = new Promise<undefined>((_resolve, rejectPending) => (reject = rejectPending));
+    for (const mutation of mutationFunctions) mutation.mockReturnValue(pending);
+
+    submitItem(target, 'milk, eggs');
+    queryResults[1]?.set({ data: previewItemsByListPublicId['home-reset'] });
+    await tick();
+    reject(new Error('offline'));
+    await vi.waitFor(() => expect(target.textContent).toContain('milk, eggs: offline'));
+    const field = target.querySelector<HTMLInputElement>('input[placeholder="Add an item or paste a list..."]');
+    expect(field?.value).toBe('');
   });
 
   it('adds an item for each comma typed, once, and clears the field', async () => {
