@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { groupActiveItemsByProperty } from '../grouping';
 import { summarizeItemValues } from '../propertyValues';
 import { useAutoCategorise } from '../useAutoCategorise';
-import { useSaveAction } from '../useSaveAction';
 import { CategorisingNotice } from './CategorisingNotice';
 import { ItemGroup } from './ItemGroup';
 import { ItemRow } from './ItemRow';
 import { ItemsToolbar } from './ItemsToolbar';
 import type { ListStore } from '../store/listStore';
+import type { useSaveAction } from '../useSaveAction';
 import type { VisibleListItem, VisibleListItemsResult } from '../types';
 import { DragHandle } from '@/components/DragHandle';
 import { SortableList } from '@/components/SortableList';
@@ -16,6 +16,7 @@ import { SortableList } from '@/components/SortableList';
 type ItemsSectionProps = {
   store: ListStore;
   data: VisibleListItemsResult;
+  run: ReturnType<typeof useSaveAction>['run'];
   openItemId: string | null;
   onOpenItem: (item: VisibleListItem) => void;
   onToggleComplete: (item: VisibleListItem) => void;
@@ -27,13 +28,13 @@ const rowsClassName = 'flex min-w-0 flex-col divide-y divide-warm-border/60';
 export function ItemsSection({
   store,
   data,
+  run,
   openItemId,
   onOpenItem,
   onToggleComplete,
   onDeleteItem
 }: ItemsSectionProps) {
   const { list, properties, activeItems, completedItems } = data;
-  const { error, run } = useSaveAction();
   const categorisation = useAutoCategorise(store, data);
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(new Set());
 
@@ -108,8 +109,6 @@ export function ItemsSection({
     );
   }
 
-  const shownError = error ?? categorisation.error;
-
   return (
     <section
       aria-label="Items"
@@ -131,9 +130,9 @@ export function ItemsSection({
           void run(() => store.clearCompleted({ listPublicId: list.publicId }), 'Unable to clear completed items.')
         }
       />
-      {shownError ? (
+      {categorisation.error ? (
         <p role="alert" className="mt-2 px-4 text-sm text-warm-accent">
-          {shownError}
+          {categorisation.error}
         </p>
       ) : null}
       <div className="md:min-h-0 md:flex-1 md:overflow-y-auto">

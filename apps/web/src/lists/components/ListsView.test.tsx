@@ -188,6 +188,17 @@ describe('items', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Unable to delete Milk.'));
     expect(screen.getByRole('button', { name: 'Open details for Milk' })).toBeTruthy();
   });
+
+  it('shows only the latest failure when different saves are rejected', async () => {
+    const store = createSampleStore();
+    vi.spyOn(store, 'completeItem').mockImplementation(rejected);
+    vi.spyOn(store, 'clearCompleted').mockImplementation(rejected);
+    renderLists({ store });
+    fireEvent.click(await button('Mark Milk complete'));
+    expect((await screen.findByRole('alert')).textContent).toBe('Unable to update Milk.');
+    fireEvent.click(await button('Clear completed items'));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Unable to clear completed items.'));
+  });
 });
 
 describe('item details', () => {

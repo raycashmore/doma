@@ -70,6 +70,7 @@ export function ListWorkspace({ store, data, onOpenSwitcher, onDeleteList }: Lis
           <ItemsSection
             store={store}
             data={data}
+            run={run}
             openItemId={openItem?._id ?? null}
             onOpenItem={(item) => setPanel({ kind: 'item', itemId: item._id })}
             onToggleComplete={toggleComplete}
