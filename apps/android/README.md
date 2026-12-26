@@ -71,8 +71,9 @@ default browser, which uses the sign-in already there. Android has no native Spe
 
 Widgets open the app with a `DomaLink`: `doma://home`, `doma://home/<board item id>` or
 `doma://lists/<id>`. A widget can be ahead of the app's own board, so a card that is not there
-yet gets 10 seconds to arrive before Home says it is gone.
-Leaving the app refreshes the widgets, since the server sends no signal when a note or card changes. The links are explicit intents to
+yet gets 10 seconds to arrive, counted afresh after an open note closes, before Home says it is
+gone, or that the phone is offline. The server sends the widgets no signal when a note or card
+changes, so saving one and leaving the app each refresh them. The links are explicit intents to
 `MainActivity`, not registered with Android, so other apps and `adb shell am start` need the
 component name.
 

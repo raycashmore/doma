@@ -1,6 +1,7 @@
 package com.doma.app.home
 
 import android.content.Context
+import com.doma.widget.WidgetRefreshWork
 import com.doma.widget.loggedInMutation
 import com.doma.widget.loggedInQuery
 import dev.convex.android.ConvexClientWithAuth
@@ -35,13 +36,19 @@ class ConvexHomeClient(
     }
 
     override suspend fun createNote(title: String, detail: String?, dueDate: String?) =
-        convex.loggedInMutation(context, "home/manualNotes:createManualNote", noteArgs(title, detail, dueDate))
+        save("home/manualNotes:createManualNote", noteArgs(title, detail, dueDate))
 
     override suspend fun updateNote(noteId: String, title: String, detail: String?, dueDate: String?) =
-        convex.loggedInMutation(context, "home/manualNotes:updateManualNote", noteArgs(title, detail, dueDate) + ("noteId" to noteId))
+        save("home/manualNotes:updateManualNote", noteArgs(title, detail, dueDate) + ("noteId" to noteId))
 
     override suspend fun archive(item: BoardItem) =
-        convex.loggedInMutation(context, "home/archives:archiveBoardItem", mapOf("occurrenceId" to item.id, "sourceKind" to item.archiveSourceKind))
+        save("home/archives:archiveBoardItem", mapOf("occurrenceId" to item.id, "sourceKind" to item.archiveSourceKind))
+
+    /** The server sends the widgets no signal for these, so the phone refreshes its own. */
+    private suspend fun save(name: String, args: Map<String, String>) {
+        convex.loggedInMutation(context, name, args)
+        WidgetRefreshWork.enqueueNow(context)
+    }
 
     /** Optional fields are left out rather than sent as null, which `v.optional` rejects. */
     private fun noteArgs(title: String, detail: String?, dueDate: String?): Map<String, String> = buildMap {

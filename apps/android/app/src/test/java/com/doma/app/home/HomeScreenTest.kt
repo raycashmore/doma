@@ -127,4 +127,18 @@ class HomeScreenTest {
         compose.waitForIdle()
         assertNull(cardToOpen.value)
     }
+
+    @Test
+    fun `a requested card that is no longer wanted does not open`() {
+        client.server.value = Result.success(board().without("manualNote:n1"))
+        cardToOpen.value = "manualNote:n1"
+        showHome()
+        compose.waitForIdle()
+
+        cardToOpen.value = null
+        compose.waitForIdle()
+        client.server.value = Result.success(board())
+        compose.waitForIdle()
+        assertNull(model.openCard.value)
+    }
 }

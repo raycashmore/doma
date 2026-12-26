@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
         follow(DomaLink.of(intent))
     }
 
-    /** A note saved or archived here shows on the Home widget at once; the server sends no signal for those. */
+    /** Brings the widgets up to what the app just showed, such as a card archived on another phone. */
     override fun onStop() {
         super.onStop()
         val application = application as DomaApplication

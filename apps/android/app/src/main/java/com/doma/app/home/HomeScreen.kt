@@ -22,7 +22,7 @@ import com.doma.app.ui.LoadingMessage
 import com.doma.app.ui.StateMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 /** The noticeboard: what needs the household's attention today. [cardToOpen] is cleared once its card opens or proves gone. */
 @Composable
@@ -43,14 +43,16 @@ fun HomeScreen(
     val isStillOffline by rememberUpdatedState(isOffline)
 
     LaunchedEffect(model) {
-        cardToOpen.filterNotNull().collectLatest { itemId ->
+        cardToOpen.collectLatest { itemId ->
+            // Cleared: whatever was being waited for is no longer wanted.
+            if (itemId == null) return@collectLatest
             val hasOpened = model.openWhenReady(itemId)
-            cardToOpen.compareAndSet(itemId, null)
             if (!hasOpened) {
-                snackbars.showSnackbar(
-                    if (isStillOffline) "You're offline, so that card can't be found." else "That card is no longer on the noticeboard.",
-                )
+                val message = if (isStillOffline) "You're offline, so that card can't be found." else "That card is no longer on the noticeboard."
+                // On its own, since clearing the request ends this block.
+                this@LaunchedEffect.launch { snackbars.showSnackbar(message) }
             }
+            cardToOpen.compareAndSet(itemId, null)
         }
     }
 

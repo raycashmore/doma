@@ -38,6 +38,12 @@ class NoticeTextTest {
         for (shared in cases) assertEquals(shared.case, shared.shows, noticeText(shared.body).text)
     }
 
+    @Test(timeout = 5_000)
+    fun `an unclosed mark before many links does not stall`() {
+        val addresses = List(60) { "https://example.com/a_long/address-that-goes-on/$it" }.joinToString(" ")
+        for (mark in listOf("_", "*", "**", "__", "***", "~~", "[")) assertTrue(mark, noticeText("${mark}Options: $addresses").text.startsWith(mark))
+    }
+
     @Test
     fun `a named link opens its address`() =
         assertEquals(mapOf("Stay A — $216" to "https://example.com/rooms/1"), links("**My pick:** [Stay A — $216](https://example.com/rooms/1)"))

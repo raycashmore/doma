@@ -45,5 +45,9 @@
     "case": "an address with an underscore inside italics",
     "body": "_see https://example.com/a_b now_",
     "shows": "see example.com now"
-  }
+  },
+  { "case": "italics ending bold", "body": "**Pay *by Friday***", "shows": "Pay by Friday" },
+  { "case": "bold starting italics", "body": "***Pay** by Friday*", "shows": "Pay by Friday" },
+  { "case": "underscore bold italics", "body": "___Due___", "shows": "Due" },
+  { "case": "underscore bold inside italics", "body": "_until __2 Jan__ only_", "shows": "until 2 Jan only" }
 ]
