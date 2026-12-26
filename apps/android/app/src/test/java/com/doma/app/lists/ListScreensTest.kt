@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import com.doma.app.Saves
 import com.doma.app.ui.DomaTheme
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
@@ -59,7 +60,7 @@ class ListScreensTest {
 
     private fun showList() {
         val scope = CoroutineScope(Dispatchers.Main)
-        val saves = ListSaves(scope) { 1 }
+        val saves = Saves(scope) { 1 }
         listModel = listModel(client, scope, saves)
         val model = listModel
         showScreen = {

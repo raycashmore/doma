@@ -1,8 +1,10 @@
 package com.doma.app.lists
 
 import android.app.Application
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import com.doma.app.LiveState
+import com.doma.app.Saves
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +37,7 @@ class ListItemsViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val client = FakeListsClient(items(active = listOf(milk, eggs)))
     private var session = 1
-    private lateinit var saves: ListSaves
+    private lateinit var saves: Saves
     private lateinit var completions: HeldCompletions
     private lateinit var deletions: HeldDeletions
     private lateinit var orders: HeldOrders
@@ -50,7 +52,7 @@ class ListItemsViewModelTest {
     fun resetMain() = Dispatchers.resetMain()
 
     private fun openList(test: suspend TestScope.() -> Unit) = runTest(dispatcher) {
-        saves = ListSaves(backgroundScope) { session }
+        saves = Saves(backgroundScope) { session }
         completions = HeldCompletions(backgroundScope)
         deletions = HeldDeletions(backgroundScope)
         orders = HeldOrders(backgroundScope)

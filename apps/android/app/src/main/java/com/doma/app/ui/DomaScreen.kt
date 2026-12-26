@@ -29,13 +29,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.doma.tokens.DomaColors
 
-/** A cream sheet under the dark header, as on iOS and the web. [title] takes its style from the header. [isOffline] adds a line saying so. */
+/** A cream sheet under the dark header, as on iOS and the web. [title] takes its style from the header, with [kicker] above it. [isOffline] adds a line saying so. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DomaScreen(
     title: @Composable () -> Unit,
     snackbars: SnackbarHostState,
     isOffline: Boolean,
+    kicker: String? = null,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
@@ -45,7 +46,7 @@ fun DomaScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            DomaHeader(title, scroll.state, navigationIcon, actions)
+            DomaHeader(title, scroll.state, navigationIcon, actions, kicker)
         },
         bottomBar = {
             Surface {

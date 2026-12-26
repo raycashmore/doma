@@ -3,10 +3,24 @@ name: Android
 on:
   push:
     branches: [main]
-    paths: ['apps/android/**', 'packages/tokens/generated/android/**', '.github/workflows/android.yml']
+    paths:
+      [
+        'apps/android/**',
+        'packages/tokens/generated/android/**',
+        'packages/convex/fixtures/noticeTextCases.json',
+        'packages/convex/convex/home/noticeText.ts',
+        '.github/workflows/android.yml'
+      ]
   pull_request:
     branches: [main]
-    paths: ['apps/android/**', 'packages/tokens/generated/android/**', '.github/workflows/android.yml']
+    paths:
+      [
+        'apps/android/**',
+        'packages/tokens/generated/android/**',
+        'packages/convex/fixtures/noticeTextCases.json',
+        'packages/convex/convex/home/noticeText.ts',
+        '.github/workflows/android.yml'
+      ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

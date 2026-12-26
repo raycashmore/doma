@@ -3,19 +3,21 @@
 This is an independent Kotlin/Gradle Android project. It intentionally is not a
 pnpm workspace package or a Vercel deployment zone.
 
-The app (`com.doma.app`, Jetpack Compose) shows the signed-in person's lists live:
+The app (`com.doma.app`, Jetpack Compose) has two tabs, Home and Lists, and opens on Home.
+[Home](#home-noticeboard) is the household noticeboard. Lists shows the signed-in person's lists live:
 choose Shared or Personal, open a list, and add, tick off, edit, reorder and
 delete items. Commas and line breaks make separate items. Completed items stay
 below, crossed out, and can be put back or cleared. Lists can be created,
-renamed, reordered, deleted, and set as the default or Groceries list. The app
-reopens the last list used. The launcher widgets and the shared sign-in, storage and Convex code live in
+renamed, reordered, deleted, and set as the default or Groceries list. Lists
+reopens the last list used, and choosing its tab again returns to all lists. The launcher widgets and the shared sign-in, storage and Convex code live in
 `com.doma.widget`.
 
 ## Local configuration
 
 Copy `config.example.properties` to `local.properties` and supply the Doma
 Convex deployment URL, Clerk publishable key, and the production Lists PWA base
-URL (for example, `https://doma.example.com/lists`). Do not commit
+URL (for example, `https://doma.example.com/lists`), whose site also gives the Budget page
+that Open Spending opens. Do not commit
 `local.properties`, `google-services.json`, signing keys, or service-account
 credentials. Firebase configuration is also local: application ID, project ID,
 Web API key, and sender ID. These are public client identifiers, unlike the
@@ -53,6 +55,29 @@ An emulator signs in without Google by opening
 `../ios/scripts/mint-test-sign-in-ticket.sh` prints a one-use ticket for the
 development user; do not log it.
 
+## Home noticeboard
+
+Home shows the same live board as the iOS app and the web: the morning briefing, meals,
+shared notes, and email, spending and posted notices. A card opens a sheet with the rest of
+it. Notes can be added and edited, and any card can be archived for the household after a
+confirmation. The app cannot bring an archived card back. A card kind this version does not know is left
+out.
+
+The server works out today, overdue and later today when the query runs, so `HomeViewModel`
+asks again each minute and on return to the app.
+
+A spending card's **Open Spending** opens the web Budget in a Chrome Custom Tab, which uses the
+sign-in already in Chrome. Android has no native Spending screen.
+
+Widgets open the app with a `DomaLink`: `doma://home`, `doma://home/<board item id>` or
+`doma://lists/<id>`. A widget can be ahead of the app's own board, so a card that is not there
+yet gets 10 seconds to arrive before Home says it is gone. The links are explicit intents to
+`MainActivity`, not registered with Android, so other apps and `adb shell am start` need the
+component name.
+
+`packages/convex/fixtures/noticeTextCases.json` holds the posted-notice formatting cases that
+the server and both apps are tested against.
+
 ## Lists
 
 Screens follow Convex queries through `followLiveQuery`, which subscribes again
@@ -60,7 +85,7 @@ after a failure. A subscription outlives the hourly device token: the Convex
 client asks for a new one when it expires or the connection drops. Once a list
 has loaded, a lost connection leaves it on screen with an offline line.
 
-`ListSaves` sends changes one at a time, in the order they were made, and
+`Saves` sends changes one at a time, in the order they were made, and
 reports each failure. `HeldCompletions` shows a tick at once and holds it until
 the live list confirms it, and `HeldOrder` does the same for a dragged order.
 A dragged order of items also outlives its screen.
@@ -93,7 +118,7 @@ event with its countdown, this week, a grocery list and the latest note. It
 follows the Doma account signed in to the app and needs no configuration. Small
 and medium layouts follow the widget's size; text scales with the phone's font
 size and follows light and dark mode. Tapping a tile opens the calendar at that
-time, the list or note in the Lists PWA, or Doma's web home.
+time, or the list, note or noticeboard in the app.
 
 The board redraws itself when the next event starts or ends. With **Alarms &
 reminders** allowed for Doma (**Home widget timing** in the app's menu explains it and opens the setting), those
@@ -196,8 +221,8 @@ Run what CI runs, from this directory; `pnpm gate` skips Android:
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-`ScreenRendersTest` draws each screen to `app/build/renders/*.png`, and the open list also
-in dark, large text and landscape. Look at them after changing a screen, and add new screens
+`ScreenRendersTest` draws each screen to `app/build/renders/*.png`, with the open list and the
+noticeboard also in dark and large text, and the open list in landscape. Look at them after changing a screen, and add new screens
 to it. They leave out the status bar and the keyboard, and show no motion. A sheet or dialog
 is drawn without the screen behind it, so judge its width on the emulator.
 
@@ -223,7 +248,7 @@ differs from iOS, as `LargeTopAppBar`'s fixed height does, use the iOS size.
   [Matching iOS](#matching-ios). Report a difference the change does not explain.
 - Screens under the dark header use `DomaScreen`. Colours come from `MaterialTheme` or
   `DomaColors`, and text styles from `DomaTheme`.
-- Live queries go through `followLiveQuery`. Changes go through `ListSaves`, so they land in
+- Live queries go through `followLiveQuery`. Changes go through `Saves`, so they land in
   order and a failure is reported.
 - An optimistic value stays until the live query confirms it or a short timeout ends, not just until the save returns.
 - Only an ended login passes `null` to the Convex client's `onIdToken`: it signs the client

@@ -1,4 +1,4 @@
-package com.doma.app.lists
+package com.doma.app
 
 import android.util.Log
 import kotlin.time.Duration

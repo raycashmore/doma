@@ -15,16 +15,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Light status bar icons in either mode, over the dark header.
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
-        openList(ListLink.launchedWith(intent, isRestored = savedInstanceState != null))
+        follow(DomaLink.launchedWith(intent, isRestored = savedInstanceState != null))
         setContent { DomaApp(application as DomaApplication) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openList(ListLink.publicId(intent))
+        follow(DomaLink.of(intent))
     }
 
-    private fun openList(publicId: String?) {
-        publicId?.let { (application as DomaApplication).listToOpen.value = it }
+    private fun follow(link: DomaLink?) {
+        link?.let { (application as DomaApplication).linkToOpen.value = it }
     }
 }

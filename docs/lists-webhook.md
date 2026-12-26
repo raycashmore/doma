@@ -2,7 +2,7 @@
 
 Trusted callers, such as a personal agent or an automation, add items to the household's shared
 Lists with one HTTP request. Items for a list that does not exist go to the Inbox, unless the
-caller asks for a new list. Everyone signed in sees the items on web and iOS. The webhook never
+caller asks for a new list. Everyone signed in sees the items on web, iOS and Android. The webhook never
 returns list data and never touches a personal list.
 
 ## Request

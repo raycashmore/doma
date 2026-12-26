@@ -1,11 +1,16 @@
-package com.doma.app.lists
+package com.doma.app
 
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -13,14 +18,31 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
-import com.doma.app.SignInScreen
+import com.doma.app.home.FakeHomeClient
+import com.doma.app.home.HomeScreen
+import com.doma.app.home.HomeViewModel
+import com.doma.app.home.board
+import com.doma.app.lists.DomaList
+import com.doma.app.lists.DomaListItem
+import com.doma.app.lists.FakeListsClient
+import com.doma.app.lists.ListItemsScreen
+import com.doma.app.lists.ListVisibility
+import com.doma.app.lists.ListsScreen
+import com.doma.app.lists.eggs
+import com.doma.app.lists.groceries
+import com.doma.app.lists.items
+import com.doma.app.lists.listModel
+import com.doma.app.lists.listsModel
+import com.doma.app.lists.milk
 import com.doma.app.ui.DomaTheme
 import com.doma.widget.SignInResult
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,8 +52,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Draws each screen to app/build/renders, and the open list also in dark, large text and landscape,
- * to look at beside iOS without a device. It asserts only that each one draws.
+ * Draws each screen to app/build/renders, and the noticeboard and open list also in dark and large
+ * text, to look at beside iOS without a device. It asserts only that each one draws.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -72,6 +94,57 @@ class ScreenRendersTest {
 
     @Test
     fun `sign-in`() = render("sign-in", { SignInScreen(SignInResult.NeedsGoogle(), onContinueWithGoogle = {}, onTryAgain = {}) })
+
+    private fun renderHome(name: String, prepare: () -> Unit = {}) {
+        val model = HomeViewModel(FakeHomeClient(board()), Saves(CoroutineScope(Dispatchers.Main)) { 1 })
+        val screen = @Composable {
+            Scaffold(bottomBar = { DomaTabBar(DomaTab.Home, onSelect = {}) }, contentWindowInsets = WindowInsets(0, 0, 0, 0)) { padding ->
+                Box(Modifier.padding(padding)) {
+                    HomeScreen(model, MutableStateFlow(null), "https://doma.example/budget", remember { SnackbarHostState() }, isOffline = false, onSignOut = {})
+                }
+            }
+        }
+        render(name, screen, prepare)
+    }
+
+    private fun openCard(title: String) = compose.onNodeWithText(title).performScrollTo().performClick()
+
+    @Test
+    fun home() = renderHome("home")
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-night-xhdpi")
+    fun `home in dark mode`() = renderHome("home-dark")
+
+    @Test
+    fun `home with large text`() {
+        RuntimeEnvironment.setFontScale(2f)
+        renderHome("home-large-text")
+    }
+
+    @Test
+    fun `note card`() = renderHome("card-note") { openCard("Return the form") }
+
+    @Test
+    fun `today card`() = renderHome("card-today") { openCard("Swimming, then a quiet afternoon") }
+
+    @Test
+    fun `email card`() = renderHome("card-email") { openCard("Excursion") }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun `spending card`() = renderHome("card-spending") { openCard("September spending") }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun `posted notice card`() = renderHome("card-posted") { openCard("Be seated by 11:15") }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun `note editor`() = renderHome("note-editor") {
+        openCard("Return the form")
+        compose.onNodeWithText("Edit note").performClick()
+    }
 
     @Test
     fun lists() = renderLists("lists")

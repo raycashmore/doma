@@ -115,6 +115,7 @@ dependencies {
   implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
   implementation("androidx.navigation:navigation-compose:2.9.4")
   implementation("androidx.appcompat:appcompat:1.7.1")
+  implementation("androidx.browser:browser:1.10.0")
   implementation("androidx.glance:glance-appwidget:1.1.1")
   implementation("androidx.work:work-runtime-ktx:2.10.1")
   implementation("sh.calvin.reorderable:reorderable:3.1.0")

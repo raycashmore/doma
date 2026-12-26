@@ -39,6 +39,9 @@ data class HomeWidgetSummary(
 
     @Serializable
     data class Note(val kind: Kind, val id: String, val title: String) {
+        /** Its card on the noticeboard, as `home/activeBoard` names it. */
+        val boardItemId: String get() = "${kind.name}:$id"
+
         @Serializable
         enum class Kind { manualNote, emailNotice }
     }

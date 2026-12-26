@@ -1,6 +1,7 @@
 package com.doma.widget
 
 import com.google.firebase.FirebaseOptions
+import java.net.URI
 
 data class DomaFirebaseConfiguration(
     val applicationId: String,
@@ -27,6 +28,14 @@ data class DomaConfiguration(
 ) {
     val isConfigured: Boolean
         get() = convexUrl.isNotBlank() && clerkPublishableKey.isNotBlank()
+
+    /** The web Budget, on the domain the Lists zone shares, or null without a Lists address. */
+    val budgetUrl: String?
+        get() {
+            val lists = runCatching { URI(listsPwaUrl) }.getOrNull() ?: return null
+            if (lists.scheme !in setOf("http", "https") || lists.host.isNullOrBlank()) return null
+            return "${lists.scheme}://${lists.rawAuthority}/budget"
+        }
 
     companion object {
         fun fromBuildConfig(): DomaConfiguration = DomaConfiguration(

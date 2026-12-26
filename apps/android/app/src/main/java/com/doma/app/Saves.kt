@@ -1,4 +1,4 @@
-package com.doma.app.lists
+package com.doma.app
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -21,7 +21,7 @@ class SaveFailure(val message: String, val madeIn: Int)
  * run in [scope], which outlives the screens, so leaving a list does not drop its last change.
  * [session] changes when the signed-in login ends; a change made under an earlier one is not sent.
  */
-class ListSaves(private val scope: CoroutineScope, private val session: () -> Int) {
+class Saves(private val scope: CoroutineScope, private val session: () -> Int) {
     private val inOrder = Mutex()
     private val failures = MutableStateFlow<List<SaveFailure>>(emptyList())
 

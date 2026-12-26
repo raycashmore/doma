@@ -1,6 +1,6 @@
 // A posted notice's body is a small Markdown subset: paragraphs, `**bold**`, `*italic*`,
 // `[label](https://…)` links and `- ` bullet lines. Bare web addresses are links shown as their site.
-// The iOS detail sheet renders it; everywhere else shows the plain text below. See docs/notice-webhook.md.
+// The iOS and Android detail sheets render it; everywhere else shows the plain text below. See docs/notice-webhook.md.
 // The iOS parser also understands other inline Markdown, so their marks are dropped here too.
 
 // A destination may hold balanced parentheses, as Wikipedia addresses do, and an optional title.

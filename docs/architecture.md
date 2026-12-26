@@ -11,7 +11,7 @@ Doma is a Vercel Multi-Zones monorepo. `apps/home` owns the apex domain and rewr
 | `apps/schedule`              | Next.js (App Router) | Mounts at `/schedule`, port 3003                                             |
 | `apps/lists`                 | SvelteKit            | `/lists` in production, root on port 3004 locally; native Svelte shell       |
 | `apps/meals`                 | TanStack Start       | Mounts at `/meals`, port 3005; household cookbook and weekday planning zone  |
-| `apps/android`               | Kotlin + Gradle      | Sideloaded Lists app with Glance list and Home widgets; outside Turbo/Vercel |
+| `apps/android`               | Kotlin + Gradle      | Sideloaded Home and Lists app with Glance widgets; outside Turbo/Vercel      |
 | `apps/ios`                   | SwiftUI + Xcode      | Native iOS/iPadOS app (Lists so far); outside Turbo and Vercel               |
 | `apps/api-bot`               | Hono on Vercel       | Shared bot gateway for Telegram delivery and chat                            |
 | `apps/api-agent`             | Hono + Vercel AI SDK | Inspectable, independently deployed AI agents; port 3006                     |
@@ -86,7 +86,7 @@ Convex remains the primary backend — most data and business logic belong there
 workspace package. Clerk is used only for the first sign-in, with the same Clerk
 `convex` JWT template as the PWAs; the app then links a
 [device login](auth.md#device-login), as iOS does. Its screens
-follow the same live Lists queries and call the same mutations as the PWA, while
+follow the same live Home and Lists queries and call the same mutations as the web, while
 the widgets query the narrow Convex widget projection. Its encrypted app-private state holds only the
 device login, its installation ID, per-widget list selections, last successful list
 snapshots and the last Home widget summary. Plain app-private preferences hold the last list opened and its tab,

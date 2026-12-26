@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the live contract tests on an emulator against the local Convex backend (`pnpm convex`).
-# They touch only the personal fixture lists they create and delete.
+# They touch only the personal fixture lists they create and delete, and a fixture note they archive.
 # Usage: scripts/test-live.sh [emulator serial]
 set -euo pipefail
 

@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.doma.app.LiveState
+import com.doma.app.Saves
+import com.doma.app.liveState
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,7 +19,7 @@ import kotlinx.coroutines.launch
 
 class ListsViewModel(
     private val client: ListsClient,
-    private val saves: ListSaves,
+    private val saves: Saves,
     private val place: ListsPlace,
 ) : ViewModel() {
     private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)

@@ -2,13 +2,12 @@ package com.doma.app.lists
 
 import android.content.Context
 import com.doma.widget.ensureLoggedIn
+import com.doma.widget.loggedInMutation
+import com.doma.widget.loggedInQuery
 import dev.convex.android.ConvexClientWithAuth
 import dev.convex.android.WebSocketState
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.serialization.json.JsonElement
 
 /** The Convex Lists functions the app uses. Mutations throw when they are not saved. */
 interface ListsClient {
@@ -109,14 +108,7 @@ class ConvexListsClient(
     override suspend fun setItemNotes(itemId: String, notes: String) =
         mutate("lists/mutations:setListItemNotes", mapOf("itemId" to itemId, "notes" to notes))
 
-    private fun <T> loggedInQuery(subscribe: () -> Flow<Result<T>>): Flow<Result<T>> = flow {
-        convex.ensureLoggedIn(context).getOrThrow()
-        emitAll(subscribe())
-    }
+    private fun <T> loggedInQuery(subscribe: () -> Flow<Result<T>>): Flow<Result<T>> = convex.loggedInQuery(context, subscribe)
 
-    private suspend fun mutate(name: String, args: Map<String, Any?>) {
-        convex.ensureLoggedIn(context).getOrThrow()
-        // Any reply will do: the live query brings the change back.
-        convex.mutation<JsonElement>(name, args)
-    }
+    private suspend fun mutate(name: String, args: Map<String, Any?>) = convex.loggedInMutation(context, name, args)
 }

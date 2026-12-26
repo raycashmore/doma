@@ -1,17 +1,9 @@
 package com.doma.app.lists
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import com.doma.widget.BuildConfig
-import com.doma.widget.DomaApplication
-import com.doma.widget.SignInResult
-import com.doma.widget.signInWithTicket
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import com.doma.app.eventually
+import com.doma.app.signedInToLocalBackend
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -22,17 +14,12 @@ import org.junit.runner.RunWith
 /** The Convex functions are called by name, so only a real backend can prove them. Run with `scripts/test-live.sh`. */
 @RunWith(AndroidJUnit4::class)
 class LiveListsContractTest {
-    private val application = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as DomaApplication
-    private val client get() = application.listsClient
+    private lateinit var client: ListsClient
     private lateinit var listId: String
 
     @Before
     fun createFixtureList() = runBlocking {
-        check(BuildConfig.DOMA_CONVEX_URL.startsWith("http://127.0.0.1:")) { "Live tests run only against a local backend" }
-        if (!application.account.isSignedIn) {
-            val ticket = InstrumentationRegistry.getArguments().getString("ticket").orEmpty()
-            assertEquals(SignInResult.SignedIn, application.signInWithTicket(ticket))
-        }
+        client = signedInToLocalBackend().listsClient
         eventually(client.visibleLists()) { true }
         listId = client.createList("Live test list", ListVisibility.Personal)
     }
@@ -42,9 +29,6 @@ class LiveListsContractTest {
         if (::listId.isInitialized) client.deleteList(listId)
         Unit
     }
-
-    private suspend fun <T> eventually(query: Flow<Result<T>>, matches: (T) -> Boolean): T =
-        withTimeout(15_000) { query.map { it.getOrThrow() }.filter(matches).first() }
 
     private suspend fun items(matches: (DomaListItems) -> Boolean) = eventually(client.items(listId)) { it != null && matches(it) }!!
 

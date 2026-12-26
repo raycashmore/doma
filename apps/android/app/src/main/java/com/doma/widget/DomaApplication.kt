@@ -5,11 +5,13 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.clerk.api.Clerk
+import com.doma.app.Saves
+import com.doma.app.home.ConvexHomeClient
+import com.doma.app.home.HomeClient
 import com.doma.app.lists.ConvexListsClient
 import com.doma.app.lists.HeldCompletions
 import com.doma.app.lists.HeldDeletions
 import com.doma.app.lists.HeldOrders
-import com.doma.app.lists.ListSaves
 import com.doma.app.lists.ListsClient
 import com.doma.app.lists.ListsPlace
 import com.google.firebase.FirebaseApp
@@ -54,7 +56,9 @@ class DomaApplication : Application() {
 
     val listsClient: ListsClient by lazy { ConvexListsClient(this, convexClient) }
 
-    val listSaves by lazy { ListSaves(backgroundScope, deviceLogin::session) }
+    val homeClient: HomeClient by lazy { ConvexHomeClient(this, convexClient) }
+
+    val saves by lazy { Saves(backgroundScope, deviceLogin::session) }
 
     /** Outlives a list's screen, as its saves do, so reopening the list shows the same ticks. */
     val heldCompletions by lazy { HeldCompletions(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
@@ -65,8 +69,11 @@ class DomaApplication : Application() {
 
     val listsPlace by lazy { ListsPlace(this) }
 
-    /** A list a widget asked for. It waits here until the app can show it, which may be after signing in. */
-    val listToOpen = MutableStateFlow<String?>(null)
+    /** What a widget asked for. It waits here until the app can show it, which may be after signing in. */
+    val linkToOpen = MutableStateFlow<DomaLink?>(null)
+
+    /** The noticeboard card a link asked for, until Home opens it or finds it gone. */
+    val cardToOpen = MutableStateFlow<String?>(null)
 
     /** True once the live connection has been down for long enough to mention. */
     @OptIn(ExperimentalCoroutinesApi::class)
