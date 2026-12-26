@@ -1,7 +1,7 @@
 import { createFileRoute, useParams } from '@tanstack/react-router';
 
+import { LoadError } from '@/components/LoadError';
 import { StartupPlaceholder } from '@/components/StartupPlaceholder';
-import { ListsLoadError } from '@/lists/components/ListsLoadError';
 import { ListsScreen } from '@/lists/components/ListsScreen';
 
 // The layout renders the screen itself, so the sidebar and its state survive moving between lists.
@@ -11,7 +11,7 @@ export const Route = createFileRoute('/lists')({
   head: () => ({ meta: [{ title: 'Lists | Doma' }] }),
   component: ListsRoute,
   pendingComponent: () => <StartupPlaceholder message="Loading lists…" />,
-  errorComponent: ListsLoadError
+  errorComponent: ({ reset }) => <LoadError title="Unable to load lists right now" reset={reset} />
 });
 
 function ListsRoute() {

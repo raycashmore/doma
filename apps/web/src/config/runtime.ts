@@ -23,3 +23,5 @@ export const RUNTIME = resolveRuntime({
   clerkKey: import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
   convexUrl: import.meta.env.VITE_CONVEX_URL
 });
+
+export const FIXTURE_MODE = RUNTIME.mode === 'fixture';

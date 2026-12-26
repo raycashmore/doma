@@ -5,6 +5,16 @@
 
 /* Tailwind only scans this app's own source, so name the shared packages it should read too. */
 @source "../../../packages/shell/src/**/*.{ts,tsx}";
+@source "../node_modules/streamdown/dist/*.js";
+
+@theme inline {
+  --color-meal-sand: #f2e4c9;
+  --color-meal-butter: #ffe8a8;
+  --color-meal-sage: #d8e9d2;
+  --color-meal-sky: #d7e3fb;
+  --color-meal-lavender: #e6ddf7;
+  --color-meal-peach: #ffdfc7;
+}
 
 @media (display-mode: standalone) {
   .mobile-app-nav {

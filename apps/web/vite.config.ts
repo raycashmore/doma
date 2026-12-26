@@ -8,6 +8,15 @@ import { nitro } from 'nitro/vite';
 export default defineConfig({
   // A name no other zone uses, so Home can send these files here while it still serves its own /assets.
   build: { assetsDir: '_web' },
+  server: {
+    proxy: {
+      '/api/agent': {
+        target: process.env.AGENT_SERVICE_DEV_ORIGIN ?? 'http://localhost:3006',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/agent/, '') || '/'
+      }
+    }
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))

@@ -4,26 +4,26 @@ Doma is a Vercel Multi-Zones monorepo. `apps/home` owns the apex domain and rewr
 
 ## Monorepo layout
 
-| Path                         | Framework            | Notes                                                                        |
-| ---------------------------- | -------------------- | ---------------------------------------------------------------------------- |
-| `apps/home`                  | Vue 3 + Vite         | Apex SPA, port 3000; owns `vercel.json` rewrites                             |
-| `apps/budget`                | TanStack Start       | Mounts at `/budget`, port 3001                                               |
-| `apps/schedule`              | Next.js (App Router) | Mounts at `/schedule`, port 3003                                             |
-| `apps/lists`                 | SvelteKit            | `/lists` in production, root on port 3004 locally; native Svelte shell       |
-| `apps/meals`                 | TanStack Start       | Mounts at `/meals`, port 3005; household cookbook and weekday planning zone  |
-| `apps/web`                   | TanStack Start       | The one web app the others are moving into, port 3008; Lists so far          |
-| `apps/android`               | Kotlin + Gradle      | Sideloaded Home and Lists app with Glance widgets; outside Turbo/Vercel      |
-| `apps/ios`                   | SwiftUI + Xcode      | Native iOS/iPadOS app (Lists so far); outside Turbo and Vercel               |
-| `apps/api-bot`               | Hono on Vercel       | Shared bot gateway for Telegram delivery and chat                            |
-| `apps/api-agent`             | Hono + Vercel AI SDK | Inspectable, independently deployed AI agents; port 3006                     |
-| `apps/api-*`                 | (per-experiment)     | Convention for non-Convex backends                                           |
-| `packages/convex`            | —                    | Shared Convex schema/functions (`@repo/convex`)                              |
-| `packages/app-registry`      | —                    | Framework-neutral app metadata and navigation helpers (`@repo/app-registry`) |
-| `packages/tokens`            | —                    | Tailwind v4 design tokens (`@repo/tokens`)                                   |
-| `packages/shell`             | React                | Shared Sidebar + AppFrame + MobileNav + auth context (`@repo/shell`)         |
-| `packages/ui`                | React                | Shadcn primitives (`@repo/ui`)                                               |
-| `packages/eslint-config`     | —                    | Shared ESLint configs                                                        |
-| `packages/typescript-config` | —                    | Shared TypeScript configs                                                    |
+| Path                         | Framework            | Notes                                                                                 |
+| ---------------------------- | -------------------- | ------------------------------------------------------------------------------------- |
+| `apps/home`                  | Vue 3 + Vite         | Apex SPA, port 3000; owns `vercel.json` rewrites                                      |
+| `apps/budget`                | TanStack Start       | Mounts at `/budget`, port 3001                                                        |
+| `apps/schedule`              | Next.js (App Router) | Mounts at `/schedule`, port 3003                                                      |
+| `apps/lists`                 | SvelteKit            | `/lists` in production, root on port 3004 locally; native Svelte shell                |
+| `apps/meals`                 | TanStack Start       | Mounts at `/meals`, port 3005; household cookbook and weekday planning zone           |
+| `apps/web`                   | TanStack Start       | The one web app the others are moving into, port 3008; Budget, Lists and Meals so far |
+| `apps/android`               | Kotlin + Gradle      | Sideloaded Home and Lists app with Glance widgets; outside Turbo/Vercel               |
+| `apps/ios`                   | SwiftUI + Xcode      | Native iOS/iPadOS app (Lists so far); outside Turbo and Vercel                        |
+| `apps/api-bot`               | Hono on Vercel       | Shared bot gateway for Telegram delivery and chat                                     |
+| `apps/api-agent`             | Hono + Vercel AI SDK | Inspectable, independently deployed AI agents; port 3006                              |
+| `apps/api-*`                 | (per-experiment)     | Convention for non-Convex backends                                                    |
+| `packages/convex`            | —                    | Shared Convex schema/functions (`@repo/convex`)                                       |
+| `packages/app-registry`      | —                    | Framework-neutral app metadata and navigation helpers (`@repo/app-registry`)          |
+| `packages/tokens`            | —                    | Tailwind v4 design tokens (`@repo/tokens`)                                            |
+| `packages/shell`             | React                | Shared Sidebar + AppFrame + MobileNav + auth context (`@repo/shell`)                  |
+| `packages/ui`                | React                | Shadcn primitives (`@repo/ui`)                                                        |
+| `packages/eslint-config`     | —                    | Shared ESLint configs                                                                 |
+| `packages/typescript-config` | —                    | Shared TypeScript configs                                                             |
 
 ## Pattern guide boundary
 
@@ -49,8 +49,11 @@ Its hosting does not promote the proposed pattern or close native device/accessi
 
 `apps/web` will replace the five separate web apps, one area at a time. It has no base path: it serves
 each area at the path people already use, such as `/lists/l/<id>/<name>`, under one router, one Clerk
-sign-in and one Convex client. Lists is the first area. `apps/lists` still serves `/lists` in
-production, so a Lists change made before the switch belongs in both apps.
+sign-in and one Convex client. Budget, Lists and Meals have moved so far. Their old apps still serve them
+in production, so a change to one of them before its switch belongs in both apps.
+
+Links between areas that have moved keep the page; `AreaLink` lists those areas, and the rest load in
+full.
 
 Its built files live under `/_web`, a path no other app uses. To switch an area over, Home rewrites
 that area's path and `/_web/*` to the new app; restoring the old rewrite switches it back. Until an

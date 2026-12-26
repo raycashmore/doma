@@ -68,7 +68,13 @@ For visual work without a Clerk session, run `pnpm --filter lists dev:no-auth`.
 ## The single web app
 
 `apps/web` is the TanStack Start app the other web apps are moving into; see
-[architecture](architecture.md#moving-to-one-web-app). Its Lists screen lives in `src/lists`.
+[architecture](architecture.md#moving-to-one-web-app). Each area lives in its own folder: `src/budget`, `src/lists` and
+`src/meals`. An area puts controls beside the page title with `useHeaderActions`.
+
+Meals asks `/api/agent` for suggestions. Vite passes that to the agent API locally, but the deployed app
+has no such route yet, so suggestions fail there until the switch adds it.
+
+In Lists:
 
 - **Data:** components read and write through `ListStore`. `useConvexListStore` is the live version and
   `InMemoryListStore` holds sample data for `dev:no-auth` and tests. Changes that must show at once are

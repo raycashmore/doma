@@ -10,13 +10,27 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BudgetRouteImport } from './routes/budget'
 import { Route as ListsRouteRouteImport } from './routes/lists/route'
+import { Route as MealsRouteRouteImport } from './routes/meals/route'
 import { Route as ListsIndexRouteImport } from './routes/lists/index'
+import { Route as MealsIndexRouteImport } from './routes/meals/index'
+import { Route as MealsTabsRouteImport } from './routes/meals/_tabs'
+import { Route as MealsTabsWeekRouteImport } from './routes/meals/_tabs/week'
+import { Route as MealsRecipesRecipeIdRouteImport } from './routes/meals/recipes/$recipeId'
+import { Route as MealsRecipesNewRouteImport } from './routes/meals/recipes/new'
 import { Route as ListsLPublicIdChar123SlugChar125RouteImport } from './routes/lists/l.$publicId.{-$slug}'
+import { Route as MealsTabsRecipesIndexRouteImport } from './routes/meals/_tabs/recipes/index'
+import { Route as MealsRecipesRecipeIdEditRouteImport } from './routes/meals/recipes/$recipeId_.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BudgetRoute = BudgetRouteImport.update({
+  id: '/budget',
+  path: '/budget',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ListsRouteRoute = ListsRouteRouteImport.update({
@@ -24,10 +38,39 @@ const ListsRouteRoute = ListsRouteRouteImport.update({
   path: '/lists',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MealsRouteRoute = MealsRouteRouteImport.update({
+  id: '/meals',
+  path: '/meals',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ListsIndexRoute = ListsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => ListsRouteRoute,
+} as any)
+const MealsIndexRoute = MealsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MealsRouteRoute,
+} as any)
+const MealsTabsRoute = MealsTabsRouteImport.update({
+  id: '/_tabs',
+  getParentRoute: () => MealsRouteRoute,
+} as any)
+const MealsTabsWeekRoute = MealsTabsWeekRouteImport.update({
+  id: '/week',
+  path: '/week',
+  getParentRoute: () => MealsTabsRoute,
+} as any)
+const MealsRecipesRecipeIdRoute = MealsRecipesRecipeIdRouteImport.update({
+  id: '/recipes/$recipeId',
+  path: '/recipes/$recipeId',
+  getParentRoute: () => MealsRouteRoute,
+} as any)
+const MealsRecipesNewRoute = MealsRecipesNewRouteImport.update({
+  id: '/recipes/new',
+  path: '/recipes/new',
+  getParentRoute: () => MealsRouteRoute,
 } as any)
 const ListsLPublicIdChar123SlugChar125Route =
   ListsLPublicIdChar123SlugChar125RouteImport.update({
@@ -35,36 +78,109 @@ const ListsLPublicIdChar123SlugChar125Route =
     path: '/l/$publicId/{-$slug}',
     getParentRoute: () => ListsRouteRoute,
   } as any)
+const MealsTabsRecipesIndexRoute = MealsTabsRecipesIndexRouteImport.update({
+  id: '/recipes/',
+  path: '/recipes/',
+  getParentRoute: () => MealsTabsRoute,
+} as any)
+const MealsRecipesRecipeIdEditRoute =
+  MealsRecipesRecipeIdEditRouteImport.update({
+    id: '/recipes/$recipeId_/edit',
+    path: '/recipes/$recipeId/edit',
+    getParentRoute: () => MealsRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/lists': typeof ListsRouteRouteWithChildren
+  '/meals': typeof MealsRouteRouteWithChildren
+  '/budget': typeof BudgetRoute
   '/lists/': typeof ListsIndexRoute
+  '/meals/': typeof MealsIndexRoute
+  '/meals/week': typeof MealsTabsWeekRoute
+  '/meals/recipes/$recipeId': typeof MealsRecipesRecipeIdRoute
+  '/meals/recipes/new': typeof MealsRecipesNewRoute
   '/lists/l/$publicId/{-$slug}': typeof ListsLPublicIdChar123SlugChar125Route
+  '/meals/recipes/$recipeId/edit': typeof MealsRecipesRecipeIdEditRoute
+  '/meals/recipes/': typeof MealsTabsRecipesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/budget': typeof BudgetRoute
+  '/meals': typeof MealsIndexRoute
   '/lists': typeof ListsIndexRoute
+  '/meals/week': typeof MealsTabsWeekRoute
+  '/meals/recipes/$recipeId': typeof MealsRecipesRecipeIdRoute
+  '/meals/recipes/new': typeof MealsRecipesNewRoute
   '/lists/l/$publicId/{-$slug}': typeof ListsLPublicIdChar123SlugChar125Route
+  '/meals/recipes/$recipeId/edit': typeof MealsRecipesRecipeIdEditRoute
+  '/meals/recipes': typeof MealsTabsRecipesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/lists': typeof ListsRouteRouteWithChildren
+  '/meals': typeof MealsRouteRouteWithChildren
+  '/budget': typeof BudgetRoute
+  '/meals/_tabs': typeof MealsTabsRouteWithChildren
   '/lists/': typeof ListsIndexRoute
+  '/meals/': typeof MealsIndexRoute
+  '/meals/_tabs/week': typeof MealsTabsWeekRoute
+  '/meals/recipes/$recipeId': typeof MealsRecipesRecipeIdRoute
+  '/meals/recipes/new': typeof MealsRecipesNewRoute
   '/lists/l/$publicId/{-$slug}': typeof ListsLPublicIdChar123SlugChar125Route
+  '/meals/recipes/$recipeId_/edit': typeof MealsRecipesRecipeIdEditRoute
+  '/meals/_tabs/recipes/': typeof MealsTabsRecipesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/lists' | '/lists/' | '/lists/l/$publicId/{-$slug}'
+  fullPaths:
+    | '/'
+    | '/lists'
+    | '/meals'
+    | '/budget'
+    | '/lists/'
+    | '/meals/'
+    | '/meals/week'
+    | '/meals/recipes/$recipeId'
+    | '/meals/recipes/new'
+    | '/lists/l/$publicId/{-$slug}'
+    | '/meals/recipes/$recipeId/edit'
+    | '/meals/recipes/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/lists' | '/lists/l/$publicId/{-$slug}'
-  id: '__root__' | '/' | '/lists' | '/lists/' | '/lists/l/$publicId/{-$slug}'
+  to:
+    | '/'
+    | '/budget'
+    | '/meals'
+    | '/lists'
+    | '/meals/week'
+    | '/meals/recipes/$recipeId'
+    | '/meals/recipes/new'
+    | '/lists/l/$publicId/{-$slug}'
+    | '/meals/recipes/$recipeId/edit'
+    | '/meals/recipes'
+  id:
+    | '__root__'
+    | '/'
+    | '/lists'
+    | '/meals'
+    | '/budget'
+    | '/meals/_tabs'
+    | '/lists/'
+    | '/meals/'
+    | '/meals/_tabs/week'
+    | '/meals/recipes/$recipeId'
+    | '/meals/recipes/new'
+    | '/lists/l/$publicId/{-$slug}'
+    | '/meals/recipes/$recipeId_/edit'
+    | '/meals/_tabs/recipes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ListsRouteRoute: typeof ListsRouteRouteWithChildren
+  MealsRouteRoute: typeof MealsRouteRouteWithChildren
+  BudgetRoute: typeof BudgetRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -76,11 +192,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/budget': {
+      id: '/budget'
+      path: '/budget'
+      fullPath: '/budget'
+      preLoaderRoute: typeof BudgetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lists': {
       id: '/lists'
       path: '/lists'
       fullPath: '/lists'
       preLoaderRoute: typeof ListsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/meals': {
+      id: '/meals'
+      path: '/meals'
+      fullPath: '/meals'
+      preLoaderRoute: typeof MealsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lists/': {
@@ -90,12 +220,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ListsIndexRouteImport
       parentRoute: typeof ListsRouteRoute
     }
+    '/meals/': {
+      id: '/meals/'
+      path: '/'
+      fullPath: '/meals/'
+      preLoaderRoute: typeof MealsIndexRouteImport
+      parentRoute: typeof MealsRouteRoute
+    }
+    '/meals/_tabs': {
+      id: '/meals/_tabs'
+      path: ''
+      fullPath: '/meals'
+      preLoaderRoute: typeof MealsTabsRouteImport
+      parentRoute: typeof MealsRouteRoute
+    }
+    '/meals/_tabs/week': {
+      id: '/meals/_tabs/week'
+      path: '/week'
+      fullPath: '/meals/week'
+      preLoaderRoute: typeof MealsTabsWeekRouteImport
+      parentRoute: typeof MealsTabsRoute
+    }
+    '/meals/recipes/$recipeId': {
+      id: '/meals/recipes/$recipeId'
+      path: '/recipes/$recipeId'
+      fullPath: '/meals/recipes/$recipeId'
+      preLoaderRoute: typeof MealsRecipesRecipeIdRouteImport
+      parentRoute: typeof MealsRouteRoute
+    }
+    '/meals/recipes/new': {
+      id: '/meals/recipes/new'
+      path: '/recipes/new'
+      fullPath: '/meals/recipes/new'
+      preLoaderRoute: typeof MealsRecipesNewRouteImport
+      parentRoute: typeof MealsRouteRoute
+    }
     '/lists/l/$publicId/{-$slug}': {
       id: '/lists/l/$publicId/{-$slug}'
       path: '/l/$publicId/{-$slug}'
       fullPath: '/lists/l/$publicId/{-$slug}'
       preLoaderRoute: typeof ListsLPublicIdChar123SlugChar125RouteImport
       parentRoute: typeof ListsRouteRoute
+    }
+    '/meals/_tabs/recipes/': {
+      id: '/meals/_tabs/recipes/'
+      path: '/recipes'
+      fullPath: '/meals/recipes/'
+      preLoaderRoute: typeof MealsTabsRecipesIndexRouteImport
+      parentRoute: typeof MealsTabsRoute
+    }
+    '/meals/recipes/$recipeId_/edit': {
+      id: '/meals/recipes/$recipeId_/edit'
+      path: '/recipes/$recipeId/edit'
+      fullPath: '/meals/recipes/$recipeId/edit'
+      preLoaderRoute: typeof MealsRecipesRecipeIdEditRouteImport
+      parentRoute: typeof MealsRouteRoute
     }
   }
 }
@@ -114,9 +293,45 @@ const ListsRouteRouteWithChildren = ListsRouteRoute._addFileChildren(
   ListsRouteRouteChildren,
 )
 
+interface MealsTabsRouteChildren {
+  MealsTabsWeekRoute: typeof MealsTabsWeekRoute
+  MealsTabsRecipesIndexRoute: typeof MealsTabsRecipesIndexRoute
+}
+
+const MealsTabsRouteChildren: MealsTabsRouteChildren = {
+  MealsTabsWeekRoute: MealsTabsWeekRoute,
+  MealsTabsRecipesIndexRoute: MealsTabsRecipesIndexRoute,
+}
+
+const MealsTabsRouteWithChildren = MealsTabsRoute._addFileChildren(
+  MealsTabsRouteChildren,
+)
+
+interface MealsRouteRouteChildren {
+  MealsTabsRoute: typeof MealsTabsRouteWithChildren
+  MealsIndexRoute: typeof MealsIndexRoute
+  MealsRecipesRecipeIdRoute: typeof MealsRecipesRecipeIdRoute
+  MealsRecipesNewRoute: typeof MealsRecipesNewRoute
+  MealsRecipesRecipeIdEditRoute: typeof MealsRecipesRecipeIdEditRoute
+}
+
+const MealsRouteRouteChildren: MealsRouteRouteChildren = {
+  MealsTabsRoute: MealsTabsRouteWithChildren,
+  MealsIndexRoute: MealsIndexRoute,
+  MealsRecipesRecipeIdRoute: MealsRecipesRecipeIdRoute,
+  MealsRecipesNewRoute: MealsRecipesNewRoute,
+  MealsRecipesRecipeIdEditRoute: MealsRecipesRecipeIdEditRoute,
+}
+
+const MealsRouteRouteWithChildren = MealsRouteRoute._addFileChildren(
+  MealsRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ListsRouteRoute: ListsRouteRouteWithChildren,
+  MealsRouteRoute: MealsRouteRouteWithChildren,
+  BudgetRoute: BudgetRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
