@@ -184,7 +184,6 @@ class ListItemsViewModelTest {
         session = 2
         tick.complete(Unit)
         assertEquals(listOf("tick milk"), client.calls)
-        reopen()
         assertFalse(model.categorisation.isRunning.value)
         assertNull(model.categorisation.report.value)
     }

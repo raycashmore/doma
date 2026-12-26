@@ -32,7 +32,7 @@ tap() {
 # Scrolls down until a control's snapshot line contains the text, then taps it. For long lists.
 scroll_tap() {
   local screens=0
-  until "$agent_device" snapshot -i | grep -qF -- "$1"; do
+  until "$agent_device" snapshot -i | grep -F -- "$1" >/dev/null; do
     if (( ++screens > 12 )); then
       echo "Not found by scrolling down: $1" >&2
       return 1
