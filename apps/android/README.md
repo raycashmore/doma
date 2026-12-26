@@ -198,7 +198,8 @@ scripts/release-apk.sh
 
 The script runs the unit tests and uses minutes since 2026-01-01 UTC as the
 version code, so each build installs over the last and keeps the sign-in and the
-widgets. If `domaBudgetUrl` is set, it must end in `/budget` and load, or the script stops.
+widgets. It uses the backend in `local.properties`, normally production, so a change in `packages/convex` reaches
+the phone when it is merged, without a new build. If `domaBudgetUrl` is set, it must end in `/budget` and load, or the script stops.
 
 ### Install over Wi-Fi
 

@@ -242,6 +242,22 @@ describe('createListItemsForUser', () => {
     expect((tables.listItems ?? []).every((item) => item.notes === undefined)).toBe(true);
   });
 
+  it('puts new items above the active items, in the order given', async () => {
+    const { ctx, tables } = createCtx({
+      lists: [sharedList],
+      listItems: [{ _id: 'existing', listId: sharedList._id, title: 'Tea', sortOrder: 0, createdAt: 1, updatedAt: 1 }]
+    });
+
+    await createListItemsForUser(ctx, {
+      currentUserId: 'user_b',
+      listPublicId: 'list_shared',
+      titles: ['milk', 'bread']
+    });
+
+    const shown = [...tables.listItems!].sort((a, b) => Number(a.sortOrder) - Number(b.sortOrder));
+    expect(shown.map((item) => item.title)).toEqual(['milk', 'bread', 'Tea']);
+  });
+
   it('refuses to create items in another user’s personal list', async () => {
     const personalList: Row = {
       _id: 'lists_personal',

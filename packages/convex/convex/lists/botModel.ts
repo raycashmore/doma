@@ -6,9 +6,8 @@ import {
   isListVisibleToUser,
   type ListsMutationCtx,
   type ListsReadCtx,
-  readListItems
+  prependListItems
 } from './items';
-import { topActiveSortOrder } from './transitions';
 
 type BotReadCtx = ListsReadCtx;
 type BotWriteCtx = ListsMutationCtx;
@@ -102,8 +101,7 @@ export type CreatedBotListItem = { _id: Id<'listItems'>; listId: Id<'lists'>; ti
 
 /**
  * Create title-only list items in a list the given user can edit, acting as
- * that linked user rather than relying on ctx.auth. Mirrors the in-app
- * insertion order (above the active items, in the given order).
+ * that linked user rather than relying on ctx.auth.
  */
 export async function createListItemsForUser(
   ctx: BotWriteCtx,
@@ -114,23 +112,12 @@ export async function createListItemsForUser(
   assertCanEditList(list, currentUserId);
 
   const cleaned = titles.map((title) => title.trim()).filter((title) => title.length > 0);
-  const now = Date.now();
-  const activeItems = (await readListItems(ctx, list._id))
-    .filter((item: Doc<'listItems'>) => item.completedAt === undefined)
-    .sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt - b.createdAt);
-  const baseSortOrder = topActiveSortOrder(activeItems, cleaned.length);
-
-  const items: CreatedBotListItem[] = [];
-  for (const [index, title] of cleaned.entries()) {
-    const _id = (await ctx.db.insert('listItems', {
-      listId: list._id,
-      title,
-      sortOrder: baseSortOrder + index,
-      createdAt: now,
-      updatedAt: now
-    })) as Id<'listItems'>;
-    items.push({ _id, listId: list._id, title });
-  }
+  const created = await prependListItems(
+    ctx,
+    list._id,
+    cleaned.map((title) => ({ title }))
+  );
+  const items = created.map(({ _id, listId, title }) => ({ _id, listId, title }));
 
   return { list: { publicId: list.publicId, name: list.name }, items };
 }
