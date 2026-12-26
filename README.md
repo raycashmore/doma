@@ -172,6 +172,7 @@ Each UI runs on its own port because Vercel rewrites are not active locally:
 - Schedule: [localhost:3003](http://localhost:3003)
 - Lists: [localhost:3004](http://localhost:3004)
 - Meals: [localhost:3005](http://localhost:3005)
+- Single web app, in progress: [localhost:3008](http://localhost:3008)
 - Agent API: [localhost:3006](http://localhost:3006)
 
 Common workspace checks:

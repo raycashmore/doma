@@ -36,6 +36,9 @@ Before a PR, run `pnpm ci:checks` and complete the repository's pre-PR documenta
 
 `pnpm ci:local` installs Chromium after the frozen package install. For checks without installation, first run `pnpm --filter design-guide exec playwright install chromium` once. GitHub Actions also installs Linux browser dependencies.
 
+The same run then covers both Lists apps: `lists` on port 3417 and `web` on port 3418. The `web` suite
+checks reordering by mouse, touch and keyboard, plus focus, scrolling and saved links, on sample data.
+
 The check script compares the tracked-file diff before and after verification. Existing local edits are allowed; any additional tracked-file change fails the check without resetting it. Generated route files must match the installed generator's output. The guard has disposable Git-fixture tests for clean, edited and build-mutated checkouts; run them with `node --test scripts/ci-checks.test.mjs`.
 
 ## Dependency security checks

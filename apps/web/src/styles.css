@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@repo/tokens/tokens.css';
+@import '@repo/tokens/theme.css';
+
+/* Tailwind only scans this app's own source, so name the shared packages it should read too. */
+@source "../../../packages/shell/src/**/*.{ts,tsx}";
+
+@media (display-mode: standalone) {
+  .mobile-app-nav {
+    display: none;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply min-w-80 bg-warm-bg-dark;
+  }
+
+  body {
+    @apply m-0 bg-warm-bg-dark text-warm-text-primary antialiased;
+    font-family: var(--warm-font-body);
+  }
+
+  button:not(:disabled) {
+    @apply cursor-pointer;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed;
+  }
+}

@@ -126,6 +126,9 @@ pnpm --filter api-bot dev       # Bot gateway on :3002
 pnpm --filter api-bot test      # Bot gateway Vitest suite
 pnpm --filter api-bot check-types # Bot gateway TypeScript check
 pnpm --filter api-agent dev     # Agent API on :3006
+pnpm --filter web dev           # The single web app on :3008 (Lists so far)
+pnpm --filter web dev:no-auth   # The single web app on :3008 with sample data and no Clerk auth
+pnpm --filter web test:browser  # Its mouse, touch and keyboard checks in Chromium
 pnpm --filter api-agent test    # Agent unit tests
 pnpm --filter home build        # Verify Home route/UI/build changes
 ```
