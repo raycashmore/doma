@@ -2,6 +2,7 @@
 @import 'tw-animate-css';
 @import '@repo/tokens/tokens.css';
 @import '@repo/tokens/theme.css';
+@import './schedule/schedule.css';
 
 /* Tailwind only scans this app's own source, so name the shared packages it should read too. */
 @source "../../../packages/shell/src/**/*.{ts,tsx}";

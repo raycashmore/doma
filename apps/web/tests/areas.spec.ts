@@ -36,9 +36,14 @@ for (const [device, viewport] of [
       // Budget's own controls leave with it.
       await expect(page.getByRole('tab', { name: '6 mo' })).toHaveCount(0);
 
+      await nav.getByRole('link', { name: 'Schedule' }).click();
+      await expect(page.getByRole('region', { name: 'Family schedule' })).toBeVisible();
+
       await nav.getByRole('link', { name: 'Lists' }).click();
       await expect(heading('Lists')).toBeVisible();
 
+      await page.goBack();
+      await expect(heading('Schedule')).toBeVisible();
       await page.goBack();
       await expect(heading('Meals')).toBeVisible();
       await page.goBack();
@@ -72,6 +77,20 @@ for (const [device, viewport] of [
       await expect(month).toBeVisible();
       await month.getByRole('button', { name: /close/i }).click();
       await expect(month).toHaveCount(0);
+    });
+
+    test('a schedule event opens with its details', async ({ page }) => {
+      await page.goto('/schedule');
+      if (viewport.width < 768) await page.getByRole('tab', { name: 'Wed' }).click();
+      await page
+        .getByRole('button', { name: /Practice/ })
+        .first()
+        .click();
+      const event = page.getByRole('dialog', { name: 'Practice' });
+      await expect(event).toBeInViewport();
+      await expect(event).toContainText('Park');
+      await event.getByRole('button', { name: 'Close' }).click();
+      await expect(event).toHaveCount(0);
     });
 
     test('a meal can be added, edited and found again after a refresh', async ({ page }) => {

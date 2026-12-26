@@ -68,8 +68,8 @@ For visual work without a Clerk session, run `pnpm --filter lists dev:no-auth`.
 ## The single web app
 
 `apps/web` is the TanStack Start app the other web apps are moving into; see
-[architecture](architecture.md#moving-to-one-web-app). Each area lives in its own folder: `src/budget`, `src/lists` and
-`src/meals`. An area puts controls beside the page title with `useHeaderActions`.
+[architecture](architecture.md#moving-to-one-web-app). Each area lives in its own folder: `src/budget`, `src/lists`,
+`src/meals` and `src/schedule`. An area puts controls beside the page title with `useHeaderActions`.
 
 Meals asks `/api/agent` for suggestions. Vite passes that to the agent API locally, but the deployed app
 has no such route yet, so suggestions fail there until the switch adds it.

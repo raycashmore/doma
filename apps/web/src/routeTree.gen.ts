@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BudgetRouteImport } from './routes/budget'
 import { Route as ListsRouteRouteImport } from './routes/lists/route'
 import { Route as MealsRouteRouteImport } from './routes/meals/route'
+import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as ListsIndexRouteImport } from './routes/lists/index'
 import { Route as MealsIndexRouteImport } from './routes/meals/index'
 import { Route as MealsTabsRouteImport } from './routes/meals/_tabs'
@@ -41,6 +42,11 @@ const ListsRouteRoute = ListsRouteRouteImport.update({
 const MealsRouteRoute = MealsRouteRouteImport.update({
   id: '/meals',
   path: '/meals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScheduleRoute = ScheduleRouteImport.update({
+  id: '/schedule',
+  path: '/schedule',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ListsIndexRoute = ListsIndexRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/lists': typeof ListsRouteRouteWithChildren
   '/meals': typeof MealsRouteRouteWithChildren
   '/budget': typeof BudgetRoute
+  '/schedule': typeof ScheduleRoute
   '/lists/': typeof ListsIndexRoute
   '/meals/': typeof MealsIndexRoute
   '/meals/week': typeof MealsTabsWeekRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/budget': typeof BudgetRoute
+  '/schedule': typeof ScheduleRoute
   '/meals': typeof MealsIndexRoute
   '/lists': typeof ListsIndexRoute
   '/meals/week': typeof MealsTabsWeekRoute
@@ -122,6 +130,7 @@ export interface FileRoutesById {
   '/lists': typeof ListsRouteRouteWithChildren
   '/meals': typeof MealsRouteRouteWithChildren
   '/budget': typeof BudgetRoute
+  '/schedule': typeof ScheduleRoute
   '/meals/_tabs': typeof MealsTabsRouteWithChildren
   '/lists/': typeof ListsIndexRoute
   '/meals/': typeof MealsIndexRoute
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/lists'
     | '/meals'
     | '/budget'
+    | '/schedule'
     | '/lists/'
     | '/meals/'
     | '/meals/week'
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/budget'
+    | '/schedule'
     | '/meals'
     | '/lists'
     | '/meals/week'
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
     | '/lists'
     | '/meals'
     | '/budget'
+    | '/schedule'
     | '/meals/_tabs'
     | '/lists/'
     | '/meals/'
@@ -181,6 +193,7 @@ export interface RootRouteChildren {
   ListsRouteRoute: typeof ListsRouteRouteWithChildren
   MealsRouteRoute: typeof MealsRouteRouteWithChildren
   BudgetRoute: typeof BudgetRoute
+  ScheduleRoute: typeof ScheduleRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -211,6 +224,13 @@ declare module '@tanstack/react-router' {
       path: '/meals'
       fullPath: '/meals'
       preLoaderRoute: typeof MealsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/schedule': {
+      id: '/schedule'
+      path: '/schedule'
+      fullPath: '/schedule'
+      preLoaderRoute: typeof ScheduleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lists/': {
@@ -332,6 +352,7 @@ const rootRouteChildren: RootRouteChildren = {
   ListsRouteRoute: ListsRouteRouteWithChildren,
   MealsRouteRoute: MealsRouteRouteWithChildren,
   BudgetRoute: BudgetRoute,
+  ScheduleRoute: ScheduleRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
