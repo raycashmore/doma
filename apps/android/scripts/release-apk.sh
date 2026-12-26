@@ -19,6 +19,18 @@ if [[ -n "$(git status --porcelain -- . ../../packages/tokens)" ]]; then
   exit 1
 fi
 
+# Open Spending opens this page, and nothing else checks the real address before a phone does.
+# The path is checked too: Home's domain answers any unknown path with Home itself.
+budget_url="$(sed -n 's/^domaBudgetUrl=//p' local.properties)"
+if [[ -n "$budget_url" ]]; then
+  if [[ ! "$budget_url" =~ ^https://[^/]+/budget/?$ ]] ||
+    ! curl --fail --silent --location --max-time 20 --output /dev/null "$budget_url"; then
+    echo "domaBudgetUrl in local.properties must be a page that loads, like https://doma.example.com/budget." >&2
+    echo "If it is right, check the connection." >&2
+    exit 1
+  fi
+fi
+
 version_code="${1:-$(( ($(date -u +%s) - 1767225600) / 60 ))}"
 
 ./gradlew -q :app:testDebugUnitTest

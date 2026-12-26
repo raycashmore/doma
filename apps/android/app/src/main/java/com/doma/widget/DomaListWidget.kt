@@ -136,7 +136,7 @@ private fun WidgetMessage(message: String, action: Action) {
 
 @Composable
 private fun ListWindow(snapshot: WidgetSnapshot) {
-    val action = actionStartActivity(ListLink.intent(LocalContext.current, snapshot.list.publicId))
+    val action = actionStartActivity(DomaLink.OpenList(snapshot.list.publicId).intent(LocalContext.current))
 
     Column(
         modifier = GlanceModifier

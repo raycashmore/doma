@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import java.util.Properties
 
 plugins {
@@ -35,7 +36,7 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildConfigField("String", "DOMA_CONVEX_URL", "\"${clientConfig("domaConvexUrl")}\"")
     buildConfigField("String", "DOMA_CLERK_PUBLISHABLE_KEY", "\"${clientConfig("domaClerkPublishableKey")}\"")
-    buildConfigField("String", "DOMA_LISTS_PWA_URL", "\"${clientConfig("domaListsPwaUrl")}\"")
+    buildConfigField("String", "DOMA_BUDGET_URL", "\"${clientConfig("domaBudgetUrl")}\"")
     buildConfigField("String", "DOMA_FIREBASE_APPLICATION_ID", "\"${clientConfig("domaFirebaseApplicationId")}\"")
     buildConfigField("String", "DOMA_FIREBASE_PROJECT_ID", "\"${clientConfig("domaFirebaseProjectId")}\"")
     buildConfigField("String", "DOMA_FIREBASE_API_KEY", "\"${clientConfig("domaFirebaseApiKey")}\"")
@@ -84,6 +85,9 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all {
+        // Names each failed test in a quiet build too, as `pnpm gate:android` runs.
+        it.testLogging.quiet { events("failed"); exceptionFormat = TestExceptionFormat.FULL }
+        it.inputs.file(rootProject.file("../../packages/convex/fixtures/noticeTextCases.json"))
         it.jvmArgs(
           "--add-opens=java.base/java.lang=ALL-UNNAMED",
           "--add-opens=java.base/java.util=ALL-UNNAMED",
@@ -115,6 +119,7 @@ dependencies {
   implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
   implementation("androidx.navigation:navigation-compose:2.9.4")
   implementation("androidx.appcompat:appcompat:1.7.1")
+  implementation("androidx.browser:browser:1.10.0")
   implementation("androidx.glance:glance-appwidget:1.1.1")
   implementation("androidx.work:work-runtime-ktx:2.10.1")
   implementation("sh.calvin.reorderable:reorderable:3.1.0")

@@ -1,7 +1,7 @@
 # Notice webhook
 
 Trusted callers, such as a personal agent or an automation, post notices to the household
-noticeboard with one HTTP request. Everyone signed in to the household sees them on web and iOS.
+noticeboard with one HTTP request. Everyone signed in to the household sees them on web, iOS and Android.
 The caller decides when to post. The webhook only writes: it never returns board data.
 
 ## Request
@@ -25,7 +25,7 @@ Authorization: Bearer <NOTICE_WEBHOOK_SECRET>
 
 | Field       | Rule                                                                                                                                            |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`    | Required, 1–40 characters. Shown in the iOS card's detail sheet as "From".                                                                      |
+| `source`    | Required, 1–40 characters. Shown in the app card's detail sheet as "From".                                                                      |
 | `dedupeKey` | Required, 1–120 characters, unique within its `source`. Posting the same key again updates that notice.                                         |
 | `title`     | Required, up to 80 characters. Lead with the action: "Pay the excursion fee by Friday", not "Excursion".                                        |
 | `body`      | Optional, up to 4,000 characters, in the [Markdown subset below](#body-formatting).                                                             |
@@ -36,7 +36,7 @@ Text fields are trimmed. `source` and `title` are plain text. Unknown fields are
 
 ## Body formatting
 
-The iOS detail sheet renders a small Markdown subset in `body`:
+The iOS and Android detail sheets render a small Markdown subset in `body`:
 
 | Write                           | Shows                                         |
 | ------------------------------- | --------------------------------------------- |

@@ -1,5 +1,6 @@
 package com.doma.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -29,13 +31,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.doma.tokens.DomaColors
 
-/** A cream sheet under the dark header, as on iOS and the web. [title] takes its style from the header. [isOffline] adds a line saying so. */
+/** A cream sheet under the dark header, as on iOS and the web. [title] takes its style from the header, with [kicker] above it. [isOffline] adds a line saying so. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DomaScreen(
     title: @Composable () -> Unit,
     snackbars: SnackbarHostState,
     isOffline: Boolean,
+    kicker: String? = null,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
@@ -43,9 +46,13 @@ fun DomaScreen(
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        // In landscape the phone's buttons can sit at the side, where they need the dark behind them.
+        modifier = Modifier
+            .background(DomaColors.warmBgDark.current)
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+            .nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            DomaHeader(title, scroll.state, navigationIcon, actions)
+            DomaHeader(title, scroll.state, navigationIcon, actions, kicker)
         },
         bottomBar = {
             Surface {

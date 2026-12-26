@@ -34,6 +34,9 @@ private fun serif(size: Int, lineHeight: Int) =
     TextStyle(fontFamily = Merriweather, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = lineHeight.sp)
 
 private val DomaTypography = Typography(
+    displaySmall = serif(26, 34),
+    // The date picker's chosen date.
+    headlineLarge = serif(28, 36),
     headlineMedium = serif(34, 42),
     headlineSmall = serif(24, 32),
     titleLarge = serif(17, 24),
@@ -42,7 +45,18 @@ private val DomaTypography = Typography(
     bodyMedium = sans(15, 21),
     bodySmall = sans(13, 17),
     labelLarge = sans(15, 20, FontWeight.SemiBold),
+    labelMedium = sans(12, 16, FontWeight.SemiBold),
 )
+
+/** The Today card's headline on the noticeboard. */
+@Suppress("UnusedReceiverParameter")
+val Typography.cardHeadline: TextStyle get() = CardHeadline
+private val CardHeadline = serif(20, 28)
+
+/** The small capitals line above a title. The text itself is upper-cased by whoever shows it. */
+@Suppress("UnusedReceiverParameter")
+val Typography.kicker: TextStyle get() = Kicker
+private val Kicker = sans(12, 16, FontWeight.SemiBold).copy(letterSpacing = 1.sp)
 
 /** Material 3 in Doma's colours and fonts, following the phone's light or dark mode. */
 @Composable

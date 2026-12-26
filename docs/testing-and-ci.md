@@ -26,7 +26,7 @@ All steps must pass. The pipeline cancels in-progress runs when a new commit is 
 
 A separate macOS workflow (`.github/workflows/ios.yml`) runs only when `apps/ios` changes. It checks that no personal signing values are committed to the Xcode project, then compiles the iOS app and its tests without running them: the runner images do not yet have Xcode 27, so they have no iOS 27 simulator. Run the tests locally with `apps/ios/scripts/test-live.sh`.
 
-A Linux workflow (`.github/workflows/android.yml`) runs when `apps/android` or its generated tokens change. It runs the Android unit and screen tests, Android lint with warnings as errors, and a debug build.
+A Linux workflow (`.github/workflows/android.yml`) runs when `apps/android`, its generated tokens or the shared notice text rules change. It runs the Android unit and screen tests, Android lint with warnings as errors, and a debug build.
 
 Before a PR, run `pnpm ci:checks` and complete the repository's pre-PR documentation audit. Browser verification is additional evidence for user-visible work; it does not replace the automated gates.
 

@@ -61,7 +61,7 @@ class DomaListWidgetGlanceTest {
         onNode(hasText("2 active · updated now")).assertExists()
         onNode(
             hasText("Open list").and(
-                hasStartActivityClickAction(ListLink.intent(RuntimeEnvironment.getApplication(), "shopping")),
+                hasStartActivityClickAction(DomaLink.OpenList("shopping").intent(RuntimeEnvironment.getApplication())),
             ),
         ).assertExists()
     }

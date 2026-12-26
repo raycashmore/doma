@@ -1,4 +1,4 @@
-package com.doma.app.lists
+package com.doma.app
 
 import android.util.Log
 import kotlin.time.Duration
@@ -57,9 +57,13 @@ fun <T> followLiveQuery(name: String, retryNow: Flow<Unit>, subscribe: () -> Flo
  * [followLiveQuery] as screen state. It pauses while nothing shows it, and once a value has arrived
  * a failure never takes it off the screen.
  */
-fun <T> CoroutineScope.liveState(name: String, retryNow: Flow<Unit>, subscribe: () -> Flow<Result<T>>): StateFlow<LiveState<T>> {
+fun <T> CoroutineScope.liveState(name: String, retryNow: Flow<Unit>, subscribe: () -> Flow<Result<T>>): StateFlow<LiveState<T>> =
+    liveState(followLiveQuery(name, retryNow, subscribe))
+
+/** The same for [results] already followed. */
+fun <T> CoroutineScope.liveState(results: Flow<Result<T>>): StateFlow<LiveState<T>> {
     var shown: LiveState<T> = LiveState.Loading
-    return followLiveQuery(name, retryNow, subscribe)
+    return results
         .map { result ->
             shown = result.fold(
                 onSuccess = { value -> LiveState.Loaded(value) },

@@ -16,7 +16,7 @@ class DomaHomeDemoWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val now = Instant.now()
-        provideContent { HomeBoardContent(HomeWidgetBoard(sample(now), now, ZoneId.systemDefault()), "https://doma.example/lists") }
+        provideContent { HomeBoardContent(HomeWidgetBoard(sample(now), now, ZoneId.systemDefault())) }
     }
 
     private fun sample(now: Instant): HomeWidgetSummary {

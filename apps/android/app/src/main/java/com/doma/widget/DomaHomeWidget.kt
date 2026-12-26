@@ -69,7 +69,7 @@ class DomaHomeWidget : GlanceAppWidget() {
             when {
                 !application.account.isSignedIn -> HomeMessage("Signed out", "Open Doma to sign in.", HomeWidgetLinks.app(context))
                 summary == null -> HomeMessage("Couldn't load", "Doma will try again soon.", HomeWidgetLinks.app(context))
-                else -> HomeBoardContent(HomeWidgetBoard(summary, Instant.now(), ZoneId.systemDefault()), application.configuration.listsPwaUrl)
+                else -> HomeBoardContent(HomeWidgetBoard(summary, Instant.now(), ZoneId.systemDefault()))
             }
         }
     }
@@ -136,25 +136,25 @@ private object HomeStyle {
 private fun lineHeight(size: TextUnit): Dp = (size.value * LocalContext.current.resources.configuration.fontScale * 1.3f).dp
 
 @Composable
-internal fun HomeBoardContent(board: HomeWidgetBoard, listsPwaUrl: String) {
+internal fun HomeBoardContent(board: HomeWidgetBoard) {
     val context = LocalContext.current
     val isSmall = LocalSize.current.width < DomaHomeWidget.MEDIUM_WIDTH
     val root = GlanceModifier.fillMaxSize().background(HomeStyle.background).padding(HomeStyle.inset)
     if (board.isAllClear) {
-        return Box(modifier = root.clickable(actionStartActivity(HomeWidgetLinks.home(context, listsPwaUrl)))) {
+        return Box(modifier = root.clickable(actionStartActivity(DomaLink.Home.intent(context)))) {
             HomeTile(GlanceModifier.fillMaxSize(), fills = true) { HomeAllClear() }
         }
     }
     val columns = if (isSmall) listOf(board.smallTiles) else board.mediumColumns
     // A small widget has one tap target, so it opens what its first tile is about.
-    val whole = if (isSmall) columns.first().first().let { destination(context, listsPwaUrl, board, it) } else null
+    val whole = if (isSmall) columns.first().first().let { destination(context, board, it) } else null
     Row(modifier = whole?.let { root.clickable(actionStartActivity(it)) } ?: root) {
         columns.forEachIndexed { index, column ->
             if (index > 0) Spacer(GlanceModifier.width(HomeStyle.gap))
             Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) {
                 column.forEachIndexed { row, tile ->
                     if (row > 0) Spacer(GlanceModifier.height(HomeStyle.gap))
-                    val action = if (isSmall) null else actionStartActivity(destination(context, listsPwaUrl, board, tile))
+                    val action = if (isSmall) null else actionStartActivity(destination(context, board, tile))
                     val size = if (row == 0) GlanceModifier.defaultWeight() else GlanceModifier.height(lineTileHeight())
                     HomeTile(size, fills = row == 0, action = action) {
                         HomeBoardTile(board, tile, leads = row == 0, others = column.size - 1)
@@ -165,10 +165,10 @@ internal fun HomeBoardContent(board: HomeWidgetBoard, listsPwaUrl: String) {
     }
 }
 
-private fun destination(context: Context, listsPwaUrl: String, board: HomeWidgetBoard, tile: HomeWidgetBoard.Tile): Intent = when (tile) {
+private fun destination(context: Context, board: HomeWidgetBoard, tile: HomeWidgetBoard.Tile): Intent = when (tile) {
     HomeWidgetBoard.Tile.Next, HomeWidgetBoard.Tile.Week -> HomeWidgetLinks.calendar(board.next?.startInstant ?: board.date)
-    HomeWidgetBoard.Tile.List -> board.list?.let { HomeWidgetLinks.list(context, listsPwaUrl, it) } ?: HomeWidgetLinks.app(context)
-    HomeWidgetBoard.Tile.Note -> board.note?.let { HomeWidgetLinks.note(context, listsPwaUrl, it) } ?: HomeWidgetLinks.app(context)
+    HomeWidgetBoard.Tile.List -> board.list?.let { DomaLink.OpenList(it.publicId).intent(context) } ?: HomeWidgetLinks.app(context)
+    HomeWidgetBoard.Tile.Note -> board.note?.let { DomaLink.Card(it.boardItemId).intent(context) } ?: HomeWidgetLinks.app(context)
 }
 
 /** A soft tile. One that fills takes the height its column leaves; the rest are one-line tiles of one height. */

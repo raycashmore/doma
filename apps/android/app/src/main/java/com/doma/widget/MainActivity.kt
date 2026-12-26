@@ -1,10 +1,8 @@
 package com.doma.widget
 
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.doma.app.DomaApp
@@ -13,18 +11,24 @@ import com.doma.app.DomaApp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Light status bar icons in either mode, over the dark header.
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
-        openList(ListLink.launchedWith(intent, isRestored = savedInstanceState != null))
+        enableEdgeToEdge()
+        follow(DomaLink.launchedWith(intent, isRestored = savedInstanceState != null))
         setContent { DomaApp(application as DomaApplication) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openList(ListLink.publicId(intent))
+        follow(DomaLink.of(intent))
     }
 
-    private fun openList(publicId: String?) {
-        publicId?.let { (application as DomaApplication).listToOpen.value = it }
+    /** Brings the widgets up to what the app just showed, such as a card archived on another phone. */
+    override fun onStop() {
+        super.onStop()
+        val application = application as DomaApplication
+        if (!isChangingConfigurations && application.deviceLogin.linked.value) WidgetRefreshWork.enqueueNow(application)
+    }
+
+    private fun follow(link: DomaLink?) {
+        link?.let { (application as DomaApplication).linkToOpen.value = it }
     }
 }

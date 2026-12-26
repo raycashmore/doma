@@ -1,4 +1,4 @@
-package com.doma.app.lists
+package com.doma.app
 
 import android.content.Intent
 import android.net.Uri

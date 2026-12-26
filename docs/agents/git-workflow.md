@@ -4,8 +4,7 @@ A change confined to `apps/ios/` runs the iOS checks instead: `apps/ios/scripts/
 tests with strict warnings from [the iOS app guide](../../apps/ios/README.md#running-the-tests), plus
 `pnpm exec prettier --check` on any changed Markdown.
 
-A change that touches `apps/android/` also runs [the Android checks](../../apps/android/README.md#checks), which the
-gate skips.
+A change that touches `apps/android/` also runs `pnpm gate:android`, which the gate skips.
 
 For anything outside `apps/ios/`, run the gate before committing:
 
@@ -14,7 +13,7 @@ pnpm gate
 ```
 
 It runs the Prettier check, then ESLint, type checks and tests. It prints only failures and exits non-zero when
-any check fails, so run it unpiped: a filter such as `| grep` replaces that exit code with its own. `pnpm format`
+any check fails, as `gate:android` does, so run each unpiped: a filter such as `| grep` replaces that exit code with its own. `pnpm format`
 fixes formatting. When a plan names a task's "full gate", it means this command.
 
 The pre-commit hook (`scripts/git-hooks/pre-commit`) checks formatting and lint on staged files only; it does not replace the gate.

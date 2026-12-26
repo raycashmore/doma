@@ -36,5 +36,18 @@
     "body": "[HTTP Hotel deals](https://example.com/x)",
     "shows": "HTTP Hotel deals"
   },
-  { "case": "inline HTML", "body": "Say <b>hi</b>", "shows": "Say <b>hi</b>" }
+  { "case": "inline HTML", "body": "Say <b>hi</b>", "shows": "Say <b>hi</b>" },
+  { "case": "bold italics", "body": "***Due Friday***", "shows": "Due Friday" },
+  { "case": "bold inside italics", "body": "*until **2 Jan** only*", "shows": "until 2 Jan only" },
+  { "case": "an escaped star inside italics", "body": "*a \\* b*", "shows": "a * b" },
+  { "case": "escaped brackets in a link", "body": "[Room \\[A\\]](https://example.com/a)", "shows": "Room [A]" },
+  {
+    "case": "an address with an underscore inside italics",
+    "body": "_see https://example.com/a_b now_",
+    "shows": "see example.com now"
+  },
+  { "case": "italics ending bold", "body": "**Pay *by Friday***", "shows": "Pay by Friday" },
+  { "case": "bold starting italics", "body": "***Pay** by Friday*", "shows": "Pay by Friday" },
+  { "case": "underscore bold italics", "body": "___Due___", "shows": "Due" },
+  { "case": "underscore bold inside italics", "body": "_until __2 Jan__ only_", "shows": "until 2 Jan only" }
 ]

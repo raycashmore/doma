@@ -32,7 +32,7 @@ pnpm seed:url:clear -- <convex-url> # Clear seeded data from a specific Convex d
 pnpm prod:status <module>...       # Read-only: is this Convex function on production?
 pnpm prod:runs <module>            # Read-only: recent production runs, with trigger and result
 pnpm --filter lists test:browser   # Real-pointer drag test on the preview store; no backend needed
-(cd apps/android && ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug)  # Android tests, lint and build; pnpm gate skips Android
+pnpm gate:android  # Android tests, lint and build; prints failures only. pnpm gate skips Android
 ```
 
 ## Package Manager
@@ -100,7 +100,7 @@ pnpm seed:url:clear -- https://dynamic-kingfisher-926.convex.cloud
 ```
 
 `pnpm seed:home` gives the local deployment a full noticeboard for checking Home on
-the web or iOS: today's briefing, an overdue school email notice and last month's
+the web, iOS or Android: today's briefing, an overdue school email notice and last month's
 spending insight, all placeholder content. It refuses any deployment that is not
 local and needs `pnpm convex` running. It keeps rows that already exist, except
 calendar events: it replaces all of them with placeholders. Run it before taking

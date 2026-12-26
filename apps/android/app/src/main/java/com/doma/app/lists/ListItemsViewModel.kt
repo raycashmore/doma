@@ -8,6 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.doma.app.LiveState
+import com.doma.app.Saves
+import com.doma.app.liveState
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -27,7 +30,7 @@ data class OpenList(val list: DomaList, val activeItems: List<DomaListItem>, val
 class ListItemsViewModel(
     private val listPublicId: String,
     private val client: ListsClient,
-    private val saves: ListSaves,
+    private val saves: Saves,
     private val completions: HeldCompletions,
     private val deletions: HeldDeletions,
     private val order: HeldOrder,

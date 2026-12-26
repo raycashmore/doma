@@ -40,7 +40,8 @@ import com.doma.tokens.DomaColors
 /**
  * The dark header, sized as on iOS: a slim bar with the large serif [title] close beneath it. As
  * [state] collapses, the large title slides away and a small one appears in the bar. Material's own
- * large top bar has a fixed height that leaves a gap above the title.
+ * large top bar has a fixed height that leaves a gap above the title. [kicker] is a small line above
+ * the large title, such as the date, which slides away with it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,6 +50,7 @@ fun DomaHeader(
     state: TopAppBarState,
     navigationIcon: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
+    kicker: String? = null,
 ) {
     val isCollapsed by remember(state) { derivedStateOf { state.collapsedFraction > 0.5f } }
     val onHeader = DomaColors.warmTextOnDark.current
@@ -69,7 +71,7 @@ fun DomaHeader(
                 actionIconContentColor = onHeader,
             ),
         )
-        Box(
+        Column(
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -86,6 +88,7 @@ fun DomaHeader(
                 .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 14.dp),
         ) {
             CompositionLocalProvider(LocalContentColor provides onHeader) {
+                if (kicker != null) KickerText(kicker, Modifier.padding(bottom = 2.dp), color = onHeader.copy(alpha = 0.7f))
                 ProvideTextStyle(MaterialTheme.typography.headlineMedium, title)
             }
         }

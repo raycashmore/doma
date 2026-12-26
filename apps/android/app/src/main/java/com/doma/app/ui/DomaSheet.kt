@@ -35,7 +35,8 @@ fun <T : Any> DomaSheet(
     content: @Composable ColumnScope.(value: T, requestClose: () -> Unit) -> Unit,
 ) {
     var shown by remember { mutableStateOf(value) }
-    LaunchedEffect(value) { if (value != null) shown = value }
+    // Also when the slide ends, since the same value can come back during it.
+    LaunchedEffect(value, shown) { if (value != null) shown = value }
     shown?.let { current ->
         key(current) {
             SlidingSheet(isClosing = value !== current, hasUnsavedChanges(current), onClose, onHidden = { if (shown === current) shown = null }) { requestClose ->

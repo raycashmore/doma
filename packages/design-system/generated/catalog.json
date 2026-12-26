@@ -97,7 +97,7 @@
             "apps/android/app/src/main/java/com/doma/widget/DomaListWidget.kt",
             "apps/android/app/src/main/java/com/doma/widget/WidgetSnapshotRepository.kt",
             "apps/android/app/src/main/java/com/doma/widget/WidgetStateStore.kt",
-            "apps/android/app/src/main/java/com/doma/widget/ListLink.kt"
+            "apps/android/app/src/main/java/com/doma/widget/DomaLink.kt"
           ],
           "testPaths": [
             "apps/android/app/src/test/java/com/doma/widget/DomaListWidgetGlanceTest.kt",

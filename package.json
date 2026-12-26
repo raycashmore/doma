@@ -14,6 +14,7 @@
     "check-types": "turbo run check-types",
     "test": "turbo run test",
     "gate": "pnpm format:check --log-level warn && turbo run lint check-types test --output-logs=errors-only --continue",
+    "gate:android": "cd apps/android && ./gradlew --quiet :app:testDebugUnitTest :app:lintDebug :app:assembleDebug",
     "ci:checks": "node --test scripts/ci-checks.test.mjs scripts/check-pr-head.test.mjs scripts/prod-runs.test.mjs && scripts/ci-checks.sh",
     "ci:local": "scripts/ci-local.sh",
     "evals": "node --experimental-strip-types evals/demo.ts",

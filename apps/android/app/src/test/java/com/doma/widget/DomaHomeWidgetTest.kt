@@ -3,12 +3,12 @@ package com.doma.widget
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpSize
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
+import androidx.glance.appwidget.testing.unit.hasStartActivityClickAction
 import androidx.glance.testing.unit.hasText
 import androidx.glance.testing.unit.hasTextEqualTo
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,7 +20,6 @@ import org.robolectric.annotation.Config
 class DomaHomeWidgetTest {
     private val now = Instant.now()
     private val zone = ZoneId.systemDefault()
-    private val listsUrl = "https://doma.example/lists"
 
     private fun event(title: String, startsIn: Duration, detail: String? = null) = HomeWidgetSummary.Event(
         id = title,
@@ -42,7 +41,7 @@ class DomaHomeWidgetTest {
     fun `the medium widget shows next, this week, the list and the note`() = runGlanceAppWidgetUnitTest {
         setContext(RuntimeEnvironment.getApplication())
         setAppWidgetSize(DpSize(320.dp, 160.dp))
-        provideComposable { HomeBoardContent(board(), listsUrl) }
+        provideComposable { HomeBoardContent(board()) }
 
         onNode(hasText("Pick up")).assertExists()
         onNode(hasText("Dancing")).assertExists()
@@ -58,7 +57,7 @@ class DomaHomeWidgetTest {
     fun `the small widget shows next and the note, not the week or the list`() = runGlanceAppWidgetUnitTest {
         setContext(RuntimeEnvironment.getApplication())
         setAppWidgetSize(DpSize(150.dp, 150.dp))
-        provideComposable { HomeBoardContent(board(), listsUrl) }
+        provideComposable { HomeBoardContent(board()) }
 
         onNode(hasText("Pick up")).assertExists()
         onNode(hasText("Plumber Thursday")).assertExists()
@@ -70,7 +69,7 @@ class DomaHomeWidgetTest {
     fun `in a small widget with nothing next, this week takes one line under the note`() = runGlanceAppWidgetUnitTest {
         setContext(RuntimeEnvironment.getApplication())
         setAppWidgetSize(DpSize(150.dp, 150.dp))
-        provideComposable { HomeBoardContent(board(events = listOf(swimming), list = null), listsUrl) }
+        provideComposable { HomeBoardContent(board(events = listOf(swimming), list = null)) }
 
         onNode(hasText("Plumber Thursday")).assertExists()
         onNode(hasText("Swimming")).assertExists()
@@ -82,7 +81,7 @@ class DomaHomeWidgetTest {
         setContext(RuntimeEnvironment.getApplication())
         setAppWidgetSize(DpSize(320.dp, 160.dp))
         val underWay = event("School run", Duration.ofMinutes(-10))
-        provideComposable { HomeBoardContent(board(events = listOf(underWay)), listsUrl) }
+        provideComposable { HomeBoardContent(board(events = listOf(underWay))) }
 
         onNode(hasText("NOW · ENDS ")).assertExists()
         onNode(hasText("until")).assertExists()
@@ -92,7 +91,7 @@ class DomaHomeWidgetTest {
     fun `nothing booked listed or pinned is all clear`() = runGlanceAppWidgetUnitTest {
         setContext(RuntimeEnvironment.getApplication())
         setAppWidgetSize(DpSize(320.dp, 160.dp))
-        provideComposable { HomeBoardContent(board(events = emptyList(), list = null, note = null), listsUrl) }
+        provideComposable { HomeBoardContent(board(events = emptyList(), list = null, note = null)) }
 
         onNode(hasText("All clear")).assertExists()
     }
@@ -106,14 +105,22 @@ class DomaHomeWidgetTest {
     }
 
     @Test
-    fun `the list opens in the lists zone and a notice on its own home page`() {
-        assertEquals("https://doma.example/lists/l/groceries", listUrl(listsUrl, "groceries"))
-        assertEquals("https://doma.example/", noteUrl(listsUrl, note))
-        assertEquals(
-            "https://doma.example/notices/abc",
-            noteUrl(listsUrl, HomeWidgetSummary.Note(HomeWidgetSummary.Note.Kind.emailNotice, "abc", "Rates due")),
-        )
-        assertEquals(null, listUrl("", "groceries"))
-        assertEquals("https://doma.example/", homeUrl(listsUrl))
+    fun `the list and the note open in the app`() = runGlanceAppWidgetUnitTest {
+        val context = RuntimeEnvironment.getApplication()
+        setContext(context)
+        setAppWidgetSize(DpSize(320.dp, 160.dp))
+        provideComposable { HomeBoardContent(board()) }
+
+        onNode(hasStartActivityClickAction(DomaLink.OpenList("groceries").intent(context))).assertExists()
+        onNode(hasStartActivityClickAction(DomaLink.Card("manualNote:n1").intent(context))).assertExists()
+    }
+
+    @Test
+    fun `all clear opens the noticeboard`() = runGlanceAppWidgetUnitTest {
+        val context = RuntimeEnvironment.getApplication()
+        setContext(context)
+        provideComposable { HomeBoardContent(board(events = emptyList(), list = null, note = null)) }
+
+        onNode(hasStartActivityClickAction(DomaLink.Home.intent(context))).assertExists()
     }
 }

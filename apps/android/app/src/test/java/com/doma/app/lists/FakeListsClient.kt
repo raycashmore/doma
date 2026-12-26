@@ -1,5 +1,6 @@
 package com.doma.app.lists
 
+import com.doma.app.Saves
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -56,7 +57,7 @@ val eggs = DomaListItem("eggs", "Eggs", notes = "Free range")
 
 fun items(active: List<DomaListItem>, completed: List<DomaListItem> = emptyList()) = DomaListItems(groceries, active, completed)
 
-fun listModel(client: ListsClient, scope: CoroutineScope, saves: ListSaves = ListSaves(scope) { 1 }) = ListItemsViewModel(
+fun listModel(client: ListsClient, scope: CoroutineScope, saves: Saves = Saves(scope) { 1 }) = ListItemsViewModel(
     groceries.publicId,
     client,
     saves,
@@ -67,4 +68,4 @@ fun listModel(client: ListsClient, scope: CoroutineScope, saves: ListSaves = Lis
 )
 
 fun listsModel(client: ListsClient) =
-    ListsViewModel(client, ListSaves(CoroutineScope(Dispatchers.Main)) { 1 }, ListsPlace(RuntimeEnvironment.getApplication()))
+    ListsViewModel(client, Saves(CoroutineScope(Dispatchers.Main)) { 1 }, ListsPlace(RuntimeEnvironment.getApplication()))
