@@ -34,7 +34,7 @@
     "seed:home": "dotenv -e ../../.env.local -- convex run home/devFixtures:seedNoticeboard"
   },
   "dependencies": {
-    "convex": "^1.46.0",
+    "convex": "^1.48.0",
     "dotenv": "^16.6.1",
     "google-auth-library": "^10.9.1",
     "nanoid": "^5.1.16",
