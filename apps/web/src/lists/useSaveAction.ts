@@ -2,18 +2,19 @@ import { useState } from 'react';
 
 import { describeError } from './describeError';
 
-type Failure = { failureMessage: string; text: string; source: string };
+type Source = { publicId: string; name: string };
+type Failure = { failureMessage: string; text: string; source: Source | undefined };
 type SaveState = { pendingCount: number; failures: Array<Failure> };
 
 export type SaveAction = ReturnType<typeof useSaveAction>;
 
 /**
  * Runs saves and keeps what went wrong for the screen. A new save replaces earlier failures, except
- * that saves running at the same time each keep theirs until they are tried again. `source` names what
- * the saves belong to, and is shown with a failure that arrives after it has changed. `run` resolves to
+ * that saves running at the same time each keep theirs until they are tried again. `source` is the
+ * list the saves belong to, and its name is shown with a failure that arrives after another has opened. `run` resolves to
  * whether the save succeeded.
  */
-export function useSaveAction(source = '') {
+export function useSaveAction(source?: Source) {
   const [{ pendingCount, failures }, setState] = useState<SaveState>({ pendingCount: 0, failures: [] });
 
   async function run(save: () => Promise<unknown>, failureMessage: string) {
@@ -38,7 +39,9 @@ export function useSaveAction(source = '') {
   }
 
   const messages = failures.map((failure) =>
-    failure.source === source ? failure.text : `${failure.source}: ${failure.text}`
+    failure.source && failure.source.publicId !== source?.publicId
+      ? `${failure.source.name}: ${failure.text}`
+      : failure.text
   );
   return { error: [...new Set(messages)].join(' ') || null, isPending: pendingCount > 0, run, clearError };
 }

@@ -29,7 +29,7 @@ export function ListsView({ store, publicId }: ListsViewProps) {
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(new Set());
   const drafts = useState<TextDrafts>({});
   const openList = selected?.list ?? lists?.find((list) => list.publicId === publicId);
-  const saves = useSaveAction(openList?.name);
+  const saves = useSaveAction(openList);
   const [savesPublicId, setSavesPublicId] = useState(publicId);
   useListRouting(store, publicId);
 

@@ -12,6 +12,11 @@ export function ItemTitle({ itemId, title, onSave }: ItemTitleProps) {
     onSave(next.trim())
   );
 
+  function saveOrRestore() {
+    if (text.trim()) void commit();
+    else reset();
+  }
+
   return (
     <div className="group/field relative rounded-[18px] bg-warm-section-spend p-4">
       <input
@@ -23,12 +28,9 @@ export function ItemTitle({ itemId, title, onSave }: ItemTitleProps) {
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur();
         }}
-        onBlur={() => {
-          if (text.trim()) void commit();
-          else reset();
-        }}
+        onBlur={saveOrRestore}
       />
-      {isUnsaved ? <UnsavedText label="title" onSave={() => void commit()} /> : null}
+      {isUnsaved ? <UnsavedText label="title" onSave={saveOrRestore} /> : null}
     </div>
   );
 }
