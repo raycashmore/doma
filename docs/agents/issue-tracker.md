@@ -47,8 +47,9 @@ Linear owns planning; the repository owns reusable operating guidance.
 
 ## Planning records
 
-Find these with the Linear tools by the reference shown. `list_documents` filters by
-`projectId` (the project name works there); it rejects `project`.
+Find these with the Linear tools by the reference shown. Find a document by title first, selecting
+only its ID and title, then retrieve that one document's `body`. A search that selects `body`
+returns the full text of every match.
 
 | Record                                    | Linear reference                              |
 | ----------------------------------------- | --------------------------------------------- |
@@ -105,7 +106,7 @@ At handoff, pause, material direction/acceptance change or closeout:
    Replace rather than append: dated detail belongs in the evidence record, with
    [reporting conventions](progress-reporting.md).
    Linear rewrites issue links into `<issue>` tags on save, so take patch
-   anchors from a fresh `get_document` or from link-free text.
+   anchors from a fresh read of the document or from link-free text.
 4. When a comment defers a decision to another issue, add it to that issue too,
    so the slice that inherits it finds it.
 5. File ideas for new work as Backlog issues labelled `needs-triage`, within
