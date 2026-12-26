@@ -20,6 +20,10 @@ Backend behavior changes need targeted unit or integration tests around the
 changed contract. For bot gateway work, cover auth, provider parsing, storage
 state, and privacy-sensitive edges such as rejecting non-private Telegram chats.
 
+When a Convex change alters what the iOS or Android app reads or writes, run both live contract
+suites: `apps/ios/scripts/test-live.sh` and `apps/android/scripts/test-live.sh`. They need `pnpm convex`,
+and Android needs a running emulator. The gate and CI skip them, so a passing PR says nothing about them.
+
 Name the commit or build each result ran on, in the PR and the tracker. A later
 change to that code path reopens the result, so re-run it or mark it as run
 on an earlier build.

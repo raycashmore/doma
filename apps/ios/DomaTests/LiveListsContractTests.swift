@@ -151,8 +151,8 @@ struct LiveListsContractTests {
     let pasted = ["Fixture pasted A", "Fixture pasted B"]
     try await lists.createItems(listPublicId: listPublicId, titles: pasted)
     let afterPaste = try #require(
-      try await items.next("pasted items") { $0?.activeItems.suffix(2).map(\.title) == pasted })
-    for item in afterPaste.activeItems.suffix(2) {
+      try await items.next("pasted items") { $0?.activeItems.prefix(2).map(\.title) == pasted })
+    for item in afterPaste.activeItems.prefix(2) {
       try await lists.deleteItem(itemId: item.id)
     }
     _ = try await items.next("removed pasted items") { $0?.activeItems.count == afterPaste.activeItems.count - 2 }
@@ -164,11 +164,11 @@ struct LiveListsContractTests {
     let added = "Fixture item C"
     try await lists.createItems(listPublicId: listPublicId, titles: [added])
     let afterAdd = try #require(
-      try await items.next("added item") { $0?.activeItems.last?.title == added })
-    let newItem = try #require(afterAdd.activeItems.last)
+      try await items.next("added item") { $0?.activeItems.first?.title == added })
+    let newItem = try #require(afterAdd.activeItems.first)
 
-    try await lists.reorderItem(itemId: newItem.id, targetIndex: 0)
-    _ = try await items.next("reordered item") { $0?.activeItems.first == newItem }
+    try await lists.reorderItem(itemId: newItem.id, targetIndex: afterAdd.activeItems.count - 1)
+    _ = try await items.next("reordered item") { $0?.activeItems.last == newItem }
 
     try await lists.deleteItem(itemId: newItem.id)
     let afterDelete = try #require(
@@ -253,7 +253,8 @@ struct ListFixture {
   static func create(on convex: ConvexClient) async throws -> ListFixture {
     let created: Created = try await convex.mutation(
       "lists/mutations:createList", with: ["name": name, "visibility": "personal"])
-    for title in itemTitles {
+    // Each new item goes to the top, so the last title is added first.
+    for title in itemTitles.reversed() {
       let _: Ignored = try await convex.mutation(
         "lists/mutations:createListItem", with: ["listPublicId": created.publicId, "title": title])
     }

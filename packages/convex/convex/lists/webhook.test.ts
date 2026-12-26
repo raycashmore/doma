@@ -240,8 +240,8 @@ describe('addWebhookListItemsHandler', () => {
     });
     const added = tables.listItems!.filter((item) => item._id !== 'existing');
     expect(added.map(({ title, notes, sortOrder }) => ({ title, notes, sortOrder }))).toEqual([
-      { title: 'Milk', notes: undefined, sortOrder: 5 },
-      { title: 'Bread', notes: 'Wholemeal', sortOrder: 6 }
+      { title: 'Milk', notes: undefined, sortOrder: 2 },
+      { title: 'Bread', notes: 'Wholemeal', sortOrder: 3 }
     ]);
     // Categorisation for the new items, then the widget refresh.
     expect(scheduled).toEqual([{ listId: shoppingList._id, itemIds: added.map((item) => item._id) }, {}]);

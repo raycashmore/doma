@@ -3,7 +3,7 @@ import { v } from 'convex/values';
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from '../_generated/server';
 import { scheduleListCategorisation } from '../lists/categorisation';
 import { readGroceriesListForUser } from '../lists/groceries';
-import { appendListItems, assertCanEditList } from '../lists/items';
+import { assertCanEditList, prependListItems } from '../lists/items';
 import { enqueueWidgetInvalidation } from '../lists/widgetInvalidation';
 import type { PaprikaImportCandidate } from './importSelection';
 
@@ -67,7 +67,7 @@ export async function recordImportForUser(
     if (!imported) unrecorded.add(item.uid);
   }
 
-  const created = await appendListItems(
+  const created = await prependListItems(
     ctx,
     list._id,
     fresh.map((item) => ({

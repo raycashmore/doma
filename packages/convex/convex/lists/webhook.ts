@@ -12,7 +12,7 @@ import {
   readTextField
 } from '../webhookRequest';
 import { scheduleListCategorisation } from './categorisation';
-import { appendListItems, findSharedShoppingList } from './items';
+import { findSharedShoppingList, prependListItems } from './items';
 import { createUniqueListPublicId, renameListFields } from './mutations';
 import { enqueueWidgetInvalidation } from './widgetInvalidation';
 
@@ -215,7 +215,7 @@ export async function addWebhookListItemsHandler(
   if (!resolved.ok) return { status: 'unresolved', message: resolved.message };
 
   const { listId, listCreated, fellBackToInbox } = resolved;
-  const created = await appendListItems(
+  const created = await prependListItems(
     ctx,
     listId,
     args.items.map((item) => ({ title: item.text, ...(item.note ? { notes: item.note } : {}) }))

@@ -14,7 +14,7 @@ pnpm gate
 
 It runs the Prettier check, then ESLint, type checks and tests. It prints only failures and exits non-zero when
 any check fails, as `gate:android` does, so run each unpiped: a filter such as `| grep` replaces that exit code with its own. `pnpm format`
-fixes formatting. When a plan names a task's "full gate", it means this command.
+fixes formatting. After `eslint --fix`, run Prettier on the same files: sorting imports leaves them unformatted. When a plan names a task's "full gate", it means this command.
 
 The pre-commit hook (`scripts/git-hooks/pre-commit`) checks formatting and lint on staged files only; it does not replace the gate.
 
