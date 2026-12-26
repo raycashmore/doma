@@ -3,7 +3,8 @@
 # agent-device. Source it in bash or zsh, from the folder where agent-device's session was opened:
 #   agent_device=<the agent-device executable's path>
 #   . <repository>/apps/android/scripts/emulator-helpers.sh
-#   open_app; tap 'Lists'; see 'after Lists'; "$agent_device" screenshot <file>
+#   open_app && tap 'Lists' && see 'after Lists' && "$agent_device" screenshot <file>
+# Join steps with && so a missed tap stops the run instead of printing the wrong screen.
 : "${agent_device:?Set agent_device to the agent-device command first}"
 app_id=com.doma.app.local
 
@@ -26,6 +27,20 @@ tap() {
     return 1
   fi
   "$agent_device" press "$ref" --settle >/dev/null
+}
+
+# Scrolls down until a control's snapshot line contains the text, then taps it. For long lists.
+scroll_tap() {
+  local screens=0
+  until "$agent_device" snapshot -i | grep -F -- "$1" >/dev/null; do
+    if (( ++screens > 12 )); then
+      echo "Not found by scrolling down: $1" >&2
+      return 1
+    fi
+    "$agent_device" scroll down >/dev/null
+    sleep 1
+  done
+  tap "$1"
 }
 
 # Goes to the launcher, leaving the app in the background.

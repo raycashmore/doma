@@ -8,6 +8,7 @@ import com.clerk.api.Clerk
 import com.doma.app.Saves
 import com.doma.app.home.ConvexHomeClient
 import com.doma.app.home.HomeClient
+import com.doma.app.lists.Categorisations
 import com.doma.app.lists.ConvexListsClient
 import com.doma.app.lists.HeldCompletions
 import com.doma.app.lists.HeldDeletions
@@ -66,6 +67,10 @@ class DomaApplication : Application() {
     val heldDeletions by lazy { HeldDeletions(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
 
     val heldOrders by lazy { HeldOrders(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
+
+    val categorisations by lazy {
+        Categorisations(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), deviceLogin::session)
+    }
 
     val listsPlace by lazy { ListsPlace(this) }
 

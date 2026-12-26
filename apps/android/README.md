@@ -6,7 +6,7 @@ pnpm workspace package or a Vercel deployment zone.
 The app (`com.doma.app`, Jetpack Compose) has two tabs, Home and Lists, and opens on Home.
 [Home](#home-noticeboard) is the household noticeboard. Lists shows the signed-in person's lists live:
 choose Shared or Personal, open a list, and add, tick off, edit, reorder and
-delete items. Commas and line breaks make separate items. Completed items stay
+delete items. Items can be grouped by a property, such as Section, and sorted into it with AI. Commas and line breaks make separate items. Completed items stay
 below, crossed out, and can be put back or cleared. Lists can be created,
 renamed, reordered, deleted, and set as the default or Groceries list. Lists
 reopens the last list used, and choosing its tab again returns to all lists. The launcher widgets and the shared sign-in, storage and Convex code live in
@@ -56,7 +56,11 @@ An emulator signs in without Google by opening
 development user; do not log it.
 
 To check screens there by hand with `agent-device`, source `scripts/emulator-helpers.sh`. It gives
-`open_app`, `see`, `tap`, `go_home` and `kill_app`; its header shows how.
+`open_app`, `see`, `tap`, `scroll_tap`, `go_home` and `kill_app`; its header shows how.
+
+For a list with properties, values and AI categorisation set up, run
+`../ios/scripts/seed-simulator-list.sh`. It seeds the shared local backend, so the list shows here too.
+Delete the list when you finish.
 
 ## Home noticeboard
 
@@ -97,9 +101,16 @@ A dragged order of items also outlives its screen.
 Press and hold a row to drag it; TalkBack offers **Move up** and **Move down**
 instead. Dragging uses the `sh.calvin.reorderable` library.
 
+**Group by**, in the list's settings, groups active items by any property set up on the web and is
+saved for that person, as on iOS and the web. `groupedBy` is a port of the web's `grouping.ts`, with
+its cases in `ListItemGroupingTest`. Items are dragged only in manual order. `HeldGrouping` shows a
+choice until the live query confirms it. **Auto categorise** has the server sort Unassigned items,
+then groups by that property. It outlives the list's screen and does not go through `Saves`: the AI
+can take several seconds, and a tick must not wait behind it. An item's property values cannot be changed here yet.
+
 The server cannot bring back a deleted item, so `HeldDeletions` hides the item at
 once and sends the deletion only when its Undo ends: the message times out, the
-person ticks, moves, deletes or clears something else, or they leave the list or
+person ticks, moves, deletes, clears or categorises something else, or they leave the list or
 the app. Rotating the phone keeps the offer. A failure message waits for the offer on
 screen, though it can come before the next one. If Android ends the app before the deletion is sent, the
 item stays.
@@ -241,6 +252,7 @@ The two apps stay in step. Before building or restyling a screen, read its view 
 - which content and states show, such as completed items
 - text sizes, row heights and padding, reading 1 pt as 1 dp or 1 sp
 - wording
+- what a control shows before it is tapped: its current choice, and that it opens more choices
 
 Controls and motion follow Material 3 instead: system back, snackbars and dialogs. A form
 that is a sheet on iOS is a `DomaSheet` here, which slides away before it leaves the screen;
@@ -261,3 +273,7 @@ differs from iOS, as `LargeTopAppBar`'s fixed height does, use the iOS size.
   out for good.
 - State that must survive a rotation, such as an undo offer or an unread failure, lives in
   a view model or the application, not in the screen.
+- Work that can finish after its screen closes, such as an AI run, is held by the application. It
+  checks that the same person is signed in before it sends or reports anything.
+- Messages share one snackbar. A new one waits for an unread failure or a deletion's undo, and may
+  replace a tick's undo or a report.

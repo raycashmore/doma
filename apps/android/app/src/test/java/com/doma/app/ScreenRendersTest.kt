@@ -33,10 +33,12 @@ import com.doma.app.lists.ListVisibility
 import com.doma.app.lists.ListsScreen
 import com.doma.app.lists.eggs
 import com.doma.app.lists.groceries
+import com.doma.app.lists.inSection
 import com.doma.app.lists.items
 import com.doma.app.lists.listModel
 import com.doma.app.lists.listsModel
 import com.doma.app.lists.milk
+import com.doma.app.lists.sectioned
 import com.doma.app.ui.DomaTheme
 import com.doma.widget.SignInResult
 import java.io.File
@@ -82,6 +84,14 @@ class ScreenRendersTest {
         val scope = CoroutineScope(Dispatchers.Main)
         val client = FakeListsClient(items(active = listOf(milk.copy(source = "paprika"), eggs, longItem), completed = listOf(DomaListItem("bread", "Bread"))))
         val model = listModel(client, scope)
+        render(name, { ListItemsScreen(model, "Groceries", remember { SnackbarHostState() }, isOffline = false, onBack = {}) }, prepare)
+    }
+
+    private fun renderGroupedList(name: String, prepare: () -> Unit = {}) {
+        val active = listOf(milk.inSection("dairy"), DomaListItem("carrots", "Carrots").inSection("produce"), eggs, longItem)
+        val client = FakeListsClient(items(active, completed = listOf(DomaListItem("bread", "Bread"))).copy(properties = sectioned.properties))
+        client.grouping.value = "section"
+        val model = listModel(client, CoroutineScope(Dispatchers.Main))
         render(name, { ListItemsScreen(model, "Groceries", remember { SnackbarHostState() }, isOffline = false, onBack = {}) }, prepare)
     }
 
@@ -162,6 +172,25 @@ class ScreenRendersTest {
 
     @Test
     fun list() = renderList("list")
+
+    @Test
+    fun `grouped list`() = renderGroupedList("list-grouped") { compose.onNodeWithText("Dairy").performClick() }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-night-xhdpi")
+    fun `grouped list in dark mode`() = renderGroupedList("list-grouped-dark")
+
+    @Test
+    fun `grouped list with large text`() {
+        RuntimeEnvironment.setFontScale(2f)
+        renderGroupedList("list-grouped-large-text")
+    }
+
+    @Test
+    fun `group by menu`() = renderGroupedList("list-group-by") {
+        compose.onNodeWithContentDescription("List settings").performClick()
+        compose.onNodeWithText("Group by").performClick()
+    }
 
     @Test
     fun `edit sheet`() = renderList("edit-sheet") { compose.onNodeWithText("Eggs").performClick() }

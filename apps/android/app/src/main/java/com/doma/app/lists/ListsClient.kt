@@ -26,6 +26,9 @@ interface ListsClient {
     /** Where recipe ingredients and Paprika items go. */
     fun groceriesList(): Flow<Result<ChosenList?>>
 
+    /** The property the signed-in person groups this list by. Null is manual order. */
+    fun groupingPropertyId(listPublicId: String): Flow<Result<String?>>
+
     /** Returns the new list's public ID. */
     suspend fun createList(name: String, visibility: ListVisibility): String
     suspend fun renameList(publicId: String, name: String)
@@ -35,6 +38,12 @@ interface ListsClient {
     suspend fun reorderList(publicId: String, targetIndex: Int)
     suspend fun setDefaultList(publicId: String)
     suspend fun setGroceriesList(publicId: String)
+
+    /** For the signed-in person only. Null returns the list to manual order. */
+    suspend fun setGroupingProperty(listPublicId: String, propertyId: String?)
+
+    /** Has the server's AI sort the active items that have no category yet. Returns once it is done. */
+    suspend fun categoriseUnassigned(listPublicId: String): CategorisationResult
 
     suspend fun addItems(listPublicId: String, titles: List<String>)
     suspend fun deleteItem(itemId: String)
@@ -66,6 +75,10 @@ class ConvexListsClient(
 
     override fun groceriesList() = loggedInQuery { convex.subscribe<ChosenList?>("lists/groceries:getGroceriesList") }
 
+    override fun groupingPropertyId(listPublicId: String) = loggedInQuery {
+        convex.subscribe<String?>("lists/preferences:getActiveGroupingProperty", mapOf("listPublicId" to listPublicId))
+    }
+
     override suspend fun createList(name: String, visibility: ListVisibility): String {
         convex.ensureLoggedIn(context).getOrThrow()
         val args = mapOf("name" to name, "visibility" to if (visibility == ListVisibility.Shared) "shared" else "personal")
@@ -85,6 +98,14 @@ class ConvexListsClient(
 
     override suspend fun setGroceriesList(publicId: String) =
         mutate("lists/groceries:setGroceriesList", mapOf("publicId" to publicId))
+
+    override suspend fun setGroupingProperty(listPublicId: String, propertyId: String?) =
+        mutate("lists/preferences:setActiveGroupingProperty", mapOf("listPublicId" to listPublicId, "propertyId" to propertyId))
+
+    override suspend fun categoriseUnassigned(listPublicId: String): CategorisationResult {
+        convex.ensureLoggedIn(context).getOrThrow()
+        return convex.action<CategorisationResult>("lists/categorisation:autoCategoriseUnassignedItems", mapOf("listPublicId" to listPublicId))
+    }
 
     override suspend fun addItems(listPublicId: String, titles: List<String>) =
         mutate("lists/mutations:createListItems", mapOf("listPublicId" to listPublicId, "titles" to titles))

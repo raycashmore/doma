@@ -153,6 +153,7 @@ fun SignedInApp(application: DomaApplication) {
                             application.heldCompletions,
                             application.heldDeletions,
                             application.heldOrders.of(route.publicId),
+                            application.categorisations.of(route.publicId),
                             application.listsPlace,
                         )
                     }

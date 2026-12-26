@@ -26,6 +26,7 @@ data class DomaListItem(
     val notes: String? = null,
     /** The app that added the item; null for items added in Doma. */
     val source: String? = null,
+    val propertyValues: List<ListItemPropertyValue> = emptyList(),
 ) {
     val isFromPaprika: Boolean get() = source == "paprika"
 }
@@ -39,4 +40,5 @@ data class DomaListItems(
     val list: DomaList,
     val activeItems: List<DomaListItem>,
     val completedItems: List<DomaListItem>,
+    val properties: List<DomaListProperty> = emptyList(),
 )
