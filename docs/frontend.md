@@ -68,11 +68,13 @@ For visual work without a Clerk session, run `pnpm --filter lists dev:no-auth`.
 ## The single web app
 
 `apps/web` is the TanStack Start app the other web apps are moving into; see
-[architecture](architecture.md#moving-to-one-web-app). Each area lives in its own folder: `src/budget`, `src/lists`,
-`src/meals` and `src/schedule`. An area puts controls beside the page title with `useHeaderActions`.
+[architecture](architecture.md#moving-to-one-web-app). Each area has its own folder: `src/home`,
+`src/settings`, `src/budget`, `src/schedule`, `src/lists` and `src/meals`.
 
-Meals asks `/api/agent` for suggestions. Vite passes that to the agent API locally, but the deployed app
-has no such route yet, so suggestions fail there until the switch adds it.
+- **Data:** each area chooses live or sample data in one place, such as `useBoardStore` or `useBudgetData`.
+- **Header controls:** `useHeaderActions` puts them beside the page title while the screen is open.
+- **Queries that read the clock:** wrap them in `useLastResult`. Each new `refreshToken` is a new query, so
+  without it the screen drops back to loading every minute.
 
 In Lists:
 

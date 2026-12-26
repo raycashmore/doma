@@ -5,6 +5,7 @@ import { ConvexAuthGate } from './ConvexAuthGate';
 
 const auth = vi.hoisted(() => ({ isLoading: true, isAuthenticated: false }));
 
+vi.mock('@clerk/clerk-react', () => ({ useClerk: () => ({ signOut: vi.fn() }) }));
 vi.mock('convex/react', () => ({ useConvexAuth: () => auth }));
 
 afterEach(cleanup);
@@ -33,6 +34,7 @@ describe('ConvexAuthGate', () => {
   it('explains the problem when Convex rejects the token', () => {
     renderGate({ isLoading: false, isAuthenticated: false });
     expect(screen.getByRole('alert').textContent).toContain('sign in again');
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
     expect(screen.queryByText('Household data')).toBeNull();
   });
 });

@@ -25,7 +25,9 @@ for (const [device, viewport] of [
       const nav = page.getByRole('navigation').filter({ visible: true });
       const heading = (name: string) => page.getByRole('heading', { name, level: 1 });
 
-      await page.goto('/budget');
+      await page.goto('/');
+      await expect(heading('Noticeboard')).toBeVisible();
+      await page.getByRole('link', { name: 'Open Budget' }).click();
       await expect(heading('Budget')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Income vs Spending' })).toBeVisible();
       await expect(page.getByRole('tab', { name: '6 mo' })).toBeVisible();
@@ -65,6 +67,47 @@ for (const [device, viewport] of [
       await expect.poll(scrolled).toBe(0);
       await page.goBack();
       await expect.poll(scrolled).toBe(200);
+    });
+
+    test('notes can be added, changed and archived, with focus kept in place', async ({ page }) => {
+      await page.goto('/');
+      const add = page.getByRole('button', { name: 'Add note' });
+      const editor = page.getByRole('dialog', { name: 'Add note' });
+      await add.click();
+      await expect(editor.getByLabel('Title')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(editor).toHaveCount(0);
+      await expect(add).toBeFocused();
+
+      await add.click();
+      await editor.getByLabel('Title').fill('Pack sports bag');
+      await editor.getByRole('button', { name: 'Add note' }).click();
+      await page.getByRole('button', { name: 'Edit note: Pack sports bag' }).click();
+      await page.getByLabel('Title').fill('Pack swimming bag');
+      await page.getByRole('button', { name: 'Save changes' }).click();
+
+      const menu = page.getByRole('button', { name: 'More actions for Pack swimming bag' });
+      await menu.click();
+      await page.getByRole('menuitem', { name: 'Archive' }).click();
+      const confirm = page.getByRole('dialog', { name: 'Archive Pack swimming bag?' });
+      await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
+      await confirm.getByRole('button', { name: 'Cancel' }).click();
+      await expect(menu).toBeFocused();
+
+      await menu.click();
+      await page.getByRole('menuitem', { name: 'Archive' }).click();
+      await confirm.getByRole('button', { name: 'Archive item' }).click();
+      await expect(page.getByRole('article', { name: 'Pack swimming bag' })).toHaveCount(0);
+      await expect(add).toBeFocused();
+    });
+
+    test('a notice opens from the noticeboard, and settings open from any size of screen', async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('link', { name: 'Open notice details' }).click();
+      await expect(page.getByRole('heading', { name: 'Permission form due' })).toBeVisible();
+      await page.getByRole('link', { name: 'Back to noticeboard' }).click();
+      await page.getByRole('link', { name: 'Notification settings' }).filter({ visible: true }).click();
+      await expect(page.getByRole('heading', { name: 'Notification settings' })).toBeVisible();
     });
 
     test('a month opens from the budget table', async ({ page }) => {

@@ -14,6 +14,12 @@ export default defineConfig({
         target: process.env.AGENT_SERVICE_DEV_ORIGIN ?? 'http://localhost:3006',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/agent/, '') || '/'
+      },
+      '/api/bot': {
+        // eslint-disable-next-line turbo/no-undeclared-env-vars
+        target: process.env.BOT_GATEWAY_DEV_ORIGIN ?? 'http://localhost:3002',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/bot/, '') || '/'
       }
     }
   },

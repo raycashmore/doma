@@ -7,6 +7,7 @@ import type { ScheduleMemberDisplay } from './scheduleData';
 import type { ConvexScheduleEvent } from './scheduleLayout';
 
 import { FIXTURE_MODE } from '@/config/runtime';
+import { useLastResult } from '@/lib/useLastResult';
 
 type ScheduleWeek = {
   /** The current minute, which makes Convex read the clock again. */
@@ -30,10 +31,7 @@ function describeError(error: unknown) {
 
 /** Opening the screen asks for a sync, which the backend skips if the calendar was read recently. */
 function useConvexScheduleData({ minute }: ScheduleWeek): ScheduleData {
-  const current = useQuery(api.schedule.queries.currentWeek, { refreshToken: minute });
-  // Each new minute is a new query with no result yet, so keep showing the last one until it arrives.
-  const [data, setData] = useState(current);
-  if (current !== undefined && current !== data) setData(current);
+  const data = useLastResult(useQuery(api.schedule.queries.currentWeek, { refreshToken: minute }));
 
   const sync = useAction(api.schedule.sync.refresh);
   const [refreshError, setRefreshError] = useState<string>();

@@ -1,8 +1,13 @@
-import { createFileRoute, redirect } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 
-// Home takes this address when it moves in.
+import { LoadError } from '@/components/LoadError';
+import { StartupPlaceholder } from '@/components/StartupPlaceholder';
+import { HomeScreen } from '@/home/components/HomeScreen';
+
 export const Route = createFileRoute('/')({
-  beforeLoad: () => {
-    throw redirect({ to: '/lists', replace: true });
-  }
+  ssr: false,
+  head: () => ({ meta: [{ title: 'Noticeboard | Doma' }] }),
+  component: HomeScreen,
+  pendingComponent: () => <StartupPlaceholder message="Loading noticeboard…" />,
+  errorComponent: ({ reset }) => <LoadError title="Household noticeboard is unavailable" reset={reset} />
 });

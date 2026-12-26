@@ -6,6 +6,8 @@ type DialogProps = {
   label: string;
   /** False shows the same element as part of the page, without a backdrop or focus trap. */
   modal?: boolean;
+  /** Keeps it open, for example while a save is under way and its result still has to be shown. */
+  locked?: boolean;
   className: string;
   onDismiss: () => void;
   children: ReactNode;
@@ -15,7 +17,7 @@ type DialogProps = {
  * A native dialog that is open for as long as it is mounted. The browser supplies the focus trap, the
  * inert page behind it, and returning focus to the control that opened it.
  */
-export function Dialog({ label, modal = true, className, onDismiss, children }: DialogProps) {
+export function Dialog({ label, modal = true, locked = false, className, onDismiss, children }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressStartedOnBackdrop = useRef(false);
 
@@ -30,6 +32,7 @@ export function Dialog({ label, modal = true, className, onDismiss, children }: 
   }, [modal]);
 
   function dismiss() {
+    if (locked) return;
     leaveField();
     onDismiss();
   }
@@ -47,7 +50,10 @@ export function Dialog({ label, modal = true, className, onDismiss, children }: 
       }}
       onClose={(event) => {
         // The browser can close it without asking, for example on a second Escape.
-        if (event.target === event.currentTarget && !event.currentTarget.open) onDismiss();
+        if (event.target !== event.currentTarget || event.currentTarget.open) return;
+        if (!locked) onDismiss();
+        else if (modal) event.currentTarget.showModal();
+        else event.currentTarget.show();
       }}
       onPointerDown={(event) => {
         pressStartedOnBackdrop.current = event.target === event.currentTarget;

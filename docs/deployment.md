@@ -766,7 +766,7 @@ pnpm --filter home dev
 pnpm --filter meals dev
 ```
 
-Home proxies `/api/bot/*` to `http://localhost:3002` by default. Override with `BOT_GATEWAY_DEV_ORIGIN` if the bot gateway runs elsewhere.
+Home and the single web app proxy `/api/bot/*` to `http://localhost:3002` by default. Override with `BOT_GATEWAY_DEV_ORIGIN` if the bot gateway runs elsewhere.
 Meals and the single web app proxy `/api/agent/*` to `http://localhost:3006` by default. Override with `AGENT_SERVICE_DEV_ORIGIN` when needed.
 
 ## Adding a new app later

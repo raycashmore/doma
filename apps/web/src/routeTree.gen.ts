@@ -17,6 +17,8 @@ import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as ListsIndexRouteImport } from './routes/lists/index'
 import { Route as MealsIndexRouteImport } from './routes/meals/index'
 import { Route as MealsTabsRouteImport } from './routes/meals/_tabs'
+import { Route as NoticesNoticeIdRouteImport } from './routes/notices/$noticeId'
+import { Route as SettingsNotificationsRouteImport } from './routes/settings/notifications'
 import { Route as MealsTabsWeekRouteImport } from './routes/meals/_tabs/week'
 import { Route as MealsRecipesRecipeIdRouteImport } from './routes/meals/recipes/$recipeId'
 import { Route as MealsRecipesNewRouteImport } from './routes/meals/recipes/new'
@@ -63,6 +65,16 @@ const MealsTabsRoute = MealsTabsRouteImport.update({
   id: '/_tabs',
   getParentRoute: () => MealsRouteRoute,
 } as any)
+const NoticesNoticeIdRoute = NoticesNoticeIdRouteImport.update({
+  id: '/notices/$noticeId',
+  path: '/notices/$noticeId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsNotificationsRoute = SettingsNotificationsRouteImport.update({
+  id: '/settings/notifications',
+  path: '/settings/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MealsTabsWeekRoute = MealsTabsWeekRouteImport.update({
   id: '/week',
   path: '/week',
@@ -102,6 +114,8 @@ export interface FileRoutesByFullPath {
   '/meals': typeof MealsRouteRouteWithChildren
   '/budget': typeof BudgetRoute
   '/schedule': typeof ScheduleRoute
+  '/notices/$noticeId': typeof NoticesNoticeIdRoute
+  '/settings/notifications': typeof SettingsNotificationsRoute
   '/lists/': typeof ListsIndexRoute
   '/meals/': typeof MealsIndexRoute
   '/meals/week': typeof MealsTabsWeekRoute
@@ -116,6 +130,8 @@ export interface FileRoutesByTo {
   '/budget': typeof BudgetRoute
   '/schedule': typeof ScheduleRoute
   '/meals': typeof MealsIndexRoute
+  '/notices/$noticeId': typeof NoticesNoticeIdRoute
+  '/settings/notifications': typeof SettingsNotificationsRoute
   '/lists': typeof ListsIndexRoute
   '/meals/week': typeof MealsTabsWeekRoute
   '/meals/recipes/$recipeId': typeof MealsRecipesRecipeIdRoute
@@ -132,6 +148,8 @@ export interface FileRoutesById {
   '/budget': typeof BudgetRoute
   '/schedule': typeof ScheduleRoute
   '/meals/_tabs': typeof MealsTabsRouteWithChildren
+  '/notices/$noticeId': typeof NoticesNoticeIdRoute
+  '/settings/notifications': typeof SettingsNotificationsRoute
   '/lists/': typeof ListsIndexRoute
   '/meals/': typeof MealsIndexRoute
   '/meals/_tabs/week': typeof MealsTabsWeekRoute
@@ -149,6 +167,8 @@ export interface FileRouteTypes {
     | '/meals'
     | '/budget'
     | '/schedule'
+    | '/notices/$noticeId'
+    | '/settings/notifications'
     | '/lists/'
     | '/meals/'
     | '/meals/week'
@@ -163,6 +183,8 @@ export interface FileRouteTypes {
     | '/budget'
     | '/schedule'
     | '/meals'
+    | '/notices/$noticeId'
+    | '/settings/notifications'
     | '/lists'
     | '/meals/week'
     | '/meals/recipes/$recipeId'
@@ -178,6 +200,8 @@ export interface FileRouteTypes {
     | '/budget'
     | '/schedule'
     | '/meals/_tabs'
+    | '/notices/$noticeId'
+    | '/settings/notifications'
     | '/lists/'
     | '/meals/'
     | '/meals/_tabs/week'
@@ -194,6 +218,8 @@ export interface RootRouteChildren {
   MealsRouteRoute: typeof MealsRouteRouteWithChildren
   BudgetRoute: typeof BudgetRoute
   ScheduleRoute: typeof ScheduleRoute
+  NoticesNoticeIdRoute: typeof NoticesNoticeIdRoute
+  SettingsNotificationsRoute: typeof SettingsNotificationsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -253,6 +279,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/meals'
       preLoaderRoute: typeof MealsTabsRouteImport
       parentRoute: typeof MealsRouteRoute
+    }
+    '/notices/$noticeId': {
+      id: '/notices/$noticeId'
+      path: '/notices/$noticeId'
+      fullPath: '/notices/$noticeId'
+      preLoaderRoute: typeof NoticesNoticeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/notifications': {
+      id: '/settings/notifications'
+      path: '/settings/notifications'
+      fullPath: '/settings/notifications'
+      preLoaderRoute: typeof SettingsNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/meals/_tabs/week': {
       id: '/meals/_tabs/week'
@@ -353,6 +393,8 @@ const rootRouteChildren: RootRouteChildren = {
   MealsRouteRoute: MealsRouteRouteWithChildren,
   BudgetRoute: BudgetRoute,
   ScheduleRoute: ScheduleRoute,
+  NoticesNoticeIdRoute: NoticesNoticeIdRoute,
+  SettingsNotificationsRoute: SettingsNotificationsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
