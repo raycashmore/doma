@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { leaveField } from './leaveField';
 import type { ReactNode } from 'react';
 
 type DialogProps = {
@@ -23,18 +24,20 @@ export function Dialog({ label, modal = true, className, onDismiss, children }: 
     if (!dialog) return;
     if (modal) dialog.showModal();
     else dialog.show();
+    // Opening focuses the first control. React's own autoFocus runs before that, so it cannot choose another.
+    dialog.querySelector<HTMLElement>('[data-initial-focus]')?.focus();
     return () => dialog.close();
   }, [modal]);
 
   function dismiss() {
-    // Fields save when they lose focus, which must happen before they are removed.
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    leaveField();
     onDismiss();
   }
 
   return (
     <dialog
       ref={dialogRef}
+      tabIndex={-1}
       aria-label={label}
       className={className}
       onCancel={(event) => {

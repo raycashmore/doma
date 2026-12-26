@@ -1,7 +1,6 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 
-import { useSaveAction } from '../useSaveAction';
 import { DetailsPanel } from './DetailsPanel';
 import { ItemComposer } from './ItemComposer';
 import { ItemDetails } from './ItemDetails';
@@ -9,21 +8,33 @@ import { ItemsSection } from './ItemsSection';
 import { ListHeader } from './ListHeader';
 import { ListSettings } from './ListSettings';
 import type { ListStore } from '../store/listStore';
+import type { SaveAction } from '../useSaveAction';
 import type { VisibleListItem, VisibleListItemsResult } from '../types';
 
 type ListWorkspaceProps = {
   store: ListStore;
   data: VisibleListItemsResult;
+  saves: SaveAction;
+  collapsedGroups: ReadonlySet<string>;
+  onToggleGroup: (key: string) => void;
   onOpenSwitcher: () => void;
   onDeleteList: () => void;
 };
 
 type Panel = { kind: 'closed' } | { kind: 'settings' } | { kind: 'item'; itemId: string };
 
-/** One open list. Its parent remounts it for each list, so panels and drafts never carry over. */
-export function ListWorkspace({ store, data, onOpenSwitcher, onDeleteList }: ListWorkspaceProps) {
+/** One open list. Its parent remounts it for each list, so an open panel never carries over. */
+export function ListWorkspace({
+  store,
+  data,
+  saves,
+  collapsedGroups,
+  onToggleGroup,
+  onOpenSwitcher,
+  onDeleteList
+}: ListWorkspaceProps) {
   const [panel, setPanel] = useState<Panel>({ kind: 'closed' });
-  const { error, run } = useSaveAction();
+  const { error, run } = saves;
   const { list, properties, activeItems, completedItems } = data;
 
   const openItem =
@@ -37,7 +48,7 @@ export function ListWorkspace({ store, data, onOpenSwitcher, onDeleteList }: Lis
   }
 
   function deleteItem(item: VisibleListItem) {
-    void run(() => store.deleteItem({ itemId: item._id }), `Unable to delete ${item.title}.`);
+    return run(() => store.deleteItem({ itemId: item._id }), `Unable to delete ${item.title}.`);
   }
 
   function closePanel() {
@@ -53,7 +64,8 @@ export function ListWorkspace({ store, data, onOpenSwitcher, onDeleteList }: Lis
         onToggleSettings={() => setPanel(panel.kind === 'settings' ? { kind: 'closed' } : { kind: 'settings' })}
       />
 
-      {error ? (
+      {/* An open panel shows it instead, because a phone's panel covers this. */}
+      {error && !isPanelOpen ? (
         <p role="alert" className="text-sm text-warm-accent">
           {error}
         </p>
@@ -66,11 +78,18 @@ export function ListWorkspace({ store, data, onOpenSwitcher, onDeleteList }: Lis
         )}
       >
         <div className="flex min-w-0 flex-col gap-4 md:min-h-0">
-          <ItemComposer listPublicId={list.publicId} createItem={store.createItem} createItems={store.createItems} />
+          <ItemComposer
+            listPublicId={list.publicId}
+            createItem={store.createItem}
+            createItems={store.createItems}
+            run={run}
+          />
           <ItemsSection
             store={store}
             data={data}
             run={run}
+            collapsedGroups={collapsedGroups}
+            onToggleGroup={onToggleGroup}
             openItemId={openItem?._id ?? null}
             onOpenItem={(item) => setPanel({ kind: 'item', itemId: item._id })}
             onToggleComplete={toggleComplete}
@@ -80,7 +99,7 @@ export function ListWorkspace({ store, data, onOpenSwitcher, onDeleteList }: Lis
 
         {panel.kind === 'settings' ? (
           <DetailsPanel label="List settings" onDismiss={closePanel}>
-            <ListSettings store={store} data={data} onDeleteList={onDeleteList} />
+            <ListSettings store={store} data={data} saves={saves} onDeleteList={onDeleteList} />
           </DetailsPanel>
         ) : null}
         {openItem ? (
@@ -90,10 +109,11 @@ export function ListWorkspace({ store, data, onOpenSwitcher, onDeleteList }: Lis
               store={store}
               item={openItem}
               properties={properties}
+              saves={saves}
               onToggleComplete={() => toggleComplete(openItem)}
               onDelete={() => {
                 closePanel();
-                deleteItem(openItem);
+                void deleteItem(openItem);
               }}
             />
           </DetailsPanel>

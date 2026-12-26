@@ -1,12 +1,13 @@
 import { useTextDraft } from '../useTextDraft';
 
 type ItemTitleProps = {
+  itemId: string;
   title: string;
   onSave: (title: string) => Promise<boolean>;
 };
 
-export function ItemTitle({ title, onSave }: ItemTitleProps) {
-  const { text, setText, reset, commit } = useTextDraft(title, (next) => onSave(next.trim()));
+export function ItemTitle({ itemId, title, onSave }: ItemTitleProps) {
+  const { text, setText, reset, commit } = useTextDraft(`${itemId}:title`, title, (next) => onSave(next.trim()));
 
   return (
     <div className="rounded-[18px] bg-warm-section-spend p-4">

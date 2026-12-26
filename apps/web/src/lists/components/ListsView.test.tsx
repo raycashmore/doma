@@ -157,6 +157,42 @@ describe('items', () => {
     expect(field.value).toBe('Flour');
   });
 
+  it('names every item when several adds fail together', async () => {
+    const save = deferred<void>();
+    const store = createSampleStore();
+    vi.spyOn(store, 'createItem').mockImplementation(() => save.promise.then(rejected));
+    renderLists({ store });
+    const field = await screen.findByRole('textbox', { name: 'Add an item' });
+    for (const title of ['Eggs', 'Flour']) {
+      fireEvent.change(field, { target: { value: title } });
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    }
+    save.resolve();
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/Eggs.*Flour/));
+  });
+
+  it('reports a failed add after another list has been opened, and drops older errors', async () => {
+    const save = deferred<void>();
+    const store = createSampleStore();
+    vi.spyOn(store, 'completeItem').mockImplementation(rejected);
+    vi.spyOn(store, 'createItem').mockImplementation(() => save.promise.then(rejected));
+    renderLists({ store });
+    fireEvent.click(await button('Mark Milk complete'));
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Personal' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Open Home reset list' }));
+    await button('Open details for Fold laundry');
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Add an item' }), { target: { value: 'Eggs' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shared' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Open Weekly shop list' }));
+    await button('Open details for Milk');
+    save.resolve();
+    expect((await screen.findByRole('alert')).textContent).toContain('Unable to add Eggs');
+  });
+
   it('reviews a pasted list before adding it', async () => {
     renderLists();
     const field = await screen.findByRole('textbox', { name: 'Add an item' });
@@ -211,13 +247,45 @@ describe('item details', () => {
 
     fireEvent.change(notes, { target: { value: 'Two litres' } });
     fireEvent.blur(notes);
-    expect((await screen.findByRole('alert')).textContent).toBe('Unable to save notes.');
+    expect((await screen.findByRole('alert')).textContent).toBe('Unable to save the notes for Milk.');
     expect(notes.value).toBe('Two litres');
 
     fireEvent.blur(notes);
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     expect(save).toHaveBeenCalledTimes(2);
     expect(notes.value).toBe('Two litres');
+  });
+
+  it.each([
+    ['the close button', () => fireEvent.click(screen.getByRole('button', { name: 'Close item details' }))],
+    ['escape', () => fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))]
+  ])('closing with %s saves a note, and a later rejection says so and keeps the text', async (_, close) => {
+    const save = deferred<void>();
+    const store = createSampleStore();
+    vi.spyOn(store, 'setItemNotes').mockImplementation(() => save.promise.then(rejected));
+    renderLists({ store });
+    fireEvent.click(await button('Open details for Milk'));
+    const notes = screen.getByRole('textbox', { name: 'Notes' });
+    notes.focus();
+    fireEvent.change(notes, { target: { value: 'Two litres' } });
+    close();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    save.resolve();
+    expect((await screen.findByRole('alert')).textContent).toBe('Unable to save the notes for Milk.');
+    fireEvent.click(await button('Open details for Milk'));
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' }).value).toBe('Two litres');
+  });
+
+  it('shows a rejected completion inside the open details', async () => {
+    const store = createSampleStore();
+    vi.spyOn(store, 'completeItem').mockImplementation(rejected);
+    renderLists({ store });
+    fireEvent.click(await button('Open details for Milk'));
+    const details = within(screen.getByRole('dialog', { name: 'Item details' }));
+    fireEvent.click(details.getByRole('button', { name: 'Complete' }));
+    expect((await details.findByRole('alert')).textContent).toBe('Unable to update Milk.');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
   });
 
   it('ignores an emptied title', async () => {
@@ -268,6 +336,19 @@ describe('grouping', () => {
 
     groupBy('Manual order');
     expect(await button('Drag to reorder Milk')).toBeTruthy();
+  });
+
+  it('keeps a group collapsed after visiting another list', async () => {
+    renderLists();
+    await button('Drag to reorder Milk');
+    groupBy('Aisle');
+    fireEvent.click(await button(/^Dairy/));
+    fireEvent.click(screen.getByRole('button', { name: 'Personal' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Open Home reset list' }));
+    await button('Open details for Fold laundry');
+    fireEvent.click(screen.getByRole('button', { name: 'Shared' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Open Weekly shop list' }));
+    expect((await button(/^Dairy/)).getAttribute('aria-expanded')).toBe('false');
   });
 
   it('uses manual order when the grouping property has been removed', async () => {
@@ -330,6 +411,22 @@ describe('list settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect((await screen.findByRole('alert')).textContent).toBe('Unable to save property.');
     expect(name.value).toBe('Section');
+  });
+
+  it('creates one property when the form is submitted twice', async () => {
+    const save = deferred<void>();
+    const store = createSampleStore();
+    const create = vi.spyOn(store, 'createProperty').mockImplementation(() => save.promise);
+    renderLists({ store });
+    fireEvent.click(await button('List settings'));
+    fireEvent.click(await button('Add property'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'New property name' }), { target: { value: 'Shop' } });
+    const submit = within(screen.getByRole('form', { name: 'Add property' })).getByRole('button', {
+      name: 'Add property'
+    });
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
   it('adds a select property and removes another after confirmation', async () => {

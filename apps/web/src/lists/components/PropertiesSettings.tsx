@@ -4,7 +4,7 @@ import { AddPropertyForm } from './AddPropertyForm';
 import { PropertyEditForm } from './PropertyEditForm';
 import { PropertyRow } from './PropertyRow';
 import type { ListStore } from '../store/listStore';
-import type { useSaveAction } from '../useSaveAction';
+import type { SaveAction } from '../useSaveAction';
 import type { VisibleListProperty } from '../types';
 import { SortableList } from '@/components/SortableList';
 
@@ -12,7 +12,7 @@ type PropertiesSettingsProps = {
   store: ListStore;
   listPublicId: string;
   properties: Array<VisibleListProperty>;
-  run: ReturnType<typeof useSaveAction>['run'];
+  run: SaveAction['run'];
 };
 
 export function PropertiesSettings({ store, listPublicId, properties, run }: PropertiesSettingsProps) {

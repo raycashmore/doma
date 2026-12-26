@@ -1,20 +1,21 @@
 import { Trash2 } from 'lucide-react';
 
-import { useSaveAction } from '../useSaveAction';
 import { CategorisationSettings } from './CategorisationSettings';
 import { DefaultListSetting } from './DefaultListSetting';
 import { PropertiesSettings } from './PropertiesSettings';
 import type { ListStore } from '../store/listStore';
+import type { SaveAction } from '../useSaveAction';
 import type { VisibleListItemsResult } from '../types';
 
 type ListSettingsProps = {
   store: ListStore;
   data: VisibleListItemsResult;
+  saves: SaveAction;
   onDeleteList: () => void;
 };
 
-export function ListSettings({ store, data, onDeleteList }: ListSettingsProps) {
-  const { error, run } = useSaveAction();
+export function ListSettings({ store, data, saves, onDeleteList }: ListSettingsProps) {
+  const { error, run } = saves;
   const selectProperties = data.properties.filter((property) => property.type === 'select');
   const configured = selectProperties.find((property) => property.categorisationInstruction);
 

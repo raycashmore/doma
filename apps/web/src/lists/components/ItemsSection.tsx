@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import { groupActiveItemsByProperty } from '../grouping';
 import { summarizeItemValues } from '../propertyValues';
 import { useAutoCategorise } from '../useAutoCategorise';
@@ -8,7 +6,7 @@ import { ItemGroup } from './ItemGroup';
 import { ItemRow } from './ItemRow';
 import { ItemsToolbar } from './ItemsToolbar';
 import type { ListStore } from '../store/listStore';
-import type { useSaveAction } from '../useSaveAction';
+import type { SaveAction } from '../useSaveAction';
 import type { VisibleListItem, VisibleListItemsResult } from '../types';
 import { DragHandle } from '@/components/DragHandle';
 import { SortableList } from '@/components/SortableList';
@@ -16,11 +14,13 @@ import { SortableList } from '@/components/SortableList';
 type ItemsSectionProps = {
   store: ListStore;
   data: VisibleListItemsResult;
-  run: ReturnType<typeof useSaveAction>['run'];
+  run: SaveAction['run'];
+  collapsedGroups: ReadonlySet<string>;
   openItemId: string | null;
+  onToggleGroup: (key: string) => void;
   onOpenItem: (item: VisibleListItem) => void;
   onToggleComplete: (item: VisibleListItem) => void;
-  onDeleteItem: (item: VisibleListItem) => void;
+  onDeleteItem: (item: VisibleListItem) => Promise<boolean>;
 };
 
 const rowsClassName = 'flex min-w-0 flex-col divide-y divide-warm-border/60';
@@ -29,25 +29,18 @@ export function ItemsSection({
   store,
   data,
   run,
+  collapsedGroups,
   openItemId,
+  onToggleGroup,
   onOpenItem,
   onToggleComplete,
   onDeleteItem
 }: ItemsSectionProps) {
   const { list, properties, activeItems, completedItems } = data;
-  const categorisation = useAutoCategorise(store, data);
-  const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(new Set());
+  const categorisation = useAutoCategorise(store, data, run);
 
   // A saved grouping can name a property that has since been removed. The list then uses manual order.
   const groupedBy = properties.find((property) => property._id === store.activeGroupingPropertyId);
-
-  function toggleGroup(key: string) {
-    setCollapsedGroups((current) => {
-      const next = new Set(current);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
-  }
 
   function renderRow(item: VisibleListItem, isReorderable = false) {
     return (
@@ -79,7 +72,7 @@ export function ItemsSection({
                 label={group.label}
                 count={group.items.length}
                 isCollapsed={collapsedGroups.has(key)}
-                onToggle={() => toggleGroup(key)}
+                onToggle={() => onToggleGroup(key)}
               >
                 <ul className={rowsClassName}>
                   {group.items.map((item) => (
@@ -130,11 +123,6 @@ export function ItemsSection({
           void run(() => store.clearCompleted({ listPublicId: list.publicId }), 'Unable to clear completed items.')
         }
       />
-      {categorisation.error ? (
-        <p role="alert" className="mt-2 px-4 text-sm text-warm-accent">
-          {categorisation.error}
-        </p>
-      ) : null}
       <div className="md:min-h-0 md:flex-1 md:overflow-y-auto">
         {renderActiveItems()}
         {completedItems.length ? (

@@ -6,7 +6,6 @@ export type PasteEntry = {
 export type ParsedPaste = {
   entries: Array<PasteEntry>;
   items: Array<string>;
-  headings: Array<string>;
 };
 
 // Leading list markers: checkbox glyphs, bullets, and numbered prefixes.
@@ -38,8 +37,7 @@ function normalizeLine(line: string): string {
 function fromEntries(entries: Array<PasteEntry>): ParsedPaste {
   return {
     entries,
-    items: entries.filter((entry) => entry.kind === 'item').map((entry) => entry.text),
-    headings: entries.filter((entry) => entry.kind === 'heading').map((entry) => entry.text)
+    items: entries.filter((entry) => entry.kind === 'item').map((entry) => entry.text)
   };
 }
 

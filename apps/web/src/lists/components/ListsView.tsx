@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
+import { TextDraftsContext } from '../textDraftsContext';
 import { useListRouting } from '../useListRouting';
+import { useSaveAction } from '../useSaveAction';
 import { ListDialog } from './ListDialog';
 import { ListSwitcher } from './ListSwitcher';
 import { ListUnavailable } from './ListUnavailable';
@@ -9,6 +11,7 @@ import { ListsSidebar } from './ListsSidebar';
 import { NoLists } from './NoLists';
 import { WorkspacePlaceholder } from './WorkspacePlaceholder';
 import type { ListStore, ListVisibility } from '../store/listStore';
+import type { TextDrafts } from '../textDraftsContext';
 import type { ListDialogState } from './ListDialog';
 import { StartupPlaceholder } from '@/components/StartupPlaceholder';
 
@@ -23,7 +26,17 @@ export function ListsView({ store, publicId }: ListsViewProps) {
   const [chosenTab, setChosenTab] = useState<{ publicId: string | null; tab: ListVisibility } | null>(null);
   const [dialog, setDialog] = useState<ListDialogState | null>(null);
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(new Set());
+  const drafts = useState<TextDrafts>({});
+  const saves = useSaveAction();
+  const [savesPublicId, setSavesPublicId] = useState(publicId);
   useListRouting(store, publicId);
+
+  // Opening another list drops the last one's error. A save still running can report its own later.
+  if (savesPublicId !== publicId) {
+    setSavesPublicId(publicId);
+    saves.clearError();
+  }
 
   if (!lists) return <StartupPlaceholder message="Loading lists…" />;
 
@@ -40,6 +53,14 @@ export function ListsView({ store, publicId }: ListsViewProps) {
     onCreate: () => setDialog({ kind: 'create', visibility: tab })
   };
 
+  function toggleGroup(key: string) {
+    setCollapsedGroups((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
+
   function renderWorkspace() {
     if (!publicId) return lists?.length ? <WorkspacePlaceholder /> : <NoLists onCreate={picker.onCreate} />;
     if (selected === undefined) return <WorkspacePlaceholder />;
@@ -49,6 +70,9 @@ export function ListsView({ store, publicId }: ListsViewProps) {
         key={publicId}
         store={store}
         data={selected}
+        saves={saves}
+        collapsedGroups={collapsedGroups}
+        onToggleGroup={toggleGroup}
         onOpenSwitcher={() => setIsSwitcherOpen(true)}
         onDeleteList={() => setDialog({ kind: 'delete', list: selected.list })}
       />
@@ -67,7 +91,7 @@ export function ListsView({ store, publicId }: ListsViewProps) {
         aria-label={selected?.list.name ?? 'List'}
         className="min-w-0 flex-1 rounded-[28px] border border-warm-border bg-warm-bg-card p-3 shadow-[0_18px_44px_rgb(20_17_12_/_10%)] md:flex md:min-h-0 md:flex-col md:p-5"
       >
-        {renderWorkspace()}
+        <TextDraftsContext value={drafts}>{renderWorkspace()}</TextDraftsContext>
       </section>
 
       {isSwitcherOpen ? (

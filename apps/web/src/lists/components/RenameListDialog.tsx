@@ -30,7 +30,7 @@ export function RenameListDialog({ list, renameList, onDismiss }: RenameListDial
         }}
       >
         <input
-          autoFocus
+          data-initial-focus
           value={name}
           aria-label="List name"
           className="w-full rounded-2xl border border-warm-border bg-warm-bg px-4 py-3 text-base md:text-sm"

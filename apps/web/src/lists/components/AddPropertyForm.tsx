@@ -16,10 +16,14 @@ export function AddPropertyForm({ onCreate, onCancel }: AddPropertyFormProps) {
   const [name, setName] = useState('');
   const [type, setType] = useState<PropertyType>('text');
   const [optionsText, setOptionsText] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
   const options = type === 'select' ? parsePropertyOptions(optionsText) : undefined;
 
   async function create() {
-    if (!(await onCreate({ name, type, options }))) return;
+    setIsSaving(true);
+    const saved = await onCreate({ name, type, options });
+    setIsSaving(false);
+    if (!saved) return;
     setName('');
     setType('text');
     setOptionsText('');
@@ -76,7 +80,7 @@ export function AddPropertyForm({ onCreate, onCancel }: AddPropertyFormProps) {
       <button
         type="submit"
         className="rounded-full bg-warm-text-primary px-4 py-2 text-sm font-bold text-warm-text-on-dark disabled:opacity-60"
-        disabled={!name.trim() || options?.length === 0}
+        disabled={isSaving || !name.trim() || options?.length === 0}
       >
         Add property
       </button>

@@ -138,9 +138,20 @@ test.describe('on desktop', () => {
     await expect(itemTitles(page)).toHaveText(['Bananas', 'Milk', 'Bread']);
   });
 
+  test('a new list opens ready for its name to be typed', async ({ page }) => {
+    await page.goto('/lists/l/weekly-shop/weekly-shop');
+    await page.getByRole('button', { name: 'New list' }).click();
+    await expect(page.getByRole('textbox', { name: 'List name' })).toBeFocused();
+  });
+
   test('closing details returns focus to the item that opened them', async ({ page }) => {
     await page.goto('/lists/l/weekly-shop/weekly-shop');
     await page.getByRole('button', { name: 'Open details for Milk' }).click();
+    await page.getByRole('button', { name: 'Close item details' }).click();
+    await expect(page.getByRole('button', { name: 'Open details for Milk' })).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await page.getByRole('textbox', { name: 'Notes' }).fill('Two litres');
     await page.getByRole('button', { name: 'Close item details' }).click();
     await expect(page.getByRole('button', { name: 'Open details for Milk' })).toBeFocused();
   });
@@ -199,7 +210,7 @@ test.describe('on a phone', () => {
     await expect(properties(page).getByRole('listitem')).toHaveText([/Priority/, /Due date/, /Aisle/]);
   });
 
-  test('escape saves a note being typed before the sheet closes', async ({ page }) => {
+  test('escape closes the sheet and keeps the note being typed', async ({ page }) => {
     await page.goto('/lists/l/weekly-shop/weekly-shop');
     await page.getByRole('button', { name: 'Open details for Milk' }).tap();
     await page.getByRole('textbox', { name: 'Notes' }).fill('Two litres');

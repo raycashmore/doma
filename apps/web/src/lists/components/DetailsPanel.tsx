@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Dialog } from '@/components/Dialog';
+import { leaveField } from '@/components/leaveField';
 import { useMediaQuery } from '@/components/useMediaQuery';
 
 type DetailsPanelProps = {
@@ -28,7 +29,10 @@ export function DetailsPanel({ label, onDismiss, children }: DetailsPanelProps) 
             type="button"
             aria-label={`Close ${label.toLowerCase()}`}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-warm-bg-dark text-warm-text-on-dark"
-            onClick={onDismiss}
+            onClick={() => {
+              leaveField();
+              onDismiss();
+            }}
           >
             <X size={16} aria-hidden="true" />
           </button>

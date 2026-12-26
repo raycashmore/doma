@@ -76,8 +76,9 @@ For visual work without a Clerk session, run `pnpm --filter lists dev:no-auth`.
 - **Reordering:** `SortableList` with a `DragHandle` in each row handles mouse, touch and keyboard. Its
   `onMove` must change the order straight away, or the row jumps back before it moves.
 - **Dialogs and sheets:** `Dialog` wraps the native element and is open for as long as it is mounted.
-- **Failed saves:** `useSaveAction` runs a save and keeps the message for the screen. Typed text stays
-  in its field until it has saved.
+- **Failed saves:** `ListsView` holds one `useSaveAction` for the open list, so a failure still shows after
+  the panel that caused it has closed. It also holds unsaved titles and notes (`useTextDraft`), which are
+  there when the item is opened again.
 
 ## Meals
 

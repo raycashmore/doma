@@ -9,7 +9,7 @@ pnpm --filter meals dev:no-auth
 pnpm --filter web dev:no-auth
 ```
 
-These scripts start the apps with `VITE_CLERK_PUBLISHABLE_KEY` unset, which makes `@repo/shell`'s `AuthGate` pass through in local development. Budget, Meals and the new web app then show generic fixture data, not the local database.
+These scripts start the apps with `VITE_CLERK_PUBLISHABLE_KEY` unset, which skips the sign-in gate in local development. Budget, Meals and the new web app then show generic fixture data, not the local database.
 
 Another dev server may already hold an app's port, and Vite then picks the next free one. Open the
 `Local:` URL the server prints, not the port in the script.

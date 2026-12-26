@@ -38,7 +38,7 @@ export function CreateListDialog({ initialVisibility, createList, onDismiss }: C
       >
         <VisibilityTabs label="Who can see it" value={visibility} onChange={setVisibility} />
         <input
-          autoFocus
+          data-initial-focus
           value={name}
           aria-label="List name"
           placeholder="New list name"

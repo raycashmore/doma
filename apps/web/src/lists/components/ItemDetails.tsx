@@ -1,30 +1,32 @@
 import { Check, Trash2 } from 'lucide-react';
 
 import { findPropertyValue } from '../propertyValues';
-import { useSaveAction } from '../useSaveAction';
 import { ItemNotes } from './ItemNotes';
 import { ItemTitle } from './ItemTitle';
 import { PropertyValue } from './PropertyValue';
 import type { ListStore } from '../store/listStore';
+import type { SaveAction } from '../useSaveAction';
 import type { VisibleListItem, VisibleListProperty } from '../types';
 
 type ItemDetailsProps = {
   store: ListStore;
   item: VisibleListItem;
   properties: Array<VisibleListProperty>;
+  saves: SaveAction;
   onToggleComplete: () => void;
   onDelete: () => void;
 };
 
-export function ItemDetails({ store, item, properties, onToggleComplete, onDelete }: ItemDetailsProps) {
-  const { error, run } = useSaveAction();
+export function ItemDetails({ store, item, properties, saves, onToggleComplete, onDelete }: ItemDetailsProps) {
+  const { error, run } = saves;
   const itemId = item._id;
 
   return (
     <div className="flex flex-1 flex-col gap-4">
       <ItemTitle
+        itemId={itemId}
         title={item.title}
-        onSave={(title) => run(() => store.renameItem({ itemId, title }), 'Unable to rename item.')}
+        onSave={(title) => run(() => store.renameItem({ itemId, title }), `Unable to rename ${item.title}.`)}
       />
       {error ? (
         <p role="alert" className="text-sm text-warm-accent">
@@ -32,8 +34,11 @@ export function ItemDetails({ store, item, properties, onToggleComplete, onDelet
         </p>
       ) : null}
       <ItemNotes
+        itemId={itemId}
         notes={item.notes ?? ''}
-        onSave={(notes) => run(() => store.setItemNotes({ itemId, notes }), 'Unable to save notes.')}
+        onSave={(notes) =>
+          run(() => store.setItemNotes({ itemId, notes }), `Unable to save the notes for ${item.title}.`)
+        }
       />
       <div>
         {properties.map((property) => (
@@ -42,10 +47,16 @@ export function ItemDetails({ store, item, properties, onToggleComplete, onDelet
             property={property}
             value={findPropertyValue(item, property._id)}
             onSave={(value) =>
-              run(() => store.setPropertyValue({ itemId, propertyId: property._id, value }), 'Unable to save value.')
+              run(
+                () => store.setPropertyValue({ itemId, propertyId: property._id, value }),
+                `Unable to save ${property.name} for ${item.title}.`
+              )
             }
             onClear={() =>
-              run(() => store.clearPropertyValue({ itemId, propertyId: property._id }), 'Unable to clear value.')
+              run(
+                () => store.clearPropertyValue({ itemId, propertyId: property._id }),
+                `Unable to clear ${property.name} for ${item.title}.`
+              )
             }
           />
         ))}

@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { Check, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { VisibleListItem } from '../types';
@@ -12,11 +13,18 @@ type ItemRowProps = {
   handle: ReactNode;
   onToggleComplete: () => void;
   onOpen: () => void;
-  onDelete: () => void;
+  onDelete: () => Promise<boolean>;
 };
 
 export function ItemRow({ item, valueSummary, isOpen, handle, onToggleComplete, onOpen, onDelete }: ItemRowProps) {
   const isCompleted = item.completedAt !== undefined;
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  async function remove() {
+    setIsDeleting(true);
+    await onDelete();
+    setIsDeleting(false);
+  }
 
   return (
     <div
@@ -63,7 +71,8 @@ export function ItemRow({ item, valueSummary, isOpen, handle, onToggleComplete, 
         type="button"
         aria-label={`Delete ${item.title}`}
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-warm-accent opacity-0 transition-opacity hover:bg-warm-section-spend focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:hidden"
-        onClick={onDelete}
+        disabled={isDeleting}
+        onClick={() => void remove()}
       >
         <Trash2 size={15} aria-hidden="true" />
       </button>

@@ -1,12 +1,13 @@
 import { useTextDraft } from '../useTextDraft';
 
 type ItemNotesProps = {
+  itemId: string;
   notes: string;
   onSave: (notes: string) => Promise<boolean>;
 };
 
-export function ItemNotes({ notes, onSave }: ItemNotesProps) {
-  const { text, setText, commit } = useTextDraft(notes, onSave);
+export function ItemNotes({ itemId, notes, onSave }: ItemNotesProps) {
+  const { text, setText, commit } = useTextDraft(`${itemId}:notes`, notes, onSave);
 
   return (
     <label className="block rounded-[16px] border border-warm-border bg-warm-bg-card p-4">

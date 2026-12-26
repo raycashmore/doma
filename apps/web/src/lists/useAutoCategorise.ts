@@ -1,7 +1,10 @@
+import { useState } from 'react';
+
+import { ExplainedError } from './describeError';
 import { findPropertyValue } from './propertyValues';
-import { useSaveAction } from './useSaveAction';
 import type { AutoCategorisationResult, ListStore } from './store/listStore';
 import type { VisibleListItemsResult } from './types';
+import type { SaveAction } from './useSaveAction';
 
 function explain(result: AutoCategorisationResult) {
   if (result.status === 'failed') {
@@ -18,8 +21,12 @@ function explain(result: AutoCategorisationResult) {
 }
 
 /** Fills in the list's AI categorisation property for items without one, then groups by it. */
-export function useAutoCategorise(store: ListStore, { list, properties, activeItems }: VisibleListItemsResult) {
-  const { error, setError, isPending, run } = useSaveAction();
+export function useAutoCategorise(
+  store: ListStore,
+  { list, properties, activeItems }: VisibleListItemsResult,
+  run: SaveAction['run']
+) {
+  const [isPending, setIsPending] = useState(false);
   const property = properties.find(
     (entry) => entry.type === 'select' && entry.categorisationInstruction && entry.options?.length
   );
@@ -27,14 +34,20 @@ export function useAutoCategorise(store: ListStore, { list, properties, activeIt
 
   async function start() {
     if (!property) return;
+    setIsPending(true);
     await run(async () => {
       const result = await store.autoCategoriseUnassigned({ listPublicId: list.publicId });
-      setError(explain(result));
+      const problem = explain(result);
+      if (problem) throw new ExplainedError(problem);
       if (result.status === 'applied' && result.assignmentCount > 0) {
-        await store.setActiveGroupingProperty({ listPublicId: list.publicId, propertyId: property._id });
+        await run(
+          () => store.setActiveGroupingProperty({ listPublicId: list.publicId, propertyId: property._id }),
+          'Unable to save the grouping preference.'
+        );
       }
     }, 'Unable to categorise items.');
+    setIsPending(false);
   }
 
-  return { property, unassignedCount, error, isPending, start };
+  return { property, unassignedCount, isPending, start };
 }

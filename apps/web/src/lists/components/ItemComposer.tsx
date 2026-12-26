@@ -2,18 +2,20 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import { parsePastedItems } from '../pasteParser';
-import { useSaveAction } from '../useSaveAction';
 import { PastePreviewDialog } from './PastePreviewDialog';
 import type { PasteEntry } from '../pasteParser';
 import type { ListCommands } from '../store/listStore';
+import type { SaveAction } from '../useSaveAction';
 
-type ItemComposerProps = Pick<ListCommands, 'createItem' | 'createItems'> & { listPublicId: string };
+type ItemComposerProps = Pick<ListCommands, 'createItem' | 'createItems'> & {
+  listPublicId: string;
+  run: SaveAction['run'];
+};
 
-export function ItemComposer({ listPublicId, createItem, createItems }: ItemComposerProps) {
+export function ItemComposer({ listPublicId, createItem, createItems, run }: ItemComposerProps) {
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState<Array<string>>([]);
   const [pasted, setPasted] = useState<Array<PasteEntry> | null>(null);
-  const { error, run } = useSaveAction();
 
   // The field clears at once, so the next item can be typed while this one saves.
   async function addItem(title: string) {
@@ -62,11 +64,6 @@ export function ItemComposer({ listPublicId, createItem, createItems }: ItemComp
           className="mt-2 px-4 text-sm text-warm-text-secondary animate-in fade-in fill-mode-backwards delay-1000"
         >
           Adding {saving.join(', ')}…
-        </p>
-      ) : null}
-      {error ? (
-        <p role="alert" className="mt-2 px-4 text-sm text-warm-accent">
-          {error}
         </p>
       ) : null}
       {pasted ? (

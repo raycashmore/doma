@@ -13,6 +13,13 @@ type PropertyRowProps = {
 
 export function PropertyRow({ property, onEdit, onRemove }: PropertyRowProps) {
   const [isConfirming, setIsConfirming] = useState(false);
+  const [isRemoving, setIsRemoving] = useState(false);
+
+  async function remove() {
+    setIsRemoving(true);
+    await onRemove();
+    setIsRemoving(false);
+  }
 
   return (
     <div className="py-3">
@@ -52,8 +59,9 @@ export function PropertyRow({ property, onEdit, onRemove }: PropertyRowProps) {
             </button>
             <button
               type="button"
-              className="flex-1 rounded-full bg-warm-accent px-3 py-2 font-bold text-warm-text-on-dark"
-              onClick={() => void onRemove()}
+              className="flex-1 rounded-full bg-warm-accent px-3 py-2 font-bold text-warm-text-on-dark disabled:opacity-60"
+              disabled={isRemoving}
+              onClick={() => void remove()}
             >
               Confirm remove
             </button>
