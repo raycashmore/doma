@@ -73,7 +73,7 @@ the webhook never writes there. If the choices differ, or nothing fits, the requ
 adds nothing: name an existing shared list, or set `createList`. `groceries` and `inbox`, in any
 case, are keywords, not list names.
 
-New items join the end of the list. Lists that sort items into categories sort them as usual, and
+New items join the top of the list, in the order sent. Lists that sort items into categories sort them as usual, and
 the list widgets refresh. No alert is sent.
 
 ## Responses

@@ -328,7 +328,7 @@ describe('readVisibleListItemsByPublicId', () => {
 });
 
 describe('createListItem', () => {
-  it('creates a new active item at the end of the active list', async () => {
+  it('creates a new active item at the top of the active list', async () => {
     const { ctx, insertedRows } = createItemsCtx({ subject: 'user_b' }, [sharedList], [activeItemA, completedItem]);
     vi.spyOn(Date, 'now').mockReturnValue(200);
 
@@ -341,7 +341,7 @@ describe('createListItem', () => {
       _id: 'new_item_id',
       listId: sharedList._id,
       title: 'Milk',
-      sortOrder: 1,
+      sortOrder: -1,
       createdAt: 200,
       updatedAt: 200
     });
@@ -350,7 +350,7 @@ describe('createListItem', () => {
       {
         listId: sharedList._id,
         title: 'Milk',
-        sortOrder: 1,
+        sortOrder: -1,
         createdAt: 200,
         updatedAt: 200
       }
@@ -370,7 +370,7 @@ describe('createListItem', () => {
 });
 
 describe('createListItems', () => {
-  it('appends every title after the active items with contiguous sort order', async () => {
+  it('puts every title above the active items in the order given', async () => {
     const { ctx, insertedRows } = createItemsCtx({ subject: 'user_b' }, [sharedList], [activeItemA, completedItem]);
     vi.spyOn(Date, 'now').mockReturnValue(200);
 
@@ -380,32 +380,16 @@ describe('createListItems', () => {
         titles: ['  eggs  ', 'bread', 'milk']
       })
     ).resolves.toMatchObject([
-      { _id: 'new_item_id', title: 'eggs', sortOrder: 1 },
-      { _id: 'new_item_id', title: 'bread', sortOrder: 2 },
-      { _id: 'new_item_id', title: 'milk', sortOrder: 3 }
+      { _id: 'new_item_id', title: 'eggs', sortOrder: -3 },
+      { _id: 'new_item_id', title: 'bread', sortOrder: -2 },
+      { _id: 'new_item_id', title: 'milk', sortOrder: -1 }
     ]);
 
     expect(insertedRows).toEqual([
-      { listId: sharedList._id, title: 'eggs', sortOrder: 1, createdAt: 200, updatedAt: 200 },
-      { listId: sharedList._id, title: 'bread', sortOrder: 2, createdAt: 200, updatedAt: 200 },
-      { listId: sharedList._id, title: 'milk', sortOrder: 3, createdAt: 200, updatedAt: 200 }
+      { listId: sharedList._id, title: 'eggs', sortOrder: -3, createdAt: 200, updatedAt: 200 },
+      { listId: sharedList._id, title: 'bread', sortOrder: -2, createdAt: 200, updatedAt: 200 },
+      { listId: sharedList._id, title: 'milk', sortOrder: -1, createdAt: 200, updatedAt: 200 }
     ]);
-  });
-
-  it('continues from the highest existing sort order, not the active count', async () => {
-    // Completing or deleting items leaves gaps, so the active count would
-    // collide with existing non-zero orders. Derive from the max instead.
-    const gappedA: TestListItemRow = { ...activeItemA, _id: 'item_gap_a', sortOrder: 99 };
-    const gappedB: TestListItemRow = { ...activeItemB, _id: 'item_gap_b', sortOrder: 100 };
-    const { ctx, insertedRows } = createItemsCtx({ subject: 'user_b' }, [sharedList], [gappedA, gappedB]);
-    vi.spyOn(Date, 'now').mockReturnValue(200);
-
-    await createListItemsHandler(ctx as never, {
-      listPublicId: sharedList.publicId,
-      titles: ['eggs', 'milk']
-    });
-
-    expect(insertedRows.map((row) => row.sortOrder)).toEqual([101, 102]);
   });
 
   it('drops blank titles instead of throwing', async () => {

@@ -28,7 +28,16 @@ export type ListItemPropertyValuePatch = {
 };
 
 /**
- * The sort order for a newly added active item: one past the highest existing
+ * The sort order of the first of `count` new items placed, in their given
+ * order, above every active item. Can be negative; a reorder renumbers from 0.
+ */
+export function topActiveSortOrder(activeItems: readonly Ordered[], count: number): number {
+  if (activeItems.length === 0) return 0;
+  return Math.min(...activeItems.map((item) => item.sortOrder)) - count;
+}
+
+/**
+ * The sort order that puts a reopened item last: one past the highest existing
  * order, or 0 when there are none. Using the count instead would slot the item
  * into a gap left by completed/deleted items.
  */

@@ -1,10 +1,27 @@
 import { describe, expect, it } from 'vitest';
 
-import { markActive, markCompleted, nextActiveSortOrder, propertyValuePatch, reorderByIndex } from './transitions';
+import {
+  markActive,
+  markCompleted,
+  nextActiveSortOrder,
+  propertyValuePatch,
+  reorderByIndex,
+  topActiveSortOrder
+} from './transitions';
+
+describe('topActiveSortOrder', () => {
+  it('leaves room for every new item above the lowest existing order', () => {
+    expect(topActiveSortOrder([{ sortOrder: 5 }, { sortOrder: -1 }], 3)).toBe(-4);
+  });
+
+  it('starts an empty list at 0', () => {
+    expect(topActiveSortOrder([], 3)).toBe(0);
+  });
+});
 
 describe('nextActiveSortOrder', () => {
-  it('places a new active item one past the highest existing order, not at the active count', () => {
-    // sortOrder 5 leaves a gap after completing/deleting items; placing the new
+  it('places a reopened item one past the highest existing order, not at the active count', () => {
+    // sortOrder 5 leaves a gap after completing/deleting items; placing the
     // item at the active count (3) would slot it into the gap before order 5.
     expect(nextActiveSortOrder([{ sortOrder: 0 }, { sortOrder: 1 }, { sortOrder: 5 }])).toBe(6);
   });

@@ -1,6 +1,6 @@
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
-import { markActive, markCompleted, nextActiveSortOrder, reorderByIndex } from './transitions';
+import { markActive, markCompleted, reorderByIndex, topActiveSortOrder } from './transitions';
 
 export type ListsQueryCtx = Pick<QueryCtx, 'auth' | 'db'>;
 export type ListsMutationCtx = Pick<MutationCtx, 'auth' | 'db'>;
@@ -249,7 +249,7 @@ async function insertListItems(ctx: ListsMutationCtx, listPublicId: string, titl
   if (!visible) throw new Error('List unavailable');
 
   assertCanEditList(visible.list, visible.currentUserId);
-  return appendListItems(
+  return prependListItems(
     ctx,
     visible.list._id,
     titles.map((title) => ({ title }))
@@ -259,13 +259,15 @@ async function insertListItems(ctx: ListsMutationCtx, listPublicId: string, titl
 /** Fields a new item can start with besides its title. */
 export type ListItemDraft = { title: string; notes?: string; source?: Doc<'listItems'>['source'] };
 
-/** Appends items after the list's active items. Callers check the person may edit the list. */
-export async function appendListItems(ctx: Pick<ListsMutationCtx, 'db'>, listId: Id<'lists'>, drafts: ListItemDraft[]) {
+/** Adds items above the list's active items, keeping their given order. Callers check the person may edit the list. */
+export async function prependListItems(
+  ctx: Pick<ListsMutationCtx, 'db'>,
+  listId: Id<'lists'>,
+  drafts: ListItemDraft[]
+) {
   const now = Date.now();
-  // Continue past the highest existing active order. Using the active count
-  // would collide with existing orders once completed/deleted items leave gaps.
   const activeItems = sortActiveItems(await readListItems(ctx, listId));
-  const baseSortOrder = nextActiveSortOrder(activeItems);
+  const baseSortOrder = topActiveSortOrder(activeItems, drafts.length);
 
   const created = [];
   for (const [index, draft] of drafts.entries()) {

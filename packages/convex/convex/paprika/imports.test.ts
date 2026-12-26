@@ -42,8 +42,8 @@ describe('recordImportForUser', () => {
     expect(result).toEqual({ status: 'imported', importedUids: ['G1', 'G2'], listName: 'Shopping list' });
     const added = tables.listItems!.filter((item) => item.source === 'paprika');
     expect(added.map(({ title, notes, sortOrder }) => ({ title, notes, sortOrder }))).toEqual([
-      { title: '100g frozen spinach', notes: 'From Spinach pie', sortOrder: 5 },
-      { title: 'Milk', notes: undefined, sortOrder: 6 }
+      { title: '100g frozen spinach', notes: 'From Spinach pie', sortOrder: 2 },
+      { title: 'Milk', notes: undefined, sortOrder: 3 }
     ]);
   });
 

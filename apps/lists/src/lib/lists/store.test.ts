@@ -42,14 +42,14 @@ describe('InMemoryListStore completion', () => {
 });
 
 describe('InMemoryListStore active item order', () => {
-  it('adds a new item one past the highest active order, even after a gap forms', async () => {
+  it('adds new items above the active items, keeping a pasted list in order', async () => {
     const { store } = makeStore('weekly-shop');
-    await store.completeItem({ itemId: 'preview-item-bananas' }); // removes order 0, active now [1, 2]
+    const before = store.selected!.activeItems.map((item) => item.title);
 
     await store.createItem({ listPublicId: 'weekly-shop', title: 'Eggs' });
+    await store.createItems({ listPublicId: 'weekly-shop', titles: ['Flour', 'Sugar'] });
 
-    const eggs = store.selected!.activeItems.find((item) => item.title === 'Eggs')!;
-    expect(eggs.sortOrder).toBe(3); // max(1, 2) + 1 — not the active count (2)
+    expect(store.selected!.activeItems.map((item) => item.title)).toEqual(['Flour', 'Sugar', 'Eggs', ...before]);
   });
 
   it('reopens a completed item to the end of the active order', async () => {

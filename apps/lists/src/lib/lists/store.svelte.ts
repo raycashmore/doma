@@ -4,9 +4,9 @@ import {
   type ListItemPropertyValueInput,
   markActive,
   markCompleted,
-  nextActiveSortOrder,
   propertyValuePatch,
-  reorderByIndex
+  reorderByIndex,
+  topActiveSortOrder
 } from '@repo/convex/lists/transitions';
 import { useAction, useMutation, useQuery } from 'convex-svelte';
 
@@ -311,7 +311,7 @@ export class InMemoryListStore implements ListStore {
 
     this.#updateList(listPublicId, (current) => {
       const now = Date.now();
-      const base = nextActiveSortOrder(current.activeItems);
+      const base = topActiveSortOrder(current.activeItems, normalized.length);
       const created: VisibleListItem[] = normalized.map((title, index) => ({
         _id: `preview-item-${crypto.randomUUID()}`,
         listId: current.list._id,
@@ -321,7 +321,7 @@ export class InMemoryListStore implements ListStore {
         updatedAt: now,
         propertyValues: []
       }));
-      return { ...current, activeItems: [...current.activeItems, ...created] };
+      return { ...current, activeItems: [...created, ...current.activeItems] };
     });
   }
   async renameItem({ itemId, title }: { itemId: string; title: string }): Promise<void> {

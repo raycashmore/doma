@@ -8,7 +8,7 @@ import {
   type ListsReadCtx,
   readListItems
 } from './items';
-import { nextActiveSortOrder } from './transitions';
+import { topActiveSortOrder } from './transitions';
 
 type BotReadCtx = ListsReadCtx;
 type BotWriteCtx = ListsMutationCtx;
@@ -103,7 +103,7 @@ export type CreatedBotListItem = { _id: Id<'listItems'>; listId: Id<'lists'>; ti
 /**
  * Create title-only list items in a list the given user can edit, acting as
  * that linked user rather than relying on ctx.auth. Mirrors the in-app
- * insertion order (one past the highest active order).
+ * insertion order (above the active items, in the given order).
  */
 export async function createListItemsForUser(
   ctx: BotWriteCtx,
@@ -118,7 +118,7 @@ export async function createListItemsForUser(
   const activeItems = (await readListItems(ctx, list._id))
     .filter((item: Doc<'listItems'>) => item.completedAt === undefined)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt - b.createdAt);
-  const baseSortOrder = nextActiveSortOrder(activeItems);
+  const baseSortOrder = topActiveSortOrder(activeItems, cleaned.length);
 
   const items: CreatedBotListItem[] = [];
   for (const [index, title] of cleaned.entries()) {
