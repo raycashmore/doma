@@ -35,7 +35,7 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildConfigField("String", "DOMA_CONVEX_URL", "\"${clientConfig("domaConvexUrl")}\"")
     buildConfigField("String", "DOMA_CLERK_PUBLISHABLE_KEY", "\"${clientConfig("domaClerkPublishableKey")}\"")
-    buildConfigField("String", "DOMA_LISTS_PWA_URL", "\"${clientConfig("domaListsPwaUrl")}\"")
+    buildConfigField("String", "DOMA_BUDGET_URL", "\"${clientConfig("domaBudgetUrl")}\"")
     buildConfigField("String", "DOMA_FIREBASE_APPLICATION_ID", "\"${clientConfig("domaFirebaseApplicationId")}\"")
     buildConfigField("String", "DOMA_FIREBASE_PROJECT_ID", "\"${clientConfig("domaFirebaseProjectId")}\"")
     buildConfigField("String", "DOMA_FIREBASE_API_KEY", "\"${clientConfig("domaFirebaseApiKey")}\"")

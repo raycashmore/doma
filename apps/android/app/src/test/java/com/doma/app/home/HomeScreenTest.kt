@@ -27,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -103,11 +104,20 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `spending opens only when the budget has an address`() {
+    fun `without a budget address there is no way to open spending`() {
         showHome()
         compose.onNodeWithText("September spending").performClick()
         compose.onNodeWithText("Groceries rose.").assertExists()
         compose.onNodeWithText("Open Spending").assertDoesNotExist()
+    }
+
+    @Test
+    fun `spending opens the budget address`() {
+        showHome(budgetUrl = "https://doma.example/budget")
+        compose.onNodeWithText("September spending").performClick()
+        compose.onNodeWithText("Open Spending").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("https://doma.example/budget", shadowOf(compose.activity).nextStartedActivity.dataString)
     }
 
     @Test

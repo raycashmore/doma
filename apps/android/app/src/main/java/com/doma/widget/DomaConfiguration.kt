@@ -1,7 +1,6 @@
 package com.doma.widget
 
 import com.google.firebase.FirebaseOptions
-import java.net.URI
 
 data class DomaFirebaseConfiguration(
     val applicationId: String,
@@ -23,25 +22,18 @@ data class DomaFirebaseConfiguration(
 data class DomaConfiguration(
     val convexUrl: String,
     val clerkPublishableKey: String,
-    val listsPwaUrl: String,
+    /** The web Budget page, or null when it is not set, which leaves out Open Spending. */
+    val budgetUrl: String?,
     val firebase: DomaFirebaseConfiguration,
 ) {
     val isConfigured: Boolean
         get() = convexUrl.isNotBlank() && clerkPublishableKey.isNotBlank()
 
-    /** The web Budget, on the domain the Lists zone shares, or null without a Lists address. */
-    val budgetUrl: String?
-        get() {
-            val lists = runCatching { URI(listsPwaUrl) }.getOrNull() ?: return null
-            if (lists.scheme !in setOf("http", "https") || lists.host.isNullOrBlank()) return null
-            return "${lists.scheme}://${lists.rawAuthority}/budget"
-        }
-
     companion object {
         fun fromBuildConfig(): DomaConfiguration = DomaConfiguration(
             convexUrl = BuildConfig.DOMA_CONVEX_URL,
             clerkPublishableKey = BuildConfig.DOMA_CLERK_PUBLISHABLE_KEY,
-            listsPwaUrl = BuildConfig.DOMA_LISTS_PWA_URL,
+            budgetUrl = BuildConfig.DOMA_BUDGET_URL.ifBlank { null },
             firebase = DomaFirebaseConfiguration(
                 applicationId = BuildConfig.DOMA_FIREBASE_APPLICATION_ID,
                 projectId = BuildConfig.DOMA_FIREBASE_PROJECT_ID,

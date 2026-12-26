@@ -15,9 +15,9 @@ reopens the last list used, and choosing its tab again returns to all lists. The
 ## Local configuration
 
 Copy `config.example.properties` to `local.properties` and supply the Doma
-Convex deployment URL, Clerk publishable key, and the production Lists PWA base
-URL (for example, `https://doma.example.com/lists`), whose site also gives the Budget page
-that Open Spending opens. Do not commit
+Convex deployment URL, Clerk publishable key, and the production web
+Budget page that Open Spending opens (for example, `https://doma.example.com/budget`). Without
+that page, Open Spending is left out. Do not commit
 `local.properties`, `google-services.json`, signing keys, or service-account
 credentials. Firebase configuration is also local: application ID, project ID,
 Web API key, and sender ID. These are public client identifiers, unlike the
