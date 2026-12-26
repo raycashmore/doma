@@ -22,7 +22,7 @@
     "@repo/convex": "workspace:*",
     "@repo/pwa": "workspace:*",
     "@repo/tokens": "workspace:*",
-    "convex": "^1.46.0",
+    "convex": "^1.48.0",
     "convex-vue": "^0.1.5",
     "dotenv-cli": "^11.0.0",
     "qrcode.vue": "^3.11.0",
@@ -42,7 +42,7 @@
     "prettier": "^3.9.10",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.71.1",
-    "vite": "^8.3.4",
+    "vite": "^8.3.7",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^4.1.12",
     "vue-tsc": "^3.3.13"
