@@ -16,6 +16,7 @@ export function PropertyRow({ property, onEdit, onRemove }: PropertyRowProps) {
   const [isRemoving, setIsRemoving] = useState(false);
 
   async function remove() {
+    if (isRemoving) return;
     setIsRemoving(true);
     await onRemove();
     setIsRemoving(false);
@@ -59,8 +60,8 @@ export function PropertyRow({ property, onEdit, onRemove }: PropertyRowProps) {
             </button>
             <button
               type="button"
-              className="flex-1 rounded-full bg-warm-accent px-3 py-2 font-bold text-warm-text-on-dark disabled:opacity-60"
-              disabled={isRemoving}
+              className="flex-1 rounded-full bg-warm-accent px-3 py-2 font-bold text-warm-text-on-dark aria-disabled:opacity-60"
+              aria-disabled={isRemoving}
               onClick={() => void remove()}
             >
               Confirm remove

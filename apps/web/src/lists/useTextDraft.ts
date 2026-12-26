@@ -27,5 +27,5 @@ export function useTextDraft(field: string, saved: string, save: (text: string) 
     setDrafts((current) => (current[field] === draft ? { ...current, [field]: undefined } : current));
   }
 
-  return { text: draft ?? saved, setText, reset, commit };
+  return { text: draft ?? saved, isUnsaved: draft !== undefined && draft !== saved, setText, reset, commit };
 }

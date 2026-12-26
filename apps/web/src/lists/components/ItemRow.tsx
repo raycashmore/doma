@@ -21,6 +21,7 @@ export function ItemRow({ item, valueSummary, isOpen, handle, onToggleComplete, 
   const [isDeleting, setIsDeleting] = useState(false);
 
   async function remove() {
+    if (isDeleting) return;
     setIsDeleting(true);
     await onDelete();
     setIsDeleting(false);
@@ -71,7 +72,6 @@ export function ItemRow({ item, valueSummary, isOpen, handle, onToggleComplete, 
         type="button"
         aria-label={`Delete ${item.title}`}
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-warm-accent opacity-0 transition-opacity hover:bg-warm-section-spend focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:hidden"
-        disabled={isDeleting}
         onClick={() => void remove()}
       >
         <Trash2 size={15} aria-hidden="true" />

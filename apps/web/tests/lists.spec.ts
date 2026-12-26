@@ -221,6 +221,15 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveValue('Two litres');
   });
 
+  test('one tap on close shuts the sheet while a note is being typed', async ({ page }) => {
+    await page.goto('/lists/l/weekly-shop/weekly-shop');
+    await page.getByRole('button', { name: 'Open details for Milk' }).tap();
+    await page.getByRole('textbox', { name: 'Notes' }).fill('Two litres');
+    // Leaving the field must not move the button before the tap lands.
+    await page.getByRole('button', { name: 'Close item details' }).tap();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
   test('turning the phone keeps a note being typed', async ({ page }) => {
     await page.goto('/lists/l/weekly-shop/weekly-shop');
     await page.getByRole('button', { name: 'Open details for Milk' }).tap();

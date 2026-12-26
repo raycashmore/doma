@@ -2,6 +2,7 @@ import { Trash2 } from 'lucide-react';
 
 import { CategorisationSettings } from './CategorisationSettings';
 import { DefaultListSetting } from './DefaultListSetting';
+import { PanelError } from './PanelError';
 import { PropertiesSettings } from './PropertiesSettings';
 import type { ListStore } from '../store/listStore';
 import type { SaveAction } from '../useSaveAction';
@@ -21,14 +22,7 @@ export function ListSettings({ store, data, saves, onDeleteList }: ListSettingsP
 
   return (
     <div>
-      {error ? (
-        <p
-          role="alert"
-          className="mb-5 border-l-2 border-warm-accent bg-warm-section-spend/50 px-3 py-2 text-sm text-warm-accent"
-        >
-          {error}
-        </p>
-      ) : null}
+      <PanelError message={error} />
       <DefaultListSetting
         lists={store.lists ?? []}
         defaultPublicId={store.defaultList?.publicId ?? null}

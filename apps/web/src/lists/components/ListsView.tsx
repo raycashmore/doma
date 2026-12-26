@@ -28,7 +28,8 @@ export function ListsView({ store, publicId }: ListsViewProps) {
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(new Set());
   const drafts = useState<TextDrafts>({});
-  const saves = useSaveAction();
+  const openList = selected?.list ?? lists?.find((list) => list.publicId === publicId);
+  const saves = useSaveAction(openList?.name);
   const [savesPublicId, setSavesPublicId] = useState(publicId);
   useListRouting(store, publicId);
 
@@ -41,7 +42,6 @@ export function ListsView({ store, publicId }: ListsViewProps) {
   if (!lists) return <StartupPlaceholder message="Loading lists…" />;
 
   // Opening a list shows its own tab. A tab picked by hand lasts until another list is opened.
-  const openList = selected?.list ?? lists.find((list) => list.publicId === publicId);
   const tab = chosenTab?.publicId === publicId ? chosenTab.tab : (openList?.visibility ?? 'personal');
 
   const picker = {

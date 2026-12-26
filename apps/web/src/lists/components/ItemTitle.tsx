@@ -1,4 +1,5 @@
 import { useTextDraft } from '../useTextDraft';
+import { UnsavedText } from './UnsavedText';
 
 type ItemTitleProps = {
   itemId: string;
@@ -7,10 +8,12 @@ type ItemTitleProps = {
 };
 
 export function ItemTitle({ itemId, title, onSave }: ItemTitleProps) {
-  const { text, setText, reset, commit } = useTextDraft(`${itemId}:title`, title, (next) => onSave(next.trim()));
+  const { text, isUnsaved, setText, reset, commit } = useTextDraft(`${itemId}:title`, title, (next) =>
+    onSave(next.trim())
+  );
 
   return (
-    <div className="rounded-[18px] bg-warm-section-spend p-4">
+    <div className="group/field relative rounded-[18px] bg-warm-section-spend p-4">
       <input
         value={text}
         aria-label="Item title"
@@ -25,6 +28,7 @@ export function ItemTitle({ itemId, title, onSave }: ItemTitleProps) {
           else reset();
         }}
       />
+      {isUnsaved ? <UnsavedText label="title" onSave={() => void commit()} /> : null}
     </div>
   );
 }

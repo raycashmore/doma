@@ -78,7 +78,7 @@ For visual work without a Clerk session, run `pnpm --filter lists dev:no-auth`.
 - **Dialogs and sheets:** `Dialog` wraps the native element and is open for as long as it is mounted.
 - **Failed saves:** `ListsView` holds one `useSaveAction` for the open list, so a failure still shows after
   the panel that caused it has closed. It also holds unsaved titles and notes (`useTextDraft`), which are
-  there when the item is opened again.
+  there, marked as not saved, when the item is opened again.
 
 ## Meals
 

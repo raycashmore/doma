@@ -3,6 +3,7 @@ import { Check, Trash2 } from 'lucide-react';
 import { findPropertyValue } from '../propertyValues';
 import { ItemNotes } from './ItemNotes';
 import { ItemTitle } from './ItemTitle';
+import { PanelError } from './PanelError';
 import { PropertyValue } from './PropertyValue';
 import type { ListStore } from '../store/listStore';
 import type { SaveAction } from '../useSaveAction';
@@ -28,11 +29,7 @@ export function ItemDetails({ store, item, properties, saves, onToggleComplete, 
         title={item.title}
         onSave={(title) => run(() => store.renameItem({ itemId, title }), `Unable to rename ${item.title}.`)}
       />
-      {error ? (
-        <p role="alert" className="text-sm text-warm-accent">
-          {error}
-        </p>
-      ) : null}
+      <PanelError message={error} />
       <ItemNotes
         itemId={itemId}
         notes={item.notes ?? ''}

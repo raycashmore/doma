@@ -190,7 +190,20 @@ describe('items', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Open Weekly shop list' }));
     await button('Open details for Milk');
     save.resolve();
-    expect((await screen.findByRole('alert')).textContent).toContain('Unable to add Eggs');
+    expect((await screen.findByRole('alert')).textContent).toBe('Home reset: Unable to add Eggs. Try again.');
+  });
+
+  it('drops an error once its save succeeds, even while another save is still running', async () => {
+    const store = createSampleStore();
+    vi.spyOn(store, 'clearCompleted').mockImplementation(() => new Promise(() => {}));
+    vi.spyOn(store, 'completeItem').mockImplementationOnce(rejected);
+    renderLists({ store });
+    fireEvent.click(await button('Clear completed items'));
+    fireEvent.click(await button('Mark Milk complete'));
+    await screen.findByRole('alert');
+    fireEvent.click(await button('Mark Milk complete'));
+    await button('Mark Milk active');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('reviews a pasted list before adding it', async () => {
@@ -275,6 +288,27 @@ describe('item details', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Unable to save the notes for Milk.');
     fireEvent.click(await button('Open details for Milk'));
     expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' }).value).toBe('Two litres');
+  });
+
+  it('marks a rejected note as unsaved after its error has gone, until it is saved', async () => {
+    const store = createSampleStore();
+    vi.spyOn(store, 'setItemNotes').mockImplementationOnce(rejected);
+    renderLists({ store });
+    fireEvent.click(await button('Open details for Milk'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Two litres' } });
+    fireEvent.blur(screen.getByRole('textbox', { name: 'Notes' }));
+    await screen.findByRole('alert');
+    fireEvent.click(await button('Close item details'));
+    fireEvent.click(await button('Mark Bananas complete'));
+    await button('Mark Bananas active');
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    fireEvent.click(await button('Open details for Milk'));
+    expect(screen.getByText(/^Not saved yet/)).toBeTruthy();
+    fireEvent.click(await button('Save notes'));
+    await waitFor(() => expect(screen.queryByText(/^Not saved yet/)).toBeNull());
+    const milk = store.getSnapshot().itemsByPublicId['weekly-shop'].activeItems.find((item) => item.title === 'Milk');
+    expect(milk?.notes).toBe('Two litres');
   });
 
   it('shows a rejected completion inside the open details', async () => {
