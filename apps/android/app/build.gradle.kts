@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import java.util.Properties
 
 plugins {
@@ -84,6 +85,8 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all {
+        // Names each failed test in a quiet build too, as `pnpm gate:android` runs.
+        it.testLogging.quiet { events("failed"); exceptionFormat = TestExceptionFormat.FULL }
         it.inputs.file(rootProject.file("../../packages/convex/fixtures/noticeTextCases.json"))
         it.jvmArgs(
           "--add-opens=java.base/java.lang=ALL-UNNAMED",

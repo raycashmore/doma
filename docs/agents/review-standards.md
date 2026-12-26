@@ -9,5 +9,6 @@ For anyone reviewing a Doma diff. Report real problems; formatting and lint have
 - **`apps/android`:** apply "Review standards" in the [Android app guide](../../apps/android/README.md#review-standards).
 - **Scheduled jobs:** flag any job that removes or rewrites real data unless it ships disabled behind a
   named owner gate.
-- **Claims:** check the commit message, PR body, docs and comments against the code. Trace statements
+- **Claims:** check the commit message, PR body, docs, comments and test names against the code. A test asserts
+  everything its name says. Trace statements
   such as "as the app does" to the code they describe.

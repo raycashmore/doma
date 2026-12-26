@@ -184,7 +184,7 @@ scripts/release-apk.sh
 
 The script runs the unit tests and uses minutes since 2026-01-01 UTC as the
 version code, so each build installs over the last and keeps the sign-in and the
-widgets.
+widgets. It stops unless `domaBudgetUrl` ends in `/budget` and loads.
 
 ### Install over Wi-Fi
 
@@ -217,10 +217,10 @@ The active-item title color and marker-to-title gap use committed Kotlin output 
 
 ## Checks
 
-Run what CI runs, from this directory; `pnpm gate` skips Android:
+Run what CI runs, from anywhere in the repository; `pnpm gate` skips Android:
 
 ```sh
-./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+pnpm -w gate:android
 ```
 
 `ScreenRendersTest` draws each screen to `app/build/renders/*.png`, with the open list and the
@@ -250,6 +250,7 @@ differs from iOS, as `LargeTopAppBar`'s fixed height does, use the iOS size.
   [Matching iOS](#matching-ios). Report a difference the change does not explain.
 - Screens under the dark header use `DomaScreen`. Colours come from `MaterialTheme` or
   `DomaColors`, and text styles from `DomaTheme`.
+- A link that leaves the app has a test that taps it and checks the address it opens.
 - Live queries go through `followLiveQuery`. Changes go through `Saves`, so they land in
   order and a failure is reported.
 - An optimistic value stays until the live query confirms it or a short timeout ends, not just until the save returns.
