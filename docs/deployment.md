@@ -165,6 +165,24 @@ Set that as the Schedule Vercel project's Preview build command. If Vercel logs
 `CONVEX_DEPLOY_KEY`; check the variable's project, environment scope, branch
 scope, and redeploy after changes.
 
+### Previews of the single web app
+
+`apps/web` gets one Vercel project, `doma-web`, with Root Directory `apps/web`. The framework and build
+command come from `apps/web/vercel.json`, so set neither in the dashboard. Set only these variables, for
+Preview only:
+
+| Name                         | Value                                                  |
+| ---------------------------- | ------------------------------------------------------ |
+| `CONVEX_DEPLOY_KEY`          | Preview deploy key from the same Convex project        |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Clerk development publishable key (starts `pk_test_…`) |
+
+The build refuses any other kind of Convex key: a project-wide or production key could push a branch to
+production.
+
+Without Production variables its main address says "Doma is not configured", which keeps the new app off
+live data until the first area switches over. Each branch's preview has its own empty backend. The older
+projects' previews cannot stand in for this: Home's rewrites send every other area to the live site.
+
 For Vercel Preview on the Bot gateway, set Clerk test credentials plus the bot gateway variables from [Bot Gateway Environment](#bot-gateway-environment). Set `CONVEX_URL` to a non-production Convex deployment with the bot storage functions deployed. Set the same preview-specific `BOT_SERVICE_TOKEN` on the gateway and that deployment, and use a separate Telegram bot for preview webhooks.
 
 For Vercel Preview on the Agent API, set the variables from
