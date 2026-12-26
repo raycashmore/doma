@@ -78,12 +78,7 @@ export function ListWorkspace({
         )}
       >
         <div className="flex min-w-0 flex-col gap-4 md:min-h-0">
-          <ItemComposer
-            listPublicId={list.publicId}
-            createItem={store.createItem}
-            createItems={store.createItems}
-            run={run}
-          />
+          <ItemComposer listPublicId={list.publicId} createItems={store.createItems} run={run} />
           <ItemsSection
             store={store}
             data={data}

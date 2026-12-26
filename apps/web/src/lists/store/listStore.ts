@@ -25,7 +25,6 @@ export type ListCommands = {
   setDefaultList: (input: { publicId: string }) => Promise<void>;
   setActiveGroupingProperty: (input: { listPublicId: string; propertyId: string | null }) => Promise<void>;
 
-  createItem: (input: { listPublicId: string; title: string }) => Promise<void>;
   createItems: (input: { listPublicId: string; titles: Array<string> }) => Promise<void>;
   renameItem: (input: { itemId: string; title: string }) => Promise<void>;
   setItemNotes: (input: { itemId: string; notes: string }) => Promise<void>;

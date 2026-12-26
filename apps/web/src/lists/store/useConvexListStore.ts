@@ -26,7 +26,6 @@ export function useConvexListStore(publicId: string | null): ListStore {
   const setActiveGroupingProperty = useMutation(api.lists.preferences.setActiveGroupingProperty).withOptimisticUpdate(
     optimistic.setActiveGrouping
   );
-  const createItem = useMutation(api.lists.mutations.createListItem);
   const createItems = useMutation(api.lists.mutations.createListItems);
   const renameItem = useMutation(api.lists.mutations.renameListItem);
   const setItemNotes = useMutation(api.lists.mutations.setListItemNotes);
@@ -69,9 +68,6 @@ export function useConvexListStore(publicId: string | null): ListStore {
     },
     async setActiveGroupingProperty({ listPublicId, propertyId }) {
       await setActiveGroupingProperty({ listPublicId, propertyId: propertyId as PropertyId | null });
-    },
-    async createItem(input) {
-      await createItem(input);
     },
     async createItems(input) {
       await createItems(input);

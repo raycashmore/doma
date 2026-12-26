@@ -1,29 +1,33 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
-import { parsePastedItems } from '../pasteParser';
+import { parsePastedItems, submittedTitles } from '../pasteParser';
 import { PastePreviewDialog } from './PastePreviewDialog';
 import type { PasteEntry } from '../pasteParser';
 import type { ListCommands } from '../store/listStore';
 import type { SaveAction } from '../useSaveAction';
 
-type ItemComposerProps = Pick<ListCommands, 'createItem' | 'createItems'> & {
+type ItemComposerProps = Pick<ListCommands, 'createItems'> & {
   listPublicId: string;
   run: SaveAction['run'];
 };
 
-export function ItemComposer({ listPublicId, createItem, createItems, run }: ItemComposerProps) {
+export function ItemComposer({ listPublicId, createItems, run }: ItemComposerProps) {
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState<Array<string>>([]);
   const [pasted, setPasted] = useState<Array<PasteEntry> | null>(null);
 
   // The field clears at once, so the next item can be typed while this one saves.
-  async function addItem(title: string) {
+  async function addDraft() {
+    const titles = submittedTitles(draft);
+    if (!titles.length) return;
+    const submitted = draft.trim();
+    const names = titles.join(', ');
     setDraft('');
-    setSaving((titles) => [...titles, title]);
-    const saved = await run(() => createItem({ listPublicId, title }), `Unable to add ${title}. Try again.`);
-    setSaving((titles) => titles.toSpliced(titles.indexOf(title), 1));
-    if (!saved) setDraft((current) => current || title);
+    setSaving((current) => [...current, names]);
+    const saved = await run(() => createItems({ listPublicId, titles }), `Unable to add ${names}. Try again.`);
+    setSaving((current) => current.toSpliced(current.indexOf(names), 1));
+    if (!saved) setDraft((current) => current || submitted);
   }
 
   return (
@@ -32,7 +36,7 @@ export function ItemComposer({ listPublicId, createItem, createItems, run }: Ite
         className="flex min-w-0 items-center gap-3 rounded-2xl border border-warm-border bg-warm-bg p-3 md:px-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (draft.trim()) void addItem(draft.trim());
+          void addDraft();
         }}
       >
         <Plus size={18} aria-hidden="true" className="shrink-0 text-warm-accent" />

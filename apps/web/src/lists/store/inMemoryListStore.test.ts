@@ -21,7 +21,7 @@ describe('InMemoryListStore', () => {
 
   it('adds new items on top, keeping a pasted list in order', async () => {
     const store = createSampleStore();
-    await store.createItem({ listPublicId: 'weekly-shop', title: 'Eggs' });
+    await store.createItems({ listPublicId: 'weekly-shop', titles: ['Eggs'] });
     await store.createItems({ listPublicId: 'weekly-shop', titles: ['Flour', 'Sugar'] });
     expect(active(store).map(([title]) => title)).toEqual(['Flour', 'Sugar', 'Eggs', 'Bananas', 'Milk', 'Bread']);
   });
@@ -29,7 +29,7 @@ describe('InMemoryListStore', () => {
   it('gives two lists with the same name their own items', async () => {
     const store = createSampleStore();
     const first = await store.createList({ name: 'Camping', visibility: 'shared' });
-    await store.createItem({ listPublicId: first.publicId, title: 'Tent' });
+    await store.createItems({ listPublicId: first.publicId, titles: ['Tent'] });
     const second = await store.createList({ name: 'Camping', visibility: 'shared' });
     expect(second.slug).toBe(first.slug);
     expect(store.getSnapshot().itemsByPublicId[first.publicId].activeItems).toHaveLength(1);
@@ -49,7 +49,7 @@ describe('InMemoryListStore', () => {
   it('rejects a command for something that no longer exists', async () => {
     const store = createSampleStore();
     await expect(store.deleteItem({ itemId: 'missing' })).rejects.toThrow('List item unavailable');
-    await expect(store.createItem({ listPublicId: 'missing', title: 'X' })).rejects.toThrow('List unavailable');
+    await expect(store.createItems({ listPublicId: 'missing', titles: ['X'] })).rejects.toThrow('List unavailable');
     await expect(store.removeProperty({ propertyId: 'missing' })).rejects.toThrow('List property unavailable');
   });
 });

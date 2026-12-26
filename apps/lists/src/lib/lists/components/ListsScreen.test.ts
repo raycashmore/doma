@@ -205,6 +205,38 @@ describe('ListsScreen item header', () => {
     expect(count?.previousElementSibling?.textContent).toBe('Items');
   });
 
+  function submitItem(target: HTMLElement, text: string) {
+    const field = target.querySelector<HTMLInputElement>('input[placeholder="Add an item or paste a list..."]')!;
+    field.value = text;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    return field;
+  }
+
+  it('puts typed text back when its items cannot be added', async () => {
+    const target = await renderScreen();
+    await provideLiveData();
+    for (const mutation of mutationFunctions) mutation.mockRejectedValue(new Error('offline'));
+
+    const field = submitItem(target, 'milk, eggs');
+    await tick();
+    expect(field.value).toBe('');
+    await vi.waitFor(() => expect(field.value).toBe('milk, eggs'));
+  });
+
+  it('adds an item for each comma typed, once, and clears the field', async () => {
+    const target = await renderScreen();
+    await provideLiveData();
+
+    const field = submitItem(target, 'milk, eggs');
+    field.form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await tick();
+    expect(field.value).toBe('');
+
+    const calls = mutationFunctions.flatMap((mutation) => mutation.mock.calls);
+    expect(calls).toEqual([[{ listPublicId: 'weekly-shop', titles: ['milk', 'eggs'] }]]);
+  });
+
   it('moves a completed item immediately while the live query catches up', async () => {
     const target = await renderScreen();
     await provideLiveData();

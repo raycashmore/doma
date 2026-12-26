@@ -92,9 +92,6 @@ export class InMemoryListStore implements ListCommands {
     this.#update({ lists: moveListWithinTab(this.#snapshot.lists, { publicId, visibility, targetIndex }) });
   };
 
-  createItem: ListCommands['createItem'] = ({ listPublicId, title }) =>
-    this.createItems({ listPublicId, titles: [title] });
-
   createItems: ListCommands['createItems'] = async ({ listPublicId, titles }) => {
     const now = Date.now();
     this.#updateList(listPublicId, (current) => {

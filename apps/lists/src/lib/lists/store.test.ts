@@ -46,7 +46,7 @@ describe('InMemoryListStore active item order', () => {
     const { store } = makeStore('weekly-shop');
     const before = store.selected!.activeItems.map((item) => item.title);
 
-    await store.createItem({ listPublicId: 'weekly-shop', title: 'Eggs' });
+    await store.createItems({ listPublicId: 'weekly-shop', titles: ['Eggs'] });
     await store.createItems({ listPublicId: 'weekly-shop', titles: ['Flour', 'Sugar'] });
 
     expect(store.selected!.activeItems.map((item) => item.title)).toEqual(['Flour', 'Sugar', 'Eggs', ...before]);
@@ -108,7 +108,7 @@ describe('InMemoryListStore list lifecycle', () => {
     const { store } = makeStore(null);
 
     const first = await store.createList({ name: 'Weekly shop', visibility: 'shared' });
-    await store.createItem({ listPublicId: first.publicId, title: 'Eggs' });
+    await store.createItems({ listPublicId: first.publicId, titles: ['Eggs'] });
     const second = await store.createList({ name: 'Weekly shop', visibility: 'shared' });
 
     expect(second.publicId).not.toBe(first.publicId);
@@ -133,7 +133,9 @@ describe('InMemoryListStore parity with the backend', () => {
     const { store } = makeStore('weekly-shop');
 
     await expect(store.deleteItem({ itemId: 'missing-item' })).rejects.toThrow('List item unavailable');
-    await expect(store.createItem({ listPublicId: 'missing-list', title: 'X' })).rejects.toThrow('List unavailable');
+    await expect(store.createItems({ listPublicId: 'missing-list', titles: ['X'] })).rejects.toThrow(
+      'List unavailable'
+    );
     await expect(store.renameProperty({ propertyId: 'missing-prop', name: 'X' })).rejects.toThrow(
       'List property unavailable'
     );

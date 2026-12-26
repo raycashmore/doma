@@ -21,6 +21,10 @@ The parser uses a fixed split precedence and a single-item fallback:
 We deliberately do **not** split on commas inside a multi-line paste, and a
 single line with at most one comma stays one item.
 
+This covers pastes only. Text typed into the composer and submitted splits at every
+comma, on the web and in the phone apps, because typing "milk, eggs" is deliberate. A paste that stays
+one item lands in that field, so a pasted "Milk, 2L" also splits when it is submitted.
+
 ## Why
 
 Splitting is always a guess. Biasing toward _fewer, correct_ items beats

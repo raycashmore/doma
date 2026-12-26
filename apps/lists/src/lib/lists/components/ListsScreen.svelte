@@ -15,7 +15,7 @@
   import ListSettingsPanel from '$lib/lists/components/ListSettingsPanel.svelte';
   import ListsSidebarNav from '$lib/lists/components/ListsSidebarNav.svelte';
   import { groupActiveItemsByProperty } from '$lib/lists/grouping';
-  import { parsePastedItems, type PasteEntry } from '$lib/lists/paste-parser';
+  import { parsePastedItems, type PasteEntry, submittedTitles } from '$lib/lists/paste-parser';
   import {
     getSelectedItem,
     type PresentedList,
@@ -349,14 +349,18 @@
     }
   }
 
+  // The field clears at once, so items can be typed in a row; failed text comes back to retry.
   async function handleCreateItem() {
-    if (!selectedRow?.publicId) return;
+    const submitted = itemDraft.trim();
+    const titles = submittedTitles(submitted);
+    if (!selectedRow?.publicId || titles.length === 0) return;
     itemMutationError = null;
+    itemDraft = '';
 
     try {
-      await store.createItem({ listPublicId: selectedRow.publicId, title: itemDraft });
-      itemDraft = '';
+      await store.createItems({ listPublicId: selectedRow.publicId, titles });
     } catch (error) {
+      itemDraft ||= submitted;
       itemMutationError = describeError(error, 'Unable to add item.');
     }
   }

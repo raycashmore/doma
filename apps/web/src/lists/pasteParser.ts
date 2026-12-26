@@ -85,3 +85,15 @@ export function parsePastedItems(text: string): ParsedPaste {
 
   return fromEntries([{ kind: 'item', text: trimmed }]);
 }
+
+/**
+ * What the add field adds when submitted: one item per line and per comma, so "milk, eggs" adds two.
+ * Unlike a paste, a single comma splits too, because typing a list is deliberate. The phone apps have
+ * the same rule in `SubmittedItems`; keep them in step.
+ */
+export function submittedTitles(text: string): Array<string> {
+  return parsePastedItems(text)
+    .entries.flatMap((entry) => entry.text.split(','))
+    .map((title) => title.trim())
+    .filter((title) => title.length > 0);
+}

@@ -132,21 +132,33 @@ describe('items', () => {
     expect(titles[0]?.textContent).toBe('Eggs');
   });
 
+  it('adds an item for each comma, in the order typed', async () => {
+    renderLists();
+    const field = await screen.findByRole('textbox', { name: 'Add an item' });
+    fireEvent.change(field, { target: { value: 'Eggs, Flour' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await button('Open details for Eggs');
+    const titles = within(screen.getByRole('list', { name: 'Active items' })).getAllByRole('button', {
+      name: /^Open details/
+    });
+    expect(titles.slice(0, 2).map((title) => title.textContent)).toEqual(['Eggs', 'Flour']);
+  });
+
   it('puts the text back when an item cannot be added', async () => {
     const store = createSampleStore();
-    vi.spyOn(store, 'createItem').mockImplementation(rejected);
+    vi.spyOn(store, 'createItems').mockImplementation(rejected);
     renderLists({ store });
     const field = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Add an item' });
-    fireEvent.change(field, { target: { value: 'Eggs' } });
+    fireEvent.change(field, { target: { value: '1. Eggs 2. Flour' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Unable to add Eggs');
-    expect(field.value).toBe('Eggs');
+    expect((await screen.findByRole('alert')).textContent).toContain('Unable to add Eggs, Flour');
+    expect(field.value).toBe('1. Eggs 2. Flour');
   });
 
   it('does not overwrite the next item being typed when an earlier one fails', async () => {
     const save = deferred<void>();
     const store = createSampleStore();
-    vi.spyOn(store, 'createItem').mockImplementation(() => save.promise.then(rejected));
+    vi.spyOn(store, 'createItems').mockImplementation(() => save.promise.then(rejected));
     renderLists({ store });
     const field = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Add an item' });
     fireEvent.change(field, { target: { value: 'Eggs' } });
@@ -160,7 +172,7 @@ describe('items', () => {
   it('names every item when several adds fail together', async () => {
     const save = deferred<void>();
     const store = createSampleStore();
-    vi.spyOn(store, 'createItem').mockImplementation(() => save.promise.then(rejected));
+    vi.spyOn(store, 'createItems').mockImplementation(() => save.promise.then(rejected));
     renderLists({ store });
     const field = await screen.findByRole('textbox', { name: 'Add an item' });
     for (const title of ['Eggs', 'Flour']) {
@@ -171,16 +183,17 @@ describe('items', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/Eggs.*Flour/));
   });
 
-  it('reports a failed add after another list has been opened, and drops older errors', async () => {
+  it('reports a failed add after a list of the same name has been opened, and drops older errors', async () => {
     const save = deferred<void>();
     const store = createSampleStore();
+    await store.renameList({ publicId: 'home-reset', name: 'Weekly shop' });
     vi.spyOn(store, 'completeItem').mockImplementation(rejected);
-    vi.spyOn(store, 'createItem').mockImplementation(() => save.promise.then(rejected));
+    vi.spyOn(store, 'createItems').mockImplementation(() => save.promise.then(rejected));
     renderLists({ store });
     fireEvent.click(await button('Mark Milk complete'));
     await screen.findByRole('alert');
     fireEvent.click(screen.getByRole('button', { name: 'Personal' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Open Home reset list' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Open Weekly shop list' }));
     await button('Open details for Fold laundry');
     expect(screen.queryByRole('alert')).toBeNull();
 
@@ -190,7 +203,7 @@ describe('items', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Open Weekly shop list' }));
     await button('Open details for Milk');
     save.resolve();
-    expect((await screen.findByRole('alert')).textContent).toBe('Home reset: Unable to add Eggs. Try again.');
+    expect((await screen.findByRole('alert')).textContent).toBe('Weekly shop: Unable to add Eggs. Try again.');
   });
 
   it('drops an error once its save succeeds, even while another save is still running', async () => {
@@ -309,6 +322,19 @@ describe('item details', () => {
     await waitFor(() => expect(screen.queryByText(/^Not saved yet/)).toBeNull());
     const milk = store.getSnapshot().itemsByPublicId['weekly-shop'].activeItems.find((item) => item.title === 'Milk');
     expect(milk?.notes).toBe('Two litres');
+  });
+
+  it('restores the title instead of saving a blank one left in a closed panel', async () => {
+    const store = createSampleStore();
+    const rename = vi.spyOn(store, 'renameItem');
+    renderLists({ store });
+    fireEvent.click(await button('Open details for Milk'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Item title' }), { target: { value: ' ' } });
+    fireEvent.click(await button('Close item details'));
+    fireEvent.click(await button('Open details for Milk'));
+    fireEvent.click(await button('Save title'));
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Item title' }).value).toBe('Milk');
+    expect(rename).not.toHaveBeenCalled();
   });
 
   it('shows a rejected completion inside the open details', async () => {
