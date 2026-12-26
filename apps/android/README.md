@@ -6,7 +6,7 @@ pnpm workspace package or a Vercel deployment zone.
 The app (`com.doma.app`, Jetpack Compose) has two tabs, Home and Lists, and opens on Home.
 [Home](#home-noticeboard) is the household noticeboard. Lists shows the signed-in person's lists live:
 choose Shared or Personal, open a list, and add, tick off, edit, reorder and
-delete items. Commas and line breaks make separate items. Completed items stay
+delete items. Items can be grouped by a property, such as Section, and sorted into it with AI. Commas and line breaks make separate items. Completed items stay
 below, crossed out, and can be put back or cleared. Lists can be created,
 renamed, reordered, deleted, and set as the default or Groceries list. Lists
 reopens the last list used, and choosing its tab again returns to all lists. The launcher widgets and the shared sign-in, storage and Convex code live in
@@ -97,9 +97,16 @@ A dragged order of items also outlives its screen.
 Press and hold a row to drag it; TalkBack offers **Move up** and **Move down**
 instead. Dragging uses the `sh.calvin.reorderable` library.
 
+**Group by**, in the list's settings, groups active items by any property set up on the web and is
+saved for that person, as on iOS and the web. `groupedBy` is a port of the web's `grouping.ts`, with
+its cases in `ListItemGroupingTest`. Items are dragged only in manual order. `HeldGrouping` shows a
+choice until the live query confirms it. **Auto categorise** has the server sort Unassigned items,
+then groups by that property. It outlives the list's screen and does not go through `Saves`: the AI
+can take several seconds, and a tick must not wait behind it. An item's property values cannot be changed here yet.
+
 The server cannot bring back a deleted item, so `HeldDeletions` hides the item at
 once and sends the deletion only when its Undo ends: the message times out, the
-person ticks, moves, deletes or clears something else, or they leave the list or
+person ticks, moves, deletes, clears or categorises something else, or they leave the list or
 the app. Rotating the phone keeps the offer. A failure message waits for the offer on
 screen, though it can come before the next one. If Android ends the app before the deletion is sent, the
 item stays.

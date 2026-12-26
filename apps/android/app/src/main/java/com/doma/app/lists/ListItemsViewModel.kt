@@ -22,10 +22,28 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 
 /** An open list as shown. */
-data class OpenList(val list: DomaList, val activeItems: List<DomaListItem>, val completedItems: List<DomaListItem>)
+data class OpenList(
+    val list: DomaList,
+    val activeItems: List<DomaListItem>,
+    val completedItems: List<DomaListItem>,
+    val properties: List<DomaListProperty>,
+    /** Null shows manual order, the only order items can be dragged in. */
+    val groupingProperty: DomaListProperty?,
+) {
+    val groups: List<ListItemGroup>? = groupingProperty?.let { activeItems.groupedBy(it) }
+
+    /** The property the server's AI sorts items into, if one is set up. */
+    val categorisedProperty: DomaListProperty? = properties.firstOrNull { it.isCategorised }
+
+    /** How many items the AI could sort. Null when it is not set up. */
+    val unassignedCount: Int? = categorisedProperty?.let { property ->
+        activeItems.count { item -> item.propertyValues.none { it.propertyId == property.id } }
+    }
+}
 
 class ListItemsViewModel(
     private val listPublicId: String,
@@ -34,11 +52,23 @@ class ListItemsViewModel(
     private val completions: HeldCompletions,
     private val deletions: HeldDeletions,
     private val order: HeldOrder,
+    val categorisation: Categorisation,
     private val place: ListsPlace,
 ) : ViewModel() {
     private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val _undoOffer = MutableStateFlow<UndoOffer?>(null)
+    private val heldGrouping = HeldGrouping(viewModelScope)
     private var hasOpened = false
+
+    private val grouping: Flow<LiveState<String?>> = combine(
+        viewModelScope.liveState("List grouping", retries) { client.groupingPropertyId(listPublicId) }
+            .transform { saved ->
+                // Sent on first, so releasing the held choice never shows the one before it.
+                emit(saved)
+                if (saved is LiveState.Loaded) heldGrouping.serverChanged(saved.value)
+            },
+        heldGrouping.choice,
+    ) { saved, held -> if (held == null) saved else LiveState.Loaded(held.propertyId) }
 
     /** Loaded with null when the list is gone or no longer visible. */
     val openList: StateFlow<LiveState<OpenList?>> = combine(
@@ -46,14 +76,19 @@ class ListItemsViewModel(
         completions.held,
         deletions.hidden,
         order.ids,
-    ) { state, held, hidden, order ->
+        grouping,
+    ) { state, held, hidden, order, grouping ->
         when (state) {
-            is LiveState.Loaded -> LiveState.Loaded(
+            // Waits for the grouping, so the list does not open in one order and jump to another.
+            is LiveState.Loaded -> if (grouping == LiveState.Loading) LiveState.Loading else LiveState.Loaded(
                 state.value?.let { items ->
                     OpenList(
                         items.list,
                         items.activeItems(held).filter { it.id !in hidden }.inOrder(order, DomaListItem::id),
                         items.completedItems(held).filter { it.id !in hidden },
+                        items.properties,
+                        // A deleted property groups nothing, so the list falls back to manual order.
+                        items.properties.find { it.id == (grouping as? LiveState.Loaded)?.value },
                     )
                 },
             )
@@ -67,6 +102,10 @@ class ListItemsViewModel(
 
     val isDefault: StateFlow<Boolean> = isChosen("Default list") { client.defaultList() }
     val isGroceries: StateFlow<Boolean> = isChosen("Groceries list") { client.groceriesList() }
+
+    /** Groups whose items are hidden, for as long as the list stays open. */
+    var collapsedGroups by mutableStateOf(emptySet<String>())
+        private set
 
     val newItem = TextFieldState()
 
@@ -139,6 +178,32 @@ class ListItemsViewModel(
         // The server still counts an item whose deletion is waiting.
         finishDeletion()
         order.hold(reordered, saves.submit({ "The new order was not saved." }) { client.reorderItem(itemId, targetIndex) })
+    }
+
+    /** Null returns to manual order. */
+    fun groupBy(propertyId: String?) {
+        heldGrouping.hold(propertyId, saves.submit({ "The grouping was not saved." }) { client.setGroupingProperty(listPublicId, propertyId) })
+    }
+
+    fun toggleGroup(key: String) {
+        collapsedGroups = if (key in collapsedGroups) collapsedGroups - key else collapsedGroups + key
+    }
+
+    /** Groups by the categorised property once items land in it, as iOS and the web do. */
+    fun categorise() {
+        val property = (openList.value as? LiveState.Loaded)?.value?.categorisedProperty ?: return
+        // An item whose deletion is waiting is not sent to the AI.
+        finishDeletion()
+        val changesSoFar = saves.submit({ null }) {}
+        // Not one of [saves]: the AI can take several seconds, and a tick must not wait behind it.
+        categorisation.start(
+            categorise = {
+                // False only when the login has ended: the next person did not ask for this.
+                check(changesSoFar.await())
+                client.categoriseUnassigned(listPublicId)
+            },
+            onCategorised = { groupBy(property.id) },
+        )
     }
 
     fun clearCompleted() {

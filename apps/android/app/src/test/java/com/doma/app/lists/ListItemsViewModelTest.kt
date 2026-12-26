@@ -3,12 +3,14 @@ package com.doma.app.lists
 import android.app.Application
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.lifecycle.viewModelScope
 import com.doma.app.LiveState
 import com.doma.app.Saves
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -41,6 +43,7 @@ class ListItemsViewModelTest {
     private lateinit var completions: HeldCompletions
     private lateinit var deletions: HeldDeletions
     private lateinit var orders: HeldOrders
+    private lateinit var categorisations: Categorisations
     private lateinit var model: ListItemsViewModel
     private val place = ListsPlace(RuntimeEnvironment.getApplication())
     private val bread = DomaListItem("bread", "Bread")
@@ -56,12 +59,13 @@ class ListItemsViewModelTest {
         completions = HeldCompletions(backgroundScope)
         deletions = HeldDeletions(backgroundScope)
         orders = HeldOrders(backgroundScope)
+        categorisations = Categorisations(backgroundScope) { session }
         reopen()
         test()
     }
 
     private fun TestScope.reopen() {
-        model = ListItemsViewModel(groceries.publicId, client, saves, completions, deletions, orders.of(groceries.publicId), place)
+        model = ListItemsViewModel(groceries.publicId, client, saves, completions, deletions, orders.of(groceries.publicId), categorisations.of(groceries.publicId), place)
         backgroundScope.launch { model.openList.collect {} }
     }
 
@@ -74,6 +78,159 @@ class ListItemsViewModelTest {
     }
 
     private fun TextFieldState.type(text: String) = setTextAndPlaceCursorAtEnd(text)
+
+    private fun groups() = (model.openList.value as LiveState.Loaded).value!!.groups?.map { group -> group.label to group.items.map { it.title } }
+
+    @Test
+    fun `a new grouping shows at once and stays until the live query confirms it`() = openList {
+        client.server.value = Result.success(sectioned)
+        val save = CompletableDeferred<Unit>()
+        client.beforeSave = { save.await() }
+
+        model.groupBy("section")
+        val grouped = listOf("Dairy" to listOf("Milk"), "Unassigned" to listOf("Eggs"))
+        assertEquals(grouped, groups())
+
+        save.complete(Unit)
+        assertEquals(grouped, groups())
+        client.grouping.value = "section"
+        advanceTimeBy(5_000)
+        assertEquals(grouped, groups())
+
+        // Changed on another device later: nothing here still holds it.
+        client.grouping.value = null
+        assertNull(groups())
+    }
+
+    @Test
+    fun `quick picks end on the last one`() = openList {
+        client.server.value = Result.success(sectioned)
+        val section = CompletableDeferred<Unit>()
+        client.beforeSave = { call -> if (call == "group by section") section.await() }
+        model.groupBy("section")
+        model.groupBy(null)
+        section.complete(Unit)
+        client.grouping.value = "section"
+        assertNull(groups())
+        assertEquals(listOf("group by section", "group by null"), client.calls)
+    }
+
+    @Test
+    fun `a grouping that fails to save goes back and says so`() = openList {
+        client.server.value = Result.success(sectioned)
+        client.beforeSave = { throw IOException("refused") }
+        model.groupBy("section")
+        assertNull(groups())
+        assertEquals("The grouping was not saved.", saves.nextFailure.first()!!.message)
+    }
+
+    @Test
+    fun `a grouping by a deleted property shows manual order`() = openList {
+        client.grouping.value = "gone"
+        client.server.value = Result.success(sectioned)
+        assertNull(groups())
+        assertEquals(listOf("Milk", "Eggs"), shown().map { it.title })
+    }
+
+    @Test
+    fun `categorising groups by the category, and a tick does not wait for it`() = openList {
+        client.server.value = Result.success(sectioned)
+        val ai = CompletableDeferred<Unit>()
+        client.beforeSave = { call -> if (call == "categorise") ai.await() }
+        client.categorisation = CategorisationResult("applied", assignmentCount = 1.0)
+
+        model.categorise()
+        model.categorise()
+        assertTrue(model.categorisation.isRunning.value)
+        model.tickOff(milk)
+        assertEquals(listOf("tick milk"), client.calls)
+
+        ai.complete(Unit)
+        assertFalse(model.categorisation.isRunning.value)
+        assertEquals(listOf("tick milk", "categorise", "group by section"), client.calls)
+        assertEquals("1 item categorised.", model.categorisation.report.value?.message)
+    }
+
+    @Test
+    fun `leaving while it categorises still groups the list, and signing out does not`() = openList {
+        client.server.value = Result.success(sectioned)
+        client.categorisation = CategorisationResult("applied", assignmentCount = 1.0)
+        var ai = CompletableDeferred<Unit>()
+        client.beforeSave = { call -> if (call == "categorise") ai.await() }
+        model.categorise()
+        model.viewModelScope.cancel()
+        reopen()
+        assertTrue(model.categorisation.isRunning.value)
+        ai.complete(Unit)
+        assertEquals(listOf("categorise", "group by section"), client.calls)
+        assertEquals("1 item categorised.", model.categorisation.report.value?.message)
+
+        client.calls.clear()
+        ai = CompletableDeferred()
+        model.categorise()
+        session = 2
+        ai.complete(Unit)
+        assertEquals(listOf("categorise"), client.calls)
+        assertNull(model.categorisation.report.value)
+    }
+
+    @Test
+    fun `a run still waiting at sign-out is never sent for the next person`() = openList {
+        client.server.value = Result.success(sectioned)
+        val tick = CompletableDeferred<Unit>()
+        client.beforeSave = { call -> if (call.startsWith("tick")) tick.await() }
+        model.tickOff(milk)
+        model.categorise()
+        session = 2
+        tick.complete(Unit)
+        assertEquals(listOf("tick milk"), client.calls)
+        reopen()
+        assertFalse(model.categorisation.isRunning.value)
+        assertNull(model.categorisation.report.value)
+    }
+
+    @Test
+    fun `an item waiting on its undo is deleted before the AI sorts the rest`() = openList {
+        client.server.value = Result.success(sectioned)
+        model.delete(eggs)
+        model.categorise()
+        assertEquals(listOf("delete eggs", "categorise"), client.calls)
+    }
+
+    @Test
+    fun `an earlier pick that fails leaves the later one`() = openList {
+        client.server.value = Result.success(sectioned)
+        val first = CompletableDeferred<Unit>()
+        client.beforeSave = { call -> if (call == "group by urgent") first.await() }
+        model.groupBy("urgent")
+        model.groupBy("section")
+        first.completeExceptionally(IOException("refused"))
+        assertEquals(listOf("Dairy", "Unassigned"), groups()?.map { it.first })
+    }
+
+    @Test
+    fun `categorising that sorts nothing keeps the order and says why`() = openList {
+        client.server.value = Result.success(sectioned)
+        val outcomes = listOf(
+            CategorisationResult("applied") to "The AI was not sure about these items, so they stay Unassigned.",
+            CategorisationResult("idle") to "There are no Unassigned items to categorise.",
+            CategorisationResult("skipped", reason = "missing_configuration") to "Set up AI categorisation for this list on the web first.",
+            CategorisationResult("skipped", reason = "invalid_response") to "The AI gave an answer that could not be used. Try again.",
+            CategorisationResult("failed", reason = "provider_out_of_credits") to
+                "The AI account has run out of credits. Add credits to OpenAI, then try again.",
+            CategorisationResult("failed", reason = "provider_failure") to "The AI could not be reached. Try again later.",
+        )
+        for ((result, message) in outcomes) {
+            client.categorisation = result
+            model.categorise()
+            assertEquals(message, model.categorisation.report.value?.message)
+        }
+        client.beforeSave = { throw IOException("offline") }
+        model.categorise()
+        assertEquals("Categorisation could not start. Check the connection and try again.", model.categorisation.report.value?.message)
+        assertFalse(model.categorisation.isRunning.value)
+        assertNull(groups())
+    }
 
     @Test
     fun `a ticked item leaves at once and stays away until the live list confirms it`() = openList {

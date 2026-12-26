@@ -19,7 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import com.doma.app.ui.ConfirmDialog
 
-/** The open list's settings. */
+/** The open list's settings. [groupByMenu] draws the grouping choices, for a list that has any. */
 @Composable
 fun ListMenu(
     listName: String,
@@ -29,8 +29,10 @@ fun ListMenu(
     onMakeDefault: () -> Unit,
     onMakeGroceries: () -> Unit,
     onDelete: () -> Unit,
+    groupByMenu: (@Composable (isExpanded: Boolean, onClose: () -> Unit) -> Unit)?,
 ) {
     var isOpen by remember { mutableStateOf(false) }
+    var isChoosingGrouping by remember { mutableStateOf(false) }
     var isRenaming by rememberSaveable { mutableStateOf(false) }
     var isConfirmingDelete by rememberSaveable { mutableStateOf(false) }
 
@@ -48,11 +50,13 @@ fun ListMenu(
     Box {
         IconButton(onClick = { isOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = "List settings") }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+            if (groupByMenu != null) Choice("Group by") { isChoosingGrouping = true }
             Choice("Rename") { isRenaming = true }
             Choice(if (isDefault) "Default list" else "Set as default", isDefault, onChoose = onMakeDefault)
             Choice(if (isGroceries) "Groceries list" else "Set as Groceries list", isGroceries, onChoose = onMakeGroceries)
             Choice("Delete list", color = MaterialTheme.colorScheme.error) { isConfirmingDelete = true }
         }
+        groupByMenu?.invoke(isChoosingGrouping) { isChoosingGrouping = false }
     }
     if (isRenaming) RenameListDialog(listName, onRename, onClose = { isRenaming = false })
     if (isConfirmingDelete) {

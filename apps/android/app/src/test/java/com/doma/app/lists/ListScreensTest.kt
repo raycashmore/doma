@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isEditable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -378,6 +379,107 @@ class ListScreensTest {
 
         assertEquals(listOf("default list_1", "groceries list_1", "rename list list_1 Food", "delete list list_1"), client.calls)
         assertTrue(hasGoneBack)
+    }
+
+    private fun openGroupBy() {
+        compose.onNodeWithContentDescription("List settings").performClick()
+        compose.onNodeWithText("Group by").performClick()
+    }
+
+    @Test
+    fun `a list is grouped from its settings, and a group folds away`() {
+        client.server.value = Result.success(sectioned)
+        showList()
+        openGroupBy()
+        compose.onNodeWithText("Manual order").assertIsSelected()
+        compose.onNodeWithText("Section").performClick()
+
+        assertTrue(top("Dairy") < top("Milk") && top("Milk") < top("Unassigned") && top("Unassigned") < top("Eggs"))
+        compose.onNodeWithText("Dairy").performClick()
+        compose.onNodeWithText("Milk").assertDoesNotExist()
+        compose.onNodeWithText("Eggs").assertIsDisplayed()
+
+        rotate()
+        compose.onNodeWithText("Milk").assertDoesNotExist()
+        compose.onNodeWithText("Dairy").performClick()
+        compose.onNodeWithText("Milk").assertIsDisplayed()
+        assertEquals(listOf("group by section"), client.calls)
+    }
+
+    @Test
+    fun `auto categorise shows its progress and what it did`() {
+        val ai = CompletableDeferred<Unit>()
+        client.beforeSave = { call -> if (call == "categorise") ai.await() }
+        client.categorisation = CategorisationResult("applied", assignmentCount = 1.0)
+        client.server.value = Result.success(sectioned)
+        client.grouping.value = "section"
+        showList()
+        openGroupBy()
+        compose.onNodeWithText("Auto categorise", substring = true).performClick()
+        compose.onNodeWithText("Categorising items…").assertIsDisplayed()
+
+        // The new first group shows, rather than sliding in above the top of the screen.
+        client.server.value = Result.success(sectioned.copy(activeItems = listOf(milk.inSection("dairy"), eggs.inSection("produce"))))
+        ai.complete(Unit)
+        compose.onNodeWithText("Produce").assertIsDisplayed()
+        compose.onNodeWithText("Categorising items…").assertDoesNotExist()
+        compose.onNodeWithText("1 item categorised.").assertIsDisplayed()
+
+        openGroupBy()
+        compose.onNodeWithText("Auto categorise", substring = true).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `trying again replaces the report of the run before`() {
+        client.categorisation = CategorisationResult("failed", reason = "provider_failure")
+        client.server.value = Result.success(sectioned)
+        showList()
+        compose.onNodeWithText("Eggs").assertIsDisplayed()
+        compose.runOnUiThread { listModel.categorise() }
+        compose.onNodeWithText("The AI could not be reached. Try again later.").assertIsDisplayed()
+
+        client.categorisation = CategorisationResult("applied", assignmentCount = 1.0)
+        compose.runOnUiThread { listModel.categorise() }
+        compose.onNodeWithText("The AI could not be reached. Try again later.").assertDoesNotExist()
+        compose.onNodeWithText("1 item categorised.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a report waits for a failed save to be read, and gives way to an undo`() {
+        client.beforeSave = { call -> if (call.startsWith("tick")) throw IOException("refused") }
+        client.server.value = Result.success(sectioned)
+        showList()
+        compose.onNodeWithContentDescription("Tick off Milk").performClick()
+        compose.onNodeWithText("The change to “Milk” was not saved.").assertIsDisplayed()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { listModel.categorise() }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("The change to “Milk” was not saved.").assertIsDisplayed()
+
+        compose.mainClock.autoAdvance = true
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithText("There are no Unassigned items to categorise.").assertIsDisplayed()
+        act(on = "Milk", action = "Delete")
+        compose.onNodeWithText("Undo").assertIsDisplayed()
+    }
+
+    @Test
+    fun `grouped items cannot be reordered`() {
+        client.server.value = Result.success(sectioned)
+        client.grouping.value = "section"
+        showList()
+        val actions = compose.onNodeWithText("Milk").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Delete"), actions.map { it.label })
+        drag(on = "Milk", rows = 2)
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), client.calls)
+    }
+
+    @Test
+    fun `a list without properties has nothing to group by`() {
+        showList()
+        compose.onNodeWithContentDescription("List settings").performClick()
+        compose.onNodeWithText("Group by").assertDoesNotExist()
     }
 
     @Test
