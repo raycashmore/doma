@@ -11,6 +11,7 @@ Doma is a Vercel Multi-Zones monorepo. `apps/home` owns the apex domain and rewr
 | `apps/schedule`              | Next.js (App Router) | Mounts at `/schedule`, port 3003                                             |
 | `apps/lists`                 | SvelteKit            | `/lists` in production, root on port 3004 locally; native Svelte shell       |
 | `apps/meals`                 | TanStack Start       | Mounts at `/meals`, port 3005; household cookbook and weekday planning zone  |
+| `apps/web`                   | TanStack Start       | The one web app the others are moving into, port 3008; Lists so far          |
 | `apps/android`               | Kotlin + Gradle      | Sideloaded Home and Lists app with Glance widgets; outside Turbo/Vercel      |
 | `apps/ios`                   | SwiftUI + Xcode      | Native iOS/iPadOS app (Lists so far); outside Turbo and Vercel               |
 | `apps/api-bot`               | Hono on Vercel       | Shared bot gateway for Telegram delivery and chat                            |
@@ -44,11 +45,24 @@ The separate `doma-design-guide` Vercel project serves static output at
 for all deployment URLs, with no Git integration or backend environment variables.
 Its hosting does not promote the proposed pattern or close native device/accessibility gaps.
 
+## Moving to one web app
+
+`apps/web` will replace the five separate web apps, one area at a time. It has no base path: it serves
+each area at the path people already use, such as `/lists/l/<id>/<name>`, under one router, one Clerk
+sign-in and one Convex client. Lists is the first area. `apps/lists` still serves `/lists` in
+production, so a Lists change made before the switch belongs in both apps.
+
+Its built files live under `/_web`, a path no other app uses. To switch an area over, Home rewrites
+that area's path and `/_web/*` to the new app; restoring the old rewrite switches it back. Until an
+area's switch, its server routes, service worker, manifest and deployment jobs stay with the old app.
+An installed app keeps asking for its old service worker, so those addresses must keep answering after
+the switch.
+
 ## Multi-Zones
 
 `apps/home/vercel.json` rewrites paths to other Vercel projects. Only Home's domain serves every path: a sub-app's own domain serves just its own path, so link to another app on Home's domain. TanStack Start sub-apps build with `base: '/<path>/'` (Vite) plus `basepath: '/<path>'` (TanStack Router) so asset URLs and route matching agree. Next.js sub-apps (e.g. `schedule`) achieve the same with `basePath` set to the mount path — **in production only**, unset in dev — so cross-port dev links to `localhost:<port>/` still resolve. (Next derives the asset prefix from `basePath`, so assets serve under the mount path without a separate `assetPrefix`.) SvelteKit sub-apps (e.g. `lists`) use `kit.paths.base` in production and an empty base in dev for the same reason. Cross-app navigation is real browser navigation; same apex domain means a single Clerk cookie covers every zone.
 
-**Local dev does not apply Vercel rewrites.** Each app runs on its own port (Home 3000, Budget 3001, Bot gateway 3002, Schedule 3003, Lists 3004, Meals 3005, Agent API 3006). Visit UI apps directly. Home proxies `/api/bot/*` to the bot gateway, while Meals proxies `/api/agent/*` to the agent service, preserving the production same-origin request shape.
+**Local dev does not apply Vercel rewrites.** Each app runs on its own port (Home 3000, Budget 3001, Bot gateway 3002, Schedule 3003, Lists 3004, Meals 3005, Agent API 3006, the new web app 3008). Visit UI apps directly. Home proxies `/api/bot/*` to the bot gateway, while Meals proxies `/api/agent/*` to the agent service, preserving the production same-origin request shape.
 
 ### Cross-origin Clerk session sync in dev
 

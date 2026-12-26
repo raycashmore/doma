@@ -65,6 +65,21 @@ space.
 
 For visual work without a Clerk session, run `pnpm --filter lists dev:no-auth`.
 
+## The single web app
+
+`apps/web` is the TanStack Start app the other web apps are moving into; see
+[architecture](architecture.md#moving-to-one-web-app). Its Lists screen lives in `src/lists`.
+
+- **Data:** components read and write through `ListStore`. `useConvexListStore` is the live version and
+  `InMemoryListStore` holds sample data for `dev:no-auth` and tests. Changes that must show at once are
+  Convex optimistic updates (`store/optimisticUpdates.ts`), so a rejected save undoes itself.
+- **Reordering:** `SortableList` with a `DragHandle` in each row handles mouse, touch and keyboard. Its
+  `onMove` must change the order straight away, or the row jumps back before it moves.
+- **Dialogs and sheets:** `Dialog` wraps the native element and is open for as long as it is mounted.
+- **Failed saves:** `ListsView` holds one `useSaveAction` for the open list, so a failure still shows after
+  the panel that caused it has closed. It also holds unsaved titles and notes (`useTextDraft`), which are
+  there, marked as not saved, when the item is opened again.
+
 ## Meals
 
 `apps/meals` is a TanStack Start zone mounted at `/meals`. It follows the

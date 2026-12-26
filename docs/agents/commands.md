@@ -42,7 +42,7 @@ match that declaration, run `corepack enable pnpm` before running repo commands.
 
 `pnpm ci:local` checks the pnpm version first, installs with the frozen
 lockfile, installs Playwright's Chromium, then runs `pnpm ci:checks`. `pnpm ci:checks` is the same format, lint,
-typecheck, test, build and browser-test sequence (guide and Lists) used by CI, and it forces Turbo tasks so a
+typecheck, test, build and browser-test sequence (guide, Lists and web) used by CI, and it forces Turbo tasks so a
 warm local cache cannot hide missing dependencies or broken scripts. It also fails if verification changes tracked files relative to the starting diff. Before running checks without installation, install Chromium once with `pnpm --filter design-guide exec playwright install chromium`.
 
 Schedule intentionally builds with `next build --webpack`. Next 16 defaults
@@ -126,6 +126,9 @@ pnpm --filter api-bot dev       # Bot gateway on :3002
 pnpm --filter api-bot test      # Bot gateway Vitest suite
 pnpm --filter api-bot check-types # Bot gateway TypeScript check
 pnpm --filter api-agent dev     # Agent API on :3006
+pnpm --filter web dev           # The single web app on :3008 (Lists so far)
+pnpm --filter web dev:no-auth   # The single web app on :3008 with sample data and no Clerk auth
+pnpm --filter web test:browser  # Its mouse, touch and keyboard checks in Chromium
 pnpm --filter api-agent test    # Agent unit tests
 pnpm --filter home build        # Verify Home route/UI/build changes
 ```

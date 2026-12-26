@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parsePastedItems } from './paste-parser';
+import { parsePastedItems, submittedTitles } from './paste-parser';
 
 describe('parsePastedItems', () => {
   it('splits a flat comma-separated line into one item per value', () => {
@@ -121,5 +121,24 @@ describe('parsePastedItems', () => {
       { kind: 'heading', text: 'Produce' },
       { kind: 'item', text: 'avocados' }
     ]);
+  });
+});
+
+describe('submittedTitles', () => {
+  it('keeps one title as one item', () => {
+    expect(submittedTitles(' low-fat milk ')).toEqual(['low-fat milk']);
+  });
+
+  it('splits at every comma and drops blanks', () => {
+    expect(submittedTitles('milk, eggs')).toEqual(['milk', 'eggs']);
+    expect(submittedTitles('milk,eggs,, bread,')).toEqual(['milk', 'eggs', 'bread']);
+  });
+
+  it('splits a list flattened to one line at its markers', () => {
+    expect(submittedTitles('1. milk 2. oats, eggs')).toEqual(['milk', 'oats', 'eggs']);
+  });
+
+  it('adds nothing for blank input', () => {
+    expect(submittedTitles(' , ')).toEqual([]);
   });
 });

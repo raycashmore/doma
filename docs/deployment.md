@@ -48,11 +48,11 @@ pnpm --filter @repo/convex exec convex deploy --cmd 'echo "deployed"'
 
 Create one deployment for staging and one for production. Each command prints a deployment URL (something like `https://<name>.convex.cloud`). Save both — Vite apps use it as `VITE_CONVEX_URL`, and Next.js apps use it as `NEXT_PUBLIC_CONVEX_URL`.
 
-### Convex deploys automatically with Lists
+### Convex deploys automatically with Schedule
 
-After that one-time setup, nobody deploys Convex by hand. The Lists Vercel project's build command runs `convex deploy` (via `pnpm --dir ../.. --filter @repo/convex exec convex deploy --cmd-url-env-var-name VITE_CONVEX_URL …`) before building the app. So a merge to `main` deploys the Convex functions to production when Lists' production build runs, including merges that touch only `packages/convex` or `apps/ios`.
+After that one-time setup, nobody deploys Convex by hand. The Schedule Vercel project's build command runs `convex deploy` (via `pnpm --dir ../.. --filter @repo/convex exec convex deploy --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL …`) before building the app. So a merge to `main` deploys the Convex functions to production when Schedule's production build runs, including merges that touch only `packages/convex` or `apps/ios`.
 
-To confirm a change reached production, check that the Lists production deployment for that commit succeeded (`gh api "repos/<owner>/doma/deployments?environment=Production%20%E2%80%93%20doma-lists"`), and use `pnpm prod:status <module>` for a new function. If the Lists build fails, Convex is not deployed either.
+To confirm a change reached production, check that the Schedule production deployment for that commit succeeded (`gh api "repos/<owner>/doma/deployments?environment=Production%20%E2%80%93%20doma-schedule"`), and use `pnpm prod:status <module>` for a new function. If the Schedule build fails, Convex is not deployed either. The other web projects deploy Convex only for previews.
 
 In the Convex dashboard for each cloud deployment:
 
@@ -164,6 +164,24 @@ Set that as the Schedule Vercel project's Preview build command. If Vercel logs
 `no Convex deployment configuration found`, the Schedule project cannot see
 `CONVEX_DEPLOY_KEY`; check the variable's project, environment scope, branch
 scope, and redeploy after changes.
+
+### Previews of the single web app
+
+`apps/web` gets one Vercel project, `doma-web`, with Root Directory `apps/web`. The framework and build
+command come from `apps/web/vercel.json`, so set neither in the dashboard. Set only these variables, for
+Preview only:
+
+| Name                         | Value                                                  |
+| ---------------------------- | ------------------------------------------------------ |
+| `CONVEX_DEPLOY_KEY`          | Preview deploy key from the same Convex project        |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Clerk development publishable key (starts `pk_test_…`) |
+
+The build refuses any other kind of Convex key: a project-wide or production key could push a branch to
+production.
+
+Without Production variables its main address says "Doma is not configured", which keeps the new app off
+live data until the first area switches over. Each branch's preview has its own empty backend. The older
+projects' previews cannot stand in for this: Home's rewrites send every other area to the live site.
 
 For Vercel Preview on the Bot gateway, set Clerk test credentials plus the bot gateway variables from [Bot Gateway Environment](#bot-gateway-environment). Set `CONVEX_URL` to a non-production Convex deployment with the bot storage functions deployed. Set the same preview-specific `BOT_SERVICE_TOKEN` on the gateway and that deployment, and use a separate Telegram bot for preview webhooks.
 
