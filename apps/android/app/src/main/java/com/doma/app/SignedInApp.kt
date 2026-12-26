@@ -1,5 +1,10 @@
 package com.doma.app
 
+import android.graphics.Color
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -7,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +71,7 @@ fun SignedInApp(application: DomaApplication) {
     val snackbars = remember { SnackbarHostState() }
     val isOffline by application.isOffline.collectAsStateWithLifecycle(false)
     val current by navigation.currentBackStackEntryAsState()
+    LightSystemBarIcons()
 
     LaunchedEffect(Unit) {
         application.saves.nextFailure.filterNotNull().collect { failure ->
@@ -166,6 +173,17 @@ fun SignedInApp(application: DomaApplication) {
                 }
             }
         }
+    }
+}
+
+/** Over the dark header and tab bar. The sign-in screen, which is light, gets the phone's own choice back. */
+@Composable
+private fun LightSystemBarIcons() {
+    val activity = LocalActivity.current as? ComponentActivity ?: return
+    DisposableEffect(activity) {
+        val dark = SystemBarStyle.dark(Color.TRANSPARENT)
+        activity.enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
+        onDispose { activity.enableEdgeToEdge(statusBarStyle = dark) }
     }
 }
 
