@@ -4,6 +4,7 @@ import clsx from 'clsx';
 
 import { type AppDescriptor, type AppId, APPS, getAppHref } from './apps';
 import { useUrlAuth } from './auth';
+import { useNavLink } from './navLink';
 
 const homeApp = APPS.find((a) => a.id === 'home')!;
 
@@ -14,6 +15,7 @@ export type MobileNavProps = {
 
 export function MobileNav({ activeAppId, isDev }: MobileNavProps) {
   const urlAuth = useUrlAuth();
+  const NavLink = useNavLink();
   const buildHref = (app: AppDescriptor) => {
     const href = getAppHref(app, isDev);
     return urlAuth && href.startsWith('http') ? urlAuth(href) : href;
@@ -30,7 +32,7 @@ export function MobileNav({ activeAppId, isDev }: MobileNavProps) {
         const Icon = app.icon;
         const isActive = activeAppId === app.id;
         return (
-          <a
+          <NavLink
             key={app.id}
             href={buildHref(app)}
             aria-label={app.label}
@@ -42,7 +44,7 @@ export function MobileNav({ activeAppId, isDev }: MobileNavProps) {
           >
             <Icon size={20} aria-hidden="true" />
             <span>{app.label}</span>
-          </a>
+          </NavLink>
         );
       })}
     </nav>
