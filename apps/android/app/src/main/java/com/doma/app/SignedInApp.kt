@@ -176,14 +176,14 @@ fun SignedInApp(application: DomaApplication) {
     }
 }
 
-/** Over the dark header and tab bar. The sign-in screen, which is light, gets the phone's own choice back. */
+/** Over the dark header and tab bar. Signed out, they follow the phone's light or dark mode again. */
 @Composable
 private fun LightSystemBarIcons() {
     val activity = LocalActivity.current as? ComponentActivity ?: return
     DisposableEffect(activity) {
         val dark = SystemBarStyle.dark(Color.TRANSPARENT)
         activity.enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
-        onDispose { activity.enableEdgeToEdge(statusBarStyle = dark) }
+        onDispose { activity.enableEdgeToEdge() }
     }
 }
 

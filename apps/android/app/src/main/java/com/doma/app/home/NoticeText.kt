@@ -43,12 +43,13 @@ private class Mark(val pattern: Regex, val render: AnnotatedString.Builder.(Matc
 
 /**
  * Tried in order at each character. An escaped character never ends a mark. The choices inside a
- * repeat must not overlap, or a long body with an unclosed mark takes exponential time.
+ * repeat must not overlap, or a long body with an unclosed mark takes exponential time. They take
+ * plain text a run at a time (`++`), since each step of a repeat can use stack.
  */
 private val MARKS = listOf(
     Mark(Regex("""\\([\\`*_{}\[\]()#+\-.!~<>])""")) { match, _ -> append(match.groupValues[1]) },
     // A destination may hold balanced parentheses, as Wikipedia addresses do, and an optional title.
-    Mark(Regex("""(!?)\[((?:\\.|[^\]\n\\])+)]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"\n]*")?\)""")) { match, links ->
+    Mark(Regex("""(!?)\[((?:\\.|[^\]\n\\]++)+)]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"\n]*")?\)""")) { match, links ->
         val (image, label, url) = match.destructured
         if (links == null || image.isNotEmpty() || !WEB_ADDRESS.matches(url)) {
             appendInline(label, links = null)
@@ -62,25 +63,25 @@ private val MARKS = listOf(
         appendAddress(url, links)
         append(match.value.substring(url.length))
     },
-    Mark(Regex("""\*\*\*(?=\S)((?:\\.|[^*\n\\])+?)\*\*\*""")) { match, links ->
+    Mark(Regex("""\*\*\*(?=\S)((?:\\.|[^*\n\\]++)+?)\*\*\*""")) { match, links ->
         withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic)) { appendInline(match.groupValues[1], links) }
     },
-    Mark(Regex("""___(?=\S)((?:\\.|[^_\n\\])+?)___""")) { match, links ->
+    Mark(Regex("""___(?=\S)((?:\\.|[^_\n\\]++)+?)___""")) { match, links ->
         withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic)) { appendInline(match.groupValues[1], links) }
     },
-    Mark(Regex("""\*\*(?![\s*])((?:\\.|[^\n\\])+?)\*\*(?!\*)""")) { match, links ->
+    Mark(Regex("""\*\*(?![\s*])((?:\\.|[^*\n\\]++|\*)+?)\*\*(?!\*)""")) { match, links ->
         withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { appendInline(match.groupValues[1], links) }
     },
-    Mark(Regex("""__(?![\s_])((?:\\.|[^\n\\])+?)__(?!_)""")) { match, links ->
+    Mark(Regex("""__(?![\s_])((?:\\.|[^_\n\\]++|_)+?)__(?!_)""")) { match, links ->
         withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { appendInline(match.groupValues[1], links) }
     },
-    Mark(Regex("""(?<![\w*])\*(?=\S)((?:\\.|\*\*[^*\n]+\*\*|[^*\n\\])+?)\*(?![\w*])""")) { match, links ->
+    Mark(Regex("""(?<![\w*])\*(?=\S)((?:\\.|\*\*[^*\n]+\*\*|[^*\n\\]++)+?)\*(?![\w*])""")) { match, links ->
         withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { appendInline(match.groupValues[1], links) }
     },
-    Mark(Regex("""(?<!\w)_(?=\S)((?:https?://(?:[^\s_]|_(?=\w))++|__[^_\n]+__|\\.|(?!https?://)[^_\n\\])+?)_(?!\w)""")) { match, links ->
+    Mark(Regex("""(?<!\w)_(?=\S)((?:https?://(?:[^\s_]++|_(?=\w))++|__[^_\n]+__|\\.|[^_h\n\\]++|h(?!ttps?://))+?)_(?!\w)""")) { match, links ->
         withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { appendInline(match.groupValues[1], links) }
     },
-    Mark(Regex("""~~(?=\S)((?:\\.|[^\n\\])+?)~~""")) { match, links ->
+    Mark(Regex("""~~(?=\S)((?:\\.|[^~\n\\]++|~)+?)~~""")) { match, links ->
         withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { appendInline(match.groupValues[1], links) }
     },
     Mark(Regex("""`([^`\n]+)`""")) { match, _ -> append(match.groupValues[1]) },
