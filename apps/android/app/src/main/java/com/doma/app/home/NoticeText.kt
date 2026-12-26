@@ -41,11 +41,11 @@ private fun AnnotatedString.Builder.appendInline(text: String, links: TextLinkSt
 
 private class Mark(val pattern: Regex, val render: AnnotatedString.Builder.(MatchResult, TextLinkStyles?) -> Unit)
 
-/** Tried in order at each character. */
+/** Tried in order at each character. An escaped character never ends a mark. */
 private val MARKS = listOf(
     Mark(Regex("""\\([\\`*_{}\[\]()#+\-.!~<>])""")) { match, _ -> append(match.groupValues[1]) },
     // A destination may hold balanced parentheses, as Wikipedia addresses do, and an optional title.
-    Mark(Regex("""(!?)\[([^\]\n]+)]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"\n]*")?\)""")) { match, links ->
+    Mark(Regex("""(!?)\[((?:\\.|[^\]\n\\])+)]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"\n]*")?\)""")) { match, links ->
         val (image, label, url) = match.destructured
         if (links == null || image.isNotEmpty() || !WEB_ADDRESS.matches(url)) {
             appendInline(label, links = null)
@@ -59,13 +59,16 @@ private val MARKS = listOf(
         appendAddress(url, links)
         append(match.value.substring(url.length))
     },
-    Mark(Regex("""(\*\*|__)(?=\S)(.+?)\1""")) { match, links ->
+    Mark(Regex("""\*\*\*(?=\S)((?:\\.|[^*\n\\])+?)\*\*\*""")) { match, links ->
+        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic)) { appendInline(match.groupValues[1], links) }
+    },
+    Mark(Regex("""(\*\*|__)(?=\S)((?:\\.|[^\n\\])+?)\1""")) { match, links ->
         withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { appendInline(match.groupValues[2], links) }
     },
-    Mark(Regex("""(?<![\w*])\*(?=\S)([^*\n]+?)\*(?![\w*])""")) { match, links ->
+    Mark(Regex("""(?<![\w*])\*(?=\S)((?:\\.|\*\*[^*\n]+\*\*|[^*\n\\])+?)\*(?![\w*])""")) { match, links ->
         withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { appendInline(match.groupValues[1], links) }
     },
-    Mark(Regex("""(?<!\w)_(?=\S)([^_\n]+?)_(?!\w)""")) { match, links ->
+    Mark(Regex("""(?<!\w)_(?=\S)((?:https?://\S+|\\.|[^_\n\\])+?)_(?!\w)""")) { match, links ->
         withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { appendInline(match.groupValues[1], links) }
     },
     Mark(Regex("""~~(?=\S)(.+?)~~""")) { match, links ->

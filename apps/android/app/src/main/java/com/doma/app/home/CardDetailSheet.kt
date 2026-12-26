@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -21,9 +22,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.doma.app.ui.ConfirmDialog
 import com.doma.app.ui.DomaSheet
+import com.doma.app.ui.current
+import com.doma.tokens.DomaColors
 
 /** Everything [card] holds, with Archive, Edit for a note, and Open Spending for a spending insight unless that is null. */
 @Composable
@@ -77,7 +81,6 @@ private fun lead(item: BoardItem): AnnotatedString? {
 private fun CardActions(card: OpenCard, onEdit: (BoardItem.Note) -> Unit, onOpenSpending: (() -> Unit)?, onArchive: () -> Unit) {
     var isConfirmingArchive by rememberSaveable { mutableStateOf(false) }
     val item = card.item
-    val fullWidth = Modifier.fillMaxWidth().heightIn(min = 50.dp)
     if (card.archiveFailed) {
         Text(
             "The card was not archived. Try again.",
@@ -88,14 +91,12 @@ private fun CardActions(card: OpenCard, onEdit: (BoardItem.Note) -> Unit, onOpen
     }
     Column(Modifier.padding(top = 4.dp), Arrangement.spacedBy(10.dp)) {
         if (item is BoardItem.Note) {
-            OutlinedButton(onClick = { onEdit(item) }, fullWidth, enabled = !card.isArchiving) { Text("Edit note") }
+            CardAction("Edit note", isEnabled = !card.isArchiving) { onEdit(item) }
         }
         if (item is BoardItem.SpendingInsight && onOpenSpending != null) {
-            OutlinedButton(onClick = onOpenSpending, fullWidth, enabled = !card.isArchiving) { Text("Open Spending") }
+            CardAction("Open Spending", isEnabled = !card.isArchiving, onClick = onOpenSpending)
         }
-        OutlinedButton(onClick = { isConfirmingArchive = true }, fullWidth, enabled = !card.isArchiving) {
-            Text(if (card.isArchiving) "Archiving…" else "Archive")
-        }
+        CardAction(if (card.isArchiving) "Archiving…" else "Archive", isEnabled = !card.isArchiving) { isConfirmingArchive = true }
     }
     if (isConfirmingArchive) {
         ConfirmDialog(
@@ -106,4 +107,17 @@ private fun CardActions(card: OpenCard, onEdit: (BoardItem.Note) -> Unit, onOpen
             onClose = { isConfirmingArchive = false },
         )
     }
+}
+
+@Composable
+private fun CardAction(label: String, isEnabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick,
+        Modifier.fillMaxWidth().heightIn(min = 50.dp),
+        enabled = isEnabled,
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = DomaColors.warmBgCard.current,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) { Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold) }
 }

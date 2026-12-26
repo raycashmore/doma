@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.doma.app.AppMenu
@@ -39,12 +40,17 @@ fun HomeScreen(
     val board = (state as? LiveState.Loaded)?.value
     val presentation = remember(board) { board?.let(::HomeBoardPresentation) }
     val context = LocalContext.current
+    val isStillOffline by rememberUpdatedState(isOffline)
 
     LaunchedEffect(model) {
         cardToOpen.filterNotNull().collectLatest { itemId ->
             val hasOpened = model.openWhenReady(itemId)
             cardToOpen.compareAndSet(itemId, null)
-            if (!hasOpened) snackbars.showSnackbar("That card is no longer on the noticeboard.")
+            if (!hasOpened) {
+                snackbars.showSnackbar(
+                    if (isStillOffline) "You're offline, so that card can't be found." else "That card is no longer on the noticeboard.",
+                )
+            }
         }
     }
 

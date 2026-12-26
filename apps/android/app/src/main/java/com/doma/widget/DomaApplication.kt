@@ -94,6 +94,7 @@ class DomaApplication : Application() {
 
     /** Outlives the screen, so closing the app does not leave it half signed out. */
     fun signOut() {
+        cardToOpen.value = null
         backgroundScope.launch(Dispatchers.Main) { account.signOut() }
     }
 

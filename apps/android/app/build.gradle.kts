@@ -84,6 +84,7 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all {
+        it.inputs.file(rootProject.file("../../packages/convex/fixtures/noticeTextCases.json"))
         it.jvmArgs(
           "--add-opens=java.base/java.lang=ALL-UNNAMED",
           "--add-opens=java.base/java.util=ALL-UNNAMED",

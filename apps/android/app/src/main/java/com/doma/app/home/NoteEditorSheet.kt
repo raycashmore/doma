@@ -24,7 +24,7 @@ import com.doma.app.ui.DomaSheet
 /** Writes or edits a shared note while [draft] is set. Nothing is sent until Save. */
 @Composable
 fun NoteEditorSheet(draft: NoteDraft?, onSave: () -> Unit, onClose: () -> Unit) {
-    // A save under way finishes by itself and the fields are locked, so closing then loses nothing.
+    // A save under way finishes by itself, and the note comes back if it fails.
     DomaSheet(draft, onClose, hasUnsavedChanges = { it.hasChanges && !it.isSaving }) { current, requestClose ->
         NoteForm(current, onSave, onCancel = requestClose)
     }

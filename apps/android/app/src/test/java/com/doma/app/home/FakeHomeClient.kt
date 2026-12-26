@@ -1,7 +1,9 @@
 package com.doma.app.home
 
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.serialization.json.Json
 
@@ -10,11 +12,14 @@ class FakeHomeClient(initial: HomeBoard? = null) : HomeClient {
     val server = MutableStateFlow(initial?.let { Result.success(it) })
     val refreshTokens = mutableListOf<Long>()
     val calls = mutableListOf<String>()
+
+    /** As the Convex client does with a value it cannot decode. */
+    var isUnreadable = false
     var beforeSave: suspend (String) -> Unit = {}
 
     override fun board(refreshToken: Long): Flow<Result<HomeBoard>> {
         refreshTokens += refreshToken
-        return server.filterNotNull()
+        return if (isUnreadable) callbackFlow { cancel("cannot decode") } else server.filterNotNull()
     }
 
     override suspend fun createNote(title: String, detail: String?, dueDate: String?) = save("create $title|$detail|$dueDate")

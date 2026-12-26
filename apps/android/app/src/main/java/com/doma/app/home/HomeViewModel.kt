@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.doma.app.LiveState
 import com.doma.app.Saves
+import com.doma.app.followLiveQuery
 import com.doma.app.liveState
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,13 +16,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -33,10 +37,14 @@ class HomeViewModel(
 ) : ViewModel() {
     private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    /** Asked for again each minute, and on return to the app, since the server works out times when the query runs. */
+    /**
+     * Asked for again each minute, and on return to the app, since the server works out times when the
+     * query runs. Each minute's query is followed by itself: a client that cancels its flow would
+     * otherwise end only that minute's, unnoticed.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
     val board: StateFlow<LiveState<HomeBoard>> =
-        viewModelScope.liveState("Noticeboard", retries) { minutes().flatMapLatest(client::board) }
+        viewModelScope.liveState(minutes().flatMapLatest { minute -> followLiveQuery("Noticeboard", retries) { client.board(minute) } })
             .onEach(::boardChanged)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), LiveState.Loading)
 
@@ -62,14 +70,17 @@ class HomeViewModel(
 
     /**
      * Opens the card a widget asked for once the board holds it, which can be a moment after the board
-     * on screen. It never covers a note being written. Returns false for a card that has gone.
+     * on screen. It never covers a note being written, and waits afresh once that closes. Returns
+     * false for a card that has not come.
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun openWhenReady(itemId: String): Boolean {
-        val ready = combine(board, draft) { state, draft -> (state as? LiveState.Loaded)?.value.takeIf { draft == null } }
-        ready.filterNotNull().first()
-        val item = withTimeoutOrNull(CARD_WAIT) {
-            ready.first { board -> board != null && board.items.any { it.id == itemId } }!!.items.first { it.id == itemId }
-        } ?: return false
+        val items = board.filterIsInstance<LiveState.Loaded<HomeBoard>>().map { it.value.items }
+        val item = draft.map { it != null }.distinctUntilChanged().transformLatest { isWriting ->
+            if (isWriting) return@transformLatest
+            items.first()
+            emit(withTimeoutOrNull(CARD_WAIT) { items.mapNotNull { shown -> shown.find { it.id == itemId } }.first() })
+        }.first() ?: return false
         if (_openCard.value?.item?.id != itemId) open(item)
         return true
     }
@@ -117,7 +128,8 @@ class HomeViewModel(
             val saved = save.await()
             draft.isSaving = false
             draft.saveFailed = !saved
-            if (saved) _draft.compareAndSet(draft, null)
+            // Closed while it was saving, so bring back what was written.
+            if (saved) _draft.compareAndSet(draft, null) else _draft.compareAndSet(null, draft)
         }
     }
 

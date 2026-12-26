@@ -95,6 +95,7 @@ private fun TitledPreview(title: String, detail: String?) {
 @Composable
 private fun LabelledLines(lines: List<HomeBoardPresentation.Line>, more: Int = 0) {
     val stacks = stacksLabels()
+    // iOS uses 88, where "School lunch" would wrap here.
     val labelWidth = with(LocalDensity.current) { 96.sp.toDp() }
     val style = MaterialTheme.typography.bodyMedium
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant

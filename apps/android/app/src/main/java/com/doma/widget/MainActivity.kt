@@ -24,6 +24,13 @@ class MainActivity : ComponentActivity() {
         follow(DomaLink.of(intent))
     }
 
+    /** A note saved or archived here shows on the Home widget at once; the server sends no signal for those. */
+    override fun onStop() {
+        super.onStop()
+        val application = application as DomaApplication
+        if (!isChangingConfigurations && application.deviceLogin.linked.value) WidgetRefreshWork.enqueueNow(application)
+    }
+
     private fun follow(link: DomaLink?) {
         link?.let { (application as DomaApplication).linkToOpen.value = it }
     }

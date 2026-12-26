@@ -66,12 +66,13 @@ out.
 The server works out today, overdue and later today when the query runs, so `HomeViewModel`
 asks again each minute and on return to the app.
 
-A spending card's **Open Spending** opens the web Budget in a Chrome Custom Tab, which uses the
-sign-in already in Chrome. Android has no native Spending screen.
+A spending card's **Open Spending** opens the web Budget in a Custom Tab of the phone's
+default browser, which uses the sign-in already there. Android has no native Spending screen.
 
 Widgets open the app with a `DomaLink`: `doma://home`, `doma://home/<board item id>` or
 `doma://lists/<id>`. A widget can be ahead of the app's own board, so a card that is not there
-yet gets 10 seconds to arrive before Home says it is gone. The links are explicit intents to
+yet gets 10 seconds to arrive before Home says it is gone.
+Leaving the app refreshes the widgets, since the server sends no signal when a note or card changes. The links are explicit intents to
 `MainActivity`, not registered with Android, so other apps and `adb shell am start` need the
 component name.
 

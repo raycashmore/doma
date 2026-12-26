@@ -76,12 +76,9 @@ fun SignedInApp(application: DomaApplication) {
     var hasVisitedLists by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         application.linkToOpen.filterNotNull().collect { link ->
+            application.cardToOpen.value = (link as? DomaLink.Card)?.boardItemId
             when (link) {
-                DomaLink.Home -> navigation.showTab(DomaTab.Home)
-                is DomaLink.Card -> {
-                    navigation.showTab(DomaTab.Home)
-                    application.cardToOpen.value = link.boardItemId
-                }
+                DomaLink.Home, is DomaLink.Card -> navigation.showTab(DomaTab.Home)
                 is DomaLink.OpenList -> {
                     navigation.showTab(DomaTab.Lists)
                     hasVisitedLists = true
@@ -99,6 +96,8 @@ fun SignedInApp(application: DomaApplication) {
             if (tab == DomaTab.Lists) navigation.popBackStack(ListsRoute, inclusive = false)
             return
         }
+        // Moving on gives up a card still being waited for.
+        application.cardToOpen.value = null
         navigation.showTab(tab)
         if (tab == DomaTab.Lists && !hasVisitedLists) {
             hasVisitedLists = true

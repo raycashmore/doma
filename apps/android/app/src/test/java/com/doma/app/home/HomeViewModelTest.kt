@@ -67,6 +67,15 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `a board the client gives up on shows as failed`() = openHome {
+        client.server.value = null
+        client.isUnreadable = true
+        model = HomeViewModel(client, saves, now = { currentTime })
+        backgroundScope.launch { model.board.collect {} }
+        assertEquals(LiveState.Failed, model.board.value)
+    }
+
+    @Test
     fun `archiving closes the card once it is saved`() = openHome {
         val gate = CompletableDeferred<Unit>()
         client.beforeSave = { gate.await() }
@@ -156,6 +165,24 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `a note closed while saving comes back if it was not saved`() = openHome {
+        val gate = CompletableDeferred<Unit>()
+        client.beforeSave = {
+            gate.await()
+            throw IOException("offline")
+        }
+        model.startNote()
+        val draft = model.draft.value!!
+        draft.title.edit { append("Plumber") }
+        model.saveNote()
+        model.closeNote()
+        gate.complete(Unit)
+
+        assertEquals(draft, model.draft.value)
+        assertTrue(draft.saveFailed)
+    }
+
+    @Test
     fun `a requested card opens once the board holds it`() = openHome {
         serverShows(board().without(note.id))
         val opened = async { model.openWhenReady(note.id) }
@@ -194,5 +221,19 @@ class HomeViewModelTest {
         model.closeNote()
         assertTrue(opened.await())
         assertEquals(note.id, model.openCard.value!!.item.id)
+    }
+
+    @Test
+    fun `a note started during the wait gives the card its time again`() = openHome {
+        serverShows(board().without(note.id))
+        val opened = async { model.openWhenReady(note.id) }
+        advanceTimeBy(5_000)
+        model.startNote()
+        advanceTimeBy(30_000)
+        model.closeNote()
+        advanceTimeBy(5_000)
+
+        serverShows(board())
+        assertTrue(opened.await())
     }
 }
