@@ -6,6 +6,8 @@ const isDev = process.env.NODE_ENV !== 'production';
 const basePath = getScheduleBasePath(isDev);
 
 const nextConfig: NextConfig = {
+  // Otherwise `next dev` writes AGENTS.md and CLAUDE.md here, and they end up in commits.
+  agentRules: false,
   // /schedule base only in production. In dev, serve at the root of port 3003
   // so cross-port links from other zones (which target localhost:3003/) work.
   basePath: basePath || undefined,

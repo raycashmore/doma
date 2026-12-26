@@ -16,6 +16,9 @@ issues such as truncation, overflow, responsive sizing, or visual alignment,
 prefer browser verification or a higher-level observable outcome over unit tests
 that lock in specific classes.
 
+Unit tests run in jsdom, which has no layout, scrolling or working `<dialog>`. Test
+scroll position, focus and Escape handling in the app's Playwright suite.
+
 Backend behavior changes need targeted unit or integration tests around the
 changed contract. For bot gateway work, cover auth, provider parsing, storage
 state, and privacy-sensitive edges such as rejecting non-private Telegram chats.
