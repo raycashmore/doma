@@ -8,8 +8,11 @@ import { FIXTURE_MODE } from '@/config/runtime';
 import { listFixtureRecipes } from '@/meals/fixtureRecipes';
 
 export function MealsTabsLayout() {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const activeTab = pathname === '/meals/week' ? 'week' : 'meals';
+  // The address changes before the next screen is ready, so go by the screen that is open.
+  const isWeekOpen = useRouterState({
+    select: (state) => state.matches.some((match) => match.fullPath === '/meals/week')
+  });
+  const activeTab = isWeekOpen ? 'week' : 'meals';
 
   return (
     <>

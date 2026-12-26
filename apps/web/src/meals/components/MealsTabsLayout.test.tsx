@@ -30,9 +30,14 @@ function createTabsRouter() {
     path: '/meals/recipes',
     component: () => null
   });
+  const slowRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/slow',
+    loader: () => new Promise(() => {})
+  });
 
   return createRouter({
-    routeTree: rootRoute.addChildren([tabsRoute.addChildren([weekRoute, recipesRoute])]),
+    routeTree: rootRoute.addChildren([tabsRoute.addChildren([weekRoute, recipesRoute]), slowRoute]),
     history: createMemoryHistory({ initialEntries: ['/meals/week'] })
   });
 }
@@ -78,5 +83,19 @@ describe('MealsTabsLayout', () => {
       await router.navigate({ to: '/meals/week' });
     });
     expect(within(screen.getByLabelText('Selected day meals')).getByText('Tuesday')).toBeDefined();
+  });
+
+  it('keeps the week on screen while another area is still opening', async () => {
+    const router = createTabsRouter();
+    await router.load();
+    render(<RouterProvider router={router} />);
+
+    await act(async () => {
+      router.history.push('/slow');
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    expect(router.state.location.pathname).toBe('/slow');
+    expect(screen.getByLabelText('Selected day meals')).toBeDefined();
+    expect(screen.queryByRole('heading', { name: 'Repertoire' })).toBeNull();
   });
 });

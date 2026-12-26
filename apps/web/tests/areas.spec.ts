@@ -46,6 +46,22 @@ for (const [device, viewport] of [
       expect(loads).toBe(1);
     });
 
+    test('an area opens at the top, and Back returns to where you were', async ({ page }) => {
+      const main = page.getByRole('main');
+      const scrolled = () => main.evaluate((element) => element.scrollTop);
+      await page.goto('/budget');
+      await expect(page.getByRole('heading', { name: 'Income vs Spending' })).toBeVisible();
+      test.skip((await main.evaluate((el) => el.scrollHeight - el.clientHeight)) < 200, 'The page fits the screen');
+      await main.evaluate((element) => element.scrollTo(0, 200));
+      await page.waitForTimeout(200);
+
+      await page.getByRole('navigation').filter({ visible: true }).getByRole('link', { name: 'Meals' }).click();
+      await expect(page).toHaveURL(/\/meals\/week$/);
+      await expect.poll(scrolled).toBe(0);
+      await page.goBack();
+      await expect.poll(scrolled).toBe(200);
+    });
+
     test('a month opens from the budget table', async ({ page }) => {
       await page.goto('/budget');
       await page.getByRole('tab', { name: '3 mo' }).click();
