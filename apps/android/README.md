@@ -55,6 +55,9 @@ An emulator signs in without Google by opening
 `../ios/scripts/mint-test-sign-in-ticket.sh` prints a one-use ticket for the
 development user; do not log it.
 
+To check screens there by hand with `agent-device`, source `scripts/emulator-helpers.sh`. It gives
+`open_app`, `see`, `tap`, `go_home` and `kill_app`; its header shows how.
+
 ## Home noticeboard
 
 Home shows the same live board as the iOS app and the web: the morning briefing, meals,
@@ -184,7 +187,7 @@ scripts/release-apk.sh
 
 The script runs the unit tests and uses minutes since 2026-01-01 UTC as the
 version code, so each build installs over the last and keeps the sign-in and the
-widgets. It stops unless `domaBudgetUrl` ends in `/budget` and loads.
+widgets. If `domaBudgetUrl` is set, it must end in `/budget` and load, or the script stops.
 
 ### Install over Wi-Fi
 
@@ -212,7 +215,7 @@ The active-item title color and marker-to-title gap use committed Kotlin output 
 - Match short numbers with `hasTextEqualTo`; `hasText("8")` also matches clock times such as `8:30`.
 - After a Gradle build, check the APK's timestamp before installing it on an emulator, so a filtered build log cannot hide a stale install.
 - Run adb scripts under `bash`: zsh does not split a variable such as `ADB="adb -s emulator-5554"` into words.
-- To test with the app closed, kill it with `adb shell run-as com.doma.app.local kill -9 <pid>`. `am kill` spares an app with a placed widget.
+- To test with the app closed, use `kill_app` from `scripts/emulator-helpers.sh`. `am kill` spares an app with a placed widget.
 - `agent-device` swaps in an invisible keyboard. To see a form above the real one, set `show_ime_with_hard_keyboard` to 1 and `ime set` Gboard, then restore both.
 
 ## Checks
