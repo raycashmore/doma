@@ -55,12 +55,13 @@ before the switch belongs in both apps.
 Links between areas keep the page. If only some areas were switched over, a link inside the new app would
 still open its own copy of the others, so switch them together.
 
-Its built files live under `/_web`, a path no other app uses. To switch over, Home rewrites the area paths
-and `/_web/*` to the new app; restoring the old rewrites switches back. Until then, server routes, service
-workers and manifests stay with the old apps. The new app already deploys production Convex. It has no `/api/bot` or `/api/agent`
-route when deployed, so Telegram settings and meal suggestions work only behind Home's rewrites or locally.
-An installed app keeps asking for its old service worker, so those addresses must keep answering after the
-switch.
+To switch over, move the `www` domain from the `doma-home` Vercel project to `doma-web`; moving it back
+switches back. Do not switch by rewriting paths from Home: Home publishes its own manifest and icons at the
+same addresses, so the new app would install as the old Home.
+
+The new app already deploys production Convex. It has no `/api/bot` or `/api/agent` route when deployed, so
+Telegram settings and meal suggestions work there only locally until it forwards them. Browsers that opened
+an old app keep its service worker, so check what they show before switching.
 
 ## Multi-Zones
 
@@ -154,6 +155,8 @@ the replacement notice. Home continues to render the canonical `emailNotices`
 rows; the agent does not own a second noticeboard projection.
 
 ## PWA
+
+The single web app installs as one app, "Doma": its manifest (`apps/web/public/manifest.webmanifest`) covers every area and opens at Home, and the bottom navigation stays when it is installed. It has no service worker, so it needs a connection to open. The rest of this section describes the old apps, which each install separately. All of them except Home hide that navigation once installed.
 
 Vite apps use `vite-plugin-pwa` with `scope` set to their mount path; each is independently installable. Home's root-scoped worker precaches the Home shell but excludes `/api`, `/budget`, `/schedule`, `/lists`, and `/meals` navigations from its fallback. Those exclusions mirror the rewrites that precede Home's final SPA fallback in `apps/home/vercel.json`. Convex traffic is network-only. The service worker scope must match the rewrite shape — Budget's SW lives at `/budget/sw.js`, registered when the user visits `/budget`. The Next.js `schedule` app will use Serwist (`@serwist/next`) for the same effect — its PWA layer lands in a later phase. See `docs/offline.md` for what's covered (shell) and what isn't (offline data).
 

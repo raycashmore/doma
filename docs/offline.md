@@ -1,6 +1,6 @@
 # Offline data
 
-This monorepo's PWA support today is **shell-only**: installable Vite apps precache their static assets so they boot offline. Convex API calls always go to the network (explicit `NetworkOnly` rules in Home and Budget); there is no offline-write or local-cache layer.
+The single web app installs but has no service worker, so nothing in it opens offline. In the older apps, PWA support is **shell-only**: installable Vite apps precache their static assets so they boot offline. Convex API calls always go to the network (explicit `NetworkOnly` rules in Home and Budget); there is no offline-write or local-cache layer.
 
 ## Why deferred
 

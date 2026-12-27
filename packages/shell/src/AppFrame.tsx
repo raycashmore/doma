@@ -29,8 +29,8 @@ export function AppFrame({
   mainClassName
 }: AppFrameProps) {
   return (
-    <div className="min-h-screen bg-warm-bg-dark font-warm-body text-warm-text-primary md:h-screen md:overflow-hidden">
-      <div className="flex h-screen overflow-hidden bg-warm-bg-dark md:h-full">
+    <div className="min-h-dvh bg-warm-bg-dark font-warm-body text-warm-text-primary md:h-dvh md:overflow-hidden">
+      <div className="flex h-dvh overflow-hidden bg-warm-bg-dark md:h-full">
         <Sidebar activeAppId={appId} isDev={isDev} onSignOut={onSignOut} />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <Header title={title} actions={actions} className={headerClassName} />
