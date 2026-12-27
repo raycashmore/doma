@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# Vercel's build for the single web app. A preview deploys its own Convex backend, then builds against it.
-# Production only builds: Schedule's project deploys production Convex.
+# Vercel's build for the single web app: builds the app, then deploys the Convex functions it was built with.
+# A preview gets its own Convex backend. Production is the only thing that deploys production Convex.
 set -euo pipefail
 
 if [[ "${VERCEL_ENV:-}" == production ]]; then
-  exec pnpm build
-fi
-
-# `convex deploy` targets production when it has no preview key, so stop here instead.
-if [[ "${CONVEX_DEPLOY_KEY:-}" != preview:*:*"|"* ]]; then
+  # "Promote to Production" can build any branch, which would put its functions on live data.
+  if [[ "${VERCEL_GIT_COMMIT_REF:-}" != main ]]; then
+    echo "Production builds only from main." >&2
+    exit 1
+  fi
+  if [[ "${CONVEX_DEPLOY_KEY:-}" != prod:*"|"* ]]; then
+    echo "CONVEX_DEPLOY_KEY must be the Convex production deploy key." >&2
+    exit 1
+  fi
+elif [[ "${CONVEX_DEPLOY_KEY:-}" != preview:*:*"|"* ]]; then
   echo "CONVEX_DEPLOY_KEY must be the Convex project's preview deploy key." >&2
   exit 1
 fi
