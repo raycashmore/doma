@@ -1,11 +1,6 @@
-export type BotCapabilityRequest = {
-  userId: string;
-  command?: string;
-  messageText: string;
-  receivedAt: number;
-};
+import type { CapabilityRequest, CapabilityResponse } from '../dispatch/types.js';
 
-export type BotCapabilityResponse = { kind: 'reply'; text: string } | { kind: 'no_response' };
+type ScheduleRequest = Omit<CapabilityRequest, 'providerContext'>;
 
 export type BotScheduleEvent = {
   googleEventId: string;
@@ -55,28 +50,6 @@ export type HandleScheduleCapabilityOptions = {
 
 const MAX_EVENTS = 5;
 const MORNING_BRIEFING_FALLBACK_TEXT = 'I could not load the morning briefing just now.';
-
-export function parseBotCapabilityRequest(value: unknown): BotCapabilityRequest | null {
-  if (typeof value !== 'object' || value === null) {
-    return null;
-  }
-
-  const request = value as Record<string, unknown>;
-  if (
-    typeof request.userId !== 'string' ||
-    typeof request.messageText !== 'string' ||
-    typeof request.receivedAt !== 'number'
-  ) {
-    return null;
-  }
-
-  return {
-    userId: request.userId,
-    command: typeof request.command === 'string' ? request.command : undefined,
-    messageText: request.messageText,
-    receivedAt: request.receivedAt
-  };
-}
 
 function isUpcomingAsk(text: string): boolean {
   const normalized = text.trim().toLowerCase();
@@ -168,7 +141,7 @@ export function formatUpcomingEvents(events: BotScheduleEvent[], nowMs: number, 
 }
 
 export async function handleScheduleCapabilityRequest(
-  request: BotCapabilityRequest,
+  request: ScheduleRequest,
   {
     loadCurrentWeek,
     loadMorningBriefing,
@@ -178,7 +151,7 @@ export async function handleScheduleCapabilityRequest(
     nowMs = Date.now(),
     timeZone = 'Australia/Sydney'
   }: HandleScheduleCapabilityOptions
-): Promise<BotCapabilityResponse> {
+): Promise<CapabilityResponse> {
   if (isBriefingAsk(request.messageText)) {
     const deliverySlot = briefingDeliverySlotAsk(request.messageText);
     if (deliverySlot) {

@@ -1,12 +1,7 @@
-import { formatConfirmation } from './confirmation';
+import type { CapabilityRequest, CapabilityResponse } from '../dispatch/types.js';
+import { formatConfirmation } from './listsConfirmation.js';
 
-export type ListsCapabilityRequest = {
-  userId: string;
-  messageText: string;
-  receivedAt: number;
-};
-
-export type ListsCapabilityResponse = { kind: 'reply'; text: string } | { kind: 'no_response' };
+type ListsRequest = Omit<CapabilityRequest, 'providerContext'>;
 
 export type DefaultListSummary = { publicId: string; name: string };
 
@@ -29,6 +24,8 @@ export type ParsedListItems = {
   items: string[];
 };
 
+export type CreatedListItems = { list: DefaultListSummary; items: Array<{ id: string; title: string }> };
+
 export type HandleListsCapabilityDeps = {
   loadAddressableContext: (input: { userId: string }) => Promise<AddressableContext>;
   parseItems: (input: {
@@ -36,19 +33,15 @@ export type HandleListsCapabilityDeps = {
     addressableLists: AddressableList[];
     defaultListId: string | null;
   }) => Promise<ParsedListItems>;
-  createItems: (input: {
-    userId: string;
-    listPublicId: string;
-    titles: string[];
-  }) => Promise<{ list: DefaultListSummary; items: Array<{ id: string; title: string }> }>;
+  createItems: (input: { userId: string; listPublicId: string; titles: string[] }) => Promise<CreatedListItems>;
 };
 
 const FALLBACK_MESSAGE = 'I could not add that to your list just now. Please try again in a moment.';
 
 export async function handleListsCapabilityRequest(
-  request: ListsCapabilityRequest,
+  request: ListsRequest,
   deps: HandleListsCapabilityDeps
-): Promise<ListsCapabilityResponse> {
+): Promise<CapabilityResponse> {
   try {
     const { lists, defaultList } = await deps.loadAddressableContext({ userId: request.userId });
 

@@ -13,8 +13,6 @@ const config: BotConfig = {
   clerkPublishableKey: 'clerk-publishable-key',
   botServiceToken: 'service-token',
   convexUrl: 'https://convex.example.com',
-  scheduleCapabilityTimeoutMs: 15_000,
-  listsCapabilityTimeoutMs: 15_000,
   insightsCapabilityTimeoutMs: 15_000,
   forwardedEmailAllowedSenders: [],
   resendApiKey: undefined,

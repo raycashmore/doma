@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatConfirmation } from './confirmation';
+import { formatConfirmation } from './listsConfirmation.js';
 
 describe('formatConfirmation', () => {
   it('lists every item title and the target list on success', () => {

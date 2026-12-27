@@ -4,9 +4,8 @@ import {
   type BotMorningBriefing,
   type BotScheduleEvent,
   formatUpcomingEvents,
-  handleScheduleCapabilityRequest,
-  parseBotCapabilityRequest
-} from './capability';
+  handleScheduleCapabilityRequest
+} from './scheduleCapability.js';
 
 const nowMs = Date.parse('2026-06-06T00:00:00.000Z');
 const upcomingEvent: BotScheduleEvent = {
@@ -424,27 +423,5 @@ describe('handleScheduleCapabilityRequest', () => {
       kind: 'reply',
       text: 'Try /schedule upcoming to see the next events.'
     });
-  });
-});
-
-describe('parseBotCapabilityRequest', () => {
-  it('accepts the provider-neutral capability request shape', () => {
-    expect(
-      parseBotCapabilityRequest({
-        userId: 'user_123',
-        command: 'schedule',
-        messageText: '/schedule upcoming',
-        receivedAt: nowMs
-      })
-    ).toEqual({
-      userId: 'user_123',
-      command: 'schedule',
-      messageText: '/schedule upcoming',
-      receivedAt: nowMs
-    });
-  });
-
-  it('rejects malformed capability requests', () => {
-    expect(parseBotCapabilityRequest({ messageText: '/schedule upcoming' })).toBeNull();
   });
 });

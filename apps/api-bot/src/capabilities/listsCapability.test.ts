@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { type HandleListsCapabilityDeps, handleListsCapabilityRequest } from './capability';
+import { type HandleListsCapabilityDeps, handleListsCapabilityRequest } from './listsCapability.js';
 
 const request = { userId: 'user_b', messageText: 'add milk and bread', receivedAt: 1 };
 

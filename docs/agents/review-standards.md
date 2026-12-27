@@ -9,6 +9,8 @@ For anyone reviewing a Doma diff. Report real problems; formatting and lint have
 - **`apps/android`:** apply "Review standards" in the [Android app guide](../../apps/android/README.md#review-standards).
 - **Scheduled jobs:** flag any job that removes or rewrites real data unless it ships disabled behind a
   named owner gate.
+- **Live services:** flag any new address, key or rule that lets a dev server, test or preview build reach a
+  production service. Choose the live value only where `VERCEL_ENV` is `production`.
 - **Claims:** check the commit message, PR body, docs, comments and test names against the code. A test asserts
   everything its name says. Trace statements
   such as "as the app does" to the code they describe.

@@ -59,8 +59,9 @@ To switch over, move the `www` domain from the `doma-home` Vercel project to `do
 switches back. Do not switch by rewriting paths from Home: Home publishes its own manifest and icons at the
 same addresses, so the new app would install as the old Home.
 
-The new app already deploys production Convex. It has no `/api/bot` or `/api/agent` route when deployed, so
-Telegram settings and meal suggestions work there only locally until it forwards them. Browsers that opened
+The new app already deploys production Convex, and in production forwards `/api/bot/*` to the live bot. The bot accepts
+sign-ins only from its `APP_ORIGIN`, so at any other address Telegram settings ask you to sign in.
+`/api/agent/*` is not forwarded when deployed, so meal suggestions work only locally. Browsers that opened
 an old app keep its service worker, so check what they show before switching.
 
 ## Multi-Zones
@@ -86,7 +87,7 @@ When new sub-apps land, add rewrite entries to `apps/home/vercel.json`:
 
 ## Backend services convention
 
-`apps/api-bot` is the shared channel gateway for notifications and inbound chat. It owns provider-specific webhook and send APIs, while app capabilities stay behind HTTP contracts and may use Convex or another backend. Telegram is the first provider; the app-facing boundary should remain provider-neutral so WhatsApp or another channel can be added later.
+`apps/api-bot` is the shared channel gateway for notifications and inbound chat. It owns provider-specific webhook and send APIs, and answers chat itself: each capability in `src/capabilities` reads Convex directly, so the bot depends on no web app. Telegram is the first provider; the app-facing boundary should remain provider-neutral so WhatsApp or another channel can be added later.
 
 Non-Convex backend experiments live at `apps/api-<name>` (e.g. `apps/api-recipes-import`). Each is its own Vercel project. To expose one to the frontend, add a rewrite under `apps/home/vercel.json`:
 

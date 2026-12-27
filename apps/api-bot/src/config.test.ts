@@ -20,10 +20,6 @@ describe('parseConfig', () => {
       clerkPublishableKey: 'clerk-publishable-key',
       botServiceToken: 'service-token',
       convexUrl: 'https://convex.example.com',
-      scheduleCapabilityUrl: undefined,
-      scheduleCapabilityTimeoutMs: 15_000,
-      listsCapabilityUrl: undefined,
-      listsCapabilityTimeoutMs: 15_000,
       insightsCapabilityTimeoutMs: 15_000,
       forwardedEmailAllowedSenders: [],
       resendApiKey: undefined,
@@ -47,24 +43,6 @@ describe('parseConfig', () => {
     expect(parseConfig({ ...validEnv, APP_ORIGIN: 'http://localhost:3000' }).appOrigin).toBe('http://localhost:3000');
   });
 
-  it('accepts an optional schedule capability URL', () => {
-    expect(
-      parseConfig({
-        ...validEnv,
-        SCHEDULE_CAPABILITY_URL: 'https://schedule.example.com/schedule/api/bot/schedule'
-      }).scheduleCapabilityUrl
-    ).toBe('https://schedule.example.com/schedule/api/bot/schedule');
-  });
-
-  it('accepts an optional lists capability URL', () => {
-    expect(
-      parseConfig({
-        ...validEnv,
-        LISTS_CAPABILITY_URL: 'https://lists.example.com/api/bot/lists'
-      }).listsCapabilityUrl
-    ).toBe('https://lists.example.com/api/bot/lists');
-  });
-
   it('accepts optional forwarded email allowed senders', () => {
     expect(
       parseConfig({
@@ -85,15 +63,8 @@ describe('parseConfig', () => {
     expect(config.resendWebhookSecret).toBe('resend-webhook-secret');
   });
 
-  it('accepts an optional positive lists capability timeout', () => {
-    expect(parseConfig({ ...validEnv, LISTS_CAPABILITY_TIMEOUT_MS: '20000' }).listsCapabilityTimeoutMs).toBe(20_000);
+  it('accepts an optional positive insights capability timeout', () => {
     expect(parseConfig({ ...validEnv, INSIGHTS_CAPABILITY_TIMEOUT_MS: '20000' }).insightsCapabilityTimeoutMs).toBe(
-      20_000
-    );
-  });
-
-  it('accepts an optional positive schedule capability timeout', () => {
-    expect(parseConfig({ ...validEnv, SCHEDULE_CAPABILITY_TIMEOUT_MS: '20000' }).scheduleCapabilityTimeoutMs).toBe(
       20_000
     );
   });
@@ -115,18 +86,6 @@ describe('parseConfig', () => {
 
   it('throws a stable config error when the intent router AI timeout is invalid', () => {
     expect(() => parseConfig({ ...validEnv, INTENT_ROUTER_AI_TIMEOUT_MS: '0' })).toThrow(
-      new Error('Invalid bot gateway config')
-    );
-  });
-
-  it('throws a stable config error when the schedule capability timeout is invalid', () => {
-    expect(() => parseConfig({ ...validEnv, SCHEDULE_CAPABILITY_TIMEOUT_MS: '0' })).toThrow(
-      new Error('Invalid bot gateway config')
-    );
-  });
-
-  it('throws a stable config error when the schedule capability URL is invalid', () => {
-    expect(() => parseConfig({ ...validEnv, SCHEDULE_CAPABILITY_URL: 'not-a-url' })).toThrow(
       new Error('Invalid bot gateway config')
     );
   });
