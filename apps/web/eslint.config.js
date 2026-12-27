@@ -4,7 +4,7 @@ import { tanStackConfig } from '@repo/eslint-config/tanstack';
 
 /** @type {import("eslint").Linter.Config[]} */
 export default [
-  { ignores: ['.output/**'] },
+  { ignores: ['.output/**', 'public/**'] },
   ...tanStackConfig,
   {
     files: ['src/routes/**'],
