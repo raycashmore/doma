@@ -57,7 +57,7 @@ still open its own copy of the others, so switch them together.
 
 Its built files live under `/_web`, a path no other app uses. To switch over, Home rewrites the area paths
 and `/_web/*` to the new app; restoring the old rewrites switches back. Until then, server routes, service
-workers, manifests and deployment jobs stay with the old apps. The new app has no `/api/bot` or `/api/agent`
+workers and manifests stay with the old apps. The new app already deploys production Convex. It has no `/api/bot` or `/api/agent`
 route when deployed, so Telegram settings and meal suggestions work only behind Home's rewrites or locally.
 An installed app keeps asking for its old service worker, so those addresses must keep answering after the
 switch.

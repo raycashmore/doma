@@ -60,10 +60,10 @@ Before pushing or opening a PR, inspect the current workflow events and the
 actual deployment target. `.github/workflows/ci.yml` runs on pull requests to
 and pushes to `main`; it does not establish hosted behavior. Explain material
 automatic effects and apply existing authority to them. A merge to `main`
-deploys production Convex automatically through the Schedule Vercel build (see
-[deployment](../deployment.md#convex-deploys-automatically-with-schedule)), so
+deploys production Convex automatically through the `doma-web` Vercel build (see
+[deployment](../deployment.md#convex-deploys-automatically-with-the-single-web-app)), so
 merging is the production deploy; there is no separate manual step. Confirm it
-with the Schedule production deployment and `pnpm prod:status`, which only shows
+with the `doma-web` production deployment and `pnpm prod:status`, which only shows
 whether a function exists. For a new or changed timer or scheduled job, also
 confirm a run with `pnpm prod:runs <module>`, and read other Convex logs only when
 that is not enough: they can hold household data.
