@@ -18,8 +18,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(application = DomaWidgetTestApplication::class, sdk = [35])
 class DomaHomeWidgetTest {
-    private val now = Instant.now()
-    private val zone = ZoneId.systemDefault()
+    // Midday, so the event 30 minutes later is still today: Next leaves out tomorrow's events.
+    private val now = Instant.parse("2026-12-27T12:00:00Z")
+    private val zone = ZoneId.of("UTC")
 
     private fun event(title: String, startsIn: Duration, detail: String? = null) = HomeWidgetSummary.Event(
         id = title,
