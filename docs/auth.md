@@ -30,7 +30,7 @@ The development Clerk instance allows Google sign-in only and restricts sign-up,
 - Home mounts Clerk through `@clerk/vue`; React zones use their framework-specific `AuthGate`, and Lists mounts Clerk through `@clerk/clerk-js`.
 - When the key is set, `<AuthGate>` mounts `<ClerkProvider>` and uses `<SignedIn>` / `<SignedOut>` to gate children. Unauthed users see a sign-in-only screen for approved accounts.
 - Home requires Convex whenever its Clerk key is present and otherwise enters generic local preview mode. Other zones follow their documented no-auth fixture behavior.
-- The repo exposes that bypass explicitly as `pnpm --filter home dev:no-auth`, `pnpm --filter budget dev:no-auth`, `pnpm --filter schedule dev:no-auth`, and `pnpm --filter lists dev:no-auth` so agents and browser tests can render the apps without going through Clerk first.
+- The repo exposes that bypass explicitly as `pnpm --filter home dev:no-auth`, `pnpm --filter budget dev:no-auth`, `pnpm --filter schedule dev:no-auth`, `pnpm --filter lists dev:no-auth`, and `pnpm --filter web dev:no-auth` so agents and browser tests can render the apps without going through Clerk first.
 - Home's auth bridge requests Clerk's `convex` JWT template and supplies it to the `convex-vue` client, including forced refresh and sign-out clearing. Budget uses `ConvexProviderWithClerk` when auth is enabled.
 - `packages/convex/convex/auth.config.ts` declares the JWT issuer so Convex can verify the token server-side. The issuer comes from `CLERK_JWT_ISSUER_DOMAIN` on the Convex side.
 - Sensitive Convex queries should call `ctx.auth.getUserIdentity()` and reject when null.

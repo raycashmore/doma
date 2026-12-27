@@ -75,7 +75,6 @@ export type ListStore = {
   setDefaultList(input: { publicId: string }): Promise<void>;
   setActiveGroupingProperty(input: { listPublicId: string; propertyId: string | null }): Promise<void>;
 
-  createItem(input: { listPublicId: string; title: string }): Promise<void>;
   createItems(input: { listPublicId: string; titles: string[] }): Promise<void>;
   renameItem(input: { itemId: string; title: string }): Promise<void>;
   setItemNotes(input: { itemId: string; notes: string }): Promise<void>;
@@ -301,10 +300,6 @@ export class InMemoryListStore implements ListStore {
     delete rest[publicId];
     this.#itemsByPublicId = rest;
   }
-  async createItem({ listPublicId, title }: { listPublicId: string; title: string }): Promise<void> {
-    await this.createItems({ listPublicId, titles: [title] });
-  }
-
   async createItems({ listPublicId, titles }: { listPublicId: string; titles: string[] }): Promise<void> {
     const normalized = titles.map((title) => title.trim()).filter((title) => title.length > 0);
     if (normalized.length === 0) return;
@@ -604,7 +599,6 @@ export class ConvexListStore implements ListStore {
   #renameList = useMutation(api.lists.mutations.renameList);
   #deleteList = useMutation(api.lists.mutations.deleteList);
   #reorderList = useMutation(api.lists.preferences.reorderList);
-  #createListItem = useMutation(api.lists.mutations.createListItem);
   #createListItems = useMutation(api.lists.mutations.createListItems);
   #renameListItem = useMutation(api.lists.mutations.renameListItem);
   #deleteListItem = useMutation(api.lists.mutations.deleteListItem);
@@ -700,9 +694,6 @@ export class ConvexListStore implements ListStore {
       listPublicId: input.listPublicId,
       propertyId: input.propertyId as never
     });
-  }
-  async createItem(input: { listPublicId: string; title: string }): Promise<void> {
-    await this.#createListItem(input);
   }
   async createItems(input: { listPublicId: string; titles: string[] }): Promise<void> {
     await this.#createListItems(input);
@@ -937,9 +928,6 @@ export class ListStoreFacade implements ListStore {
   }
   setActiveGroupingProperty(input: { listPublicId: string; propertyId: string | null }): Promise<void> {
     return this.#active.setActiveGroupingProperty(input);
-  }
-  createItem(input: { listPublicId: string; title: string }): Promise<void> {
-    return this.#active.createItem(input);
   }
   createItems(input: { listPublicId: string; titles: string[] }): Promise<void> {
     return this.#active.createItems(input);

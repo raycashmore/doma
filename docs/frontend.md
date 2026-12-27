@@ -65,6 +65,29 @@ space.
 
 For visual work without a Clerk session, run `pnpm --filter lists dev:no-auth`.
 
+## The single web app
+
+`apps/web` is the TanStack Start app the other web apps are moving into; see
+[architecture](architecture.md#moving-to-one-web-app). Each area has its own folder: `src/home`,
+`src/settings`, `src/budget`, `src/schedule`, `src/lists` and `src/meals`.
+
+- **Data:** each area chooses live or sample data in one place, such as `useBoardStore` or `useBudgetData`.
+- **Header controls:** `useHeaderActions` puts them beside the page title while the screen is open.
+- **Queries that read the clock:** wrap them in `useLastResult`. Each new `refreshToken` is a new query, so
+  without it the screen drops back to loading every minute.
+
+In Lists:
+
+- **Data:** components read and write through `ListStore`. `useConvexListStore` is the live version and
+  `InMemoryListStore` holds sample data for `dev:no-auth` and tests. Changes that must show at once are
+  Convex optimistic updates (`store/optimisticUpdates.ts`), so a rejected save undoes itself.
+- **Reordering:** `SortableList` with a `DragHandle` in each row handles mouse, touch and keyboard. Its
+  `onMove` must change the order straight away, or the row jumps back before it moves.
+- **Dialogs and sheets:** `Dialog` wraps the native element and is open for as long as it is mounted.
+- **Failed saves:** `ListsView` holds one `useSaveAction` for the open list, so a failure still shows after
+  the panel that caused it has closed. It also holds unsaved titles and notes (`useTextDraft`), which are
+  there, marked as not saved, when the item is opened again.
+
 ## Meals
 
 `apps/meals` is a TanStack Start zone mounted at `/meals`. It follows the

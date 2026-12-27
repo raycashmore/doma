@@ -4,6 +4,7 @@ export { APPS, getActiveAppId, getAppHref } from './apps';
 export { createClerkSignInAppearance, SignInLayout, UrlAuthProvider, useUrlAuth } from './auth';
 export { Header } from './Header';
 export { MobileNav } from './MobileNav';
+export { type NavLinkProps, NavLinkProvider } from './navLink';
 export { PwaUpdater, usePwaUpdate } from './pwa';
 export { PwaUpdateToast } from './PwaUpdateToast';
 export { useRefreshToken } from './refreshToken';

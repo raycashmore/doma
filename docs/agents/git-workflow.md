@@ -18,7 +18,7 @@ fixes formatting. After `eslint --fix`, run Prettier on the same files: sorting 
 
 The pre-commit hook (`scripts/git-hooks/pre-commit`) checks formatting and lint on staged files only; it does not replace the gate.
 
-`pnpm ci:checks` runs the full CI gate: these checks plus builds, browser tests (guide and Lists) and a check that verification leaves tracked files unchanged from the starting diff. Use `pnpm ci:local` to install dependencies and Chromium before it. A passing `pnpm gate` alone does not establish a passing CI run.
+`pnpm ci:checks` runs the full CI gate: these checks plus builds, browser tests and a check that verification leaves tracked files unchanged from the starting diff. Use `pnpm ci:local` to install dependencies and Chromium before it. A passing `pnpm gate` alone does not establish a passing CI run.
 
 When amending a commit, reread its message against the new diff; `--no-edit` keeps claims the change made false.
 

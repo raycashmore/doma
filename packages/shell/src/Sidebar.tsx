@@ -5,6 +5,7 @@ import { Home, LogOut, Settings } from 'lucide-react';
 
 import { type AppDescriptor, type AppId, APPS, getAppHref } from './apps';
 import { useUrlAuth } from './auth';
+import { useNavLink } from './navLink';
 
 const homeApp = APPS.find((a) => a.id === 'home')!;
 const settingsPath = '/settings/notifications';
@@ -17,6 +18,7 @@ export type SidebarProps = {
 
 export function Sidebar({ activeAppId, isDev, onSignOut }: SidebarProps) {
   const urlAuth = useUrlAuth();
+  const NavLink = useNavLink();
   const isHomeActive = activeAppId === 'home';
   const buildHref = (app: AppDescriptor) => {
     const href = getAppHref(app, isDev);
@@ -27,7 +29,7 @@ export function Sidebar({ activeAppId, isDev, onSignOut }: SidebarProps) {
 
   return (
     <nav aria-label="App navigation" className="hidden md:flex flex-col items-end w-14 py-6 text-warm-text-on-dark">
-      <a
+      <NavLink
         href={buildHref(homeApp)}
         aria-label="Home"
         aria-current={isHomeActive ? 'page' : undefined}
@@ -39,7 +41,7 @@ export function Sidebar({ activeAppId, isDev, onSignOut }: SidebarProps) {
         )}
       >
         <Home size={22} aria-hidden="true" />
-      </a>
+      </NavLink>
 
       <div className="h-6" aria-hidden />
 
@@ -49,7 +51,7 @@ export function Sidebar({ activeAppId, isDev, onSignOut }: SidebarProps) {
           const isActive = activeAppId === app.id;
           return (
             <li key={app.id}>
-              <a
+              <NavLink
                 href={buildHref(app)}
                 aria-label={app.label}
                 aria-current={isActive ? 'page' : undefined}
@@ -61,19 +63,19 @@ export function Sidebar({ activeAppId, isDev, onSignOut }: SidebarProps) {
                 )}
               >
                 <Icon size={20} aria-hidden="true" />
-              </a>
+              </NavLink>
             </li>
           );
         })}
       </ul>
 
-      <a
+      <NavLink
         href={settingsLinkHref}
         aria-label="Notification settings"
         className="flex items-center justify-center w-12 h-12 rounded-[14px] text-warm-text-tertiary transition-colors hover:bg-warm-bg-dark-muted hover:text-warm-text-on-dark"
       >
         <Settings size={20} aria-hidden="true" />
-      </a>
+      </NavLink>
 
       {onSignOut ? (
         <button

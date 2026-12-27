@@ -1,0 +1,40 @@
+import { LinePath } from '@visx/shape';
+import { curveMonotoneX } from 'd3-shape';
+import type { ScaleBand, ScaleLinear } from 'd3-scale';
+
+type TrendPoint = {
+  date: number;
+  value: number;
+};
+
+type BudgetChartLinesProps = {
+  spendTrend: Array<TrendPoint>;
+  incomeTrend: Array<TrendPoint>;
+  xScale: ScaleBand<number>;
+  yScale: ScaleLinear<number, number>;
+};
+
+export function BudgetChartLines({ spendTrend, incomeTrend, xScale, yScale }: BudgetChartLinesProps) {
+  const halfBand = xScale.bandwidth() / 2;
+
+  return (
+    <>
+      <LinePath
+        data={incomeTrend}
+        x={(d) => (xScale(d.date) ?? 0) + halfBand}
+        y={(d) => yScale(d.value)}
+        stroke="#5F9466"
+        strokeWidth={2}
+        curve={curveMonotoneX}
+      />
+      <LinePath
+        data={spendTrend}
+        x={(d) => (xScale(d.date) ?? 0) + halfBand}
+        y={(d) => yScale(d.value)}
+        stroke="#D85A36"
+        strokeWidth={2}
+        curve={curveMonotoneX}
+      />
+    </>
+  );
+}
