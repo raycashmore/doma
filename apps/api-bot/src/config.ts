@@ -36,10 +36,6 @@ const botConfigSchema = z.object({
   CLERK_PUBLISHABLE_KEY: z.string().min(1),
   BOT_SERVICE_TOKEN: z.string().min(1),
   CONVEX_URL: z.string().url(),
-  SCHEDULE_CAPABILITY_URL: z.string().url().optional(),
-  SCHEDULE_CAPABILITY_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
-  LISTS_CAPABILITY_URL: z.string().url().optional(),
-  LISTS_CAPABILITY_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
   INSIGHTS_CAPABILITY_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
   FORWARDED_EMAIL_ALLOWED_SENDERS: z.string().default(''),
   RESEND_API_KEY: z.string().min(1).optional(),
@@ -62,10 +58,6 @@ export type BotConfig = {
   clerkPublishableKey: string;
   botServiceToken: string;
   convexUrl: string;
-  scheduleCapabilityUrl?: string;
-  scheduleCapabilityTimeoutMs: number;
-  listsCapabilityUrl?: string;
-  listsCapabilityTimeoutMs: number;
   insightsCapabilityTimeoutMs: number;
   forwardedEmailAllowedSenders: string[];
   resendApiKey?: string;
@@ -92,10 +84,6 @@ export function parseConfig(env: Record<string, unknown>): BotConfig {
     clerkPublishableKey: result.data.CLERK_PUBLISHABLE_KEY,
     botServiceToken: result.data.BOT_SERVICE_TOKEN,
     convexUrl: result.data.CONVEX_URL,
-    scheduleCapabilityUrl: result.data.SCHEDULE_CAPABILITY_URL,
-    scheduleCapabilityTimeoutMs: result.data.SCHEDULE_CAPABILITY_TIMEOUT_MS,
-    listsCapabilityUrl: result.data.LISTS_CAPABILITY_URL,
-    listsCapabilityTimeoutMs: result.data.LISTS_CAPABILITY_TIMEOUT_MS,
     insightsCapabilityTimeoutMs: result.data.INSIGHTS_CAPABILITY_TIMEOUT_MS,
     forwardedEmailAllowedSenders: result.data.FORWARDED_EMAIL_ALLOWED_SENDERS.split(',')
       .map((sender) => sender.trim().toLowerCase())

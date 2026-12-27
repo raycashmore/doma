@@ -2,11 +2,13 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { Hono } from 'hono';
 
+import { createConvexListsCapability } from './capabilities/convexListsCapability.js';
+import { createConvexScheduleCapability } from './capabilities/convexScheduleCapability.js';
 import { createConvexInsightsAnswer, createInsightsCapability } from './capabilities/insightsCapability.js';
 import type { BotConfig } from './config.js';
 import { getConfig } from './config.js';
-import { createHttpCapability } from './dispatch/httpCapability.js';
 import type { RouteClassifier } from './dispatch/router.js';
+import { withTimeLimit } from './dispatch/timeLimit.js';
 import type { CapabilityHandler } from './dispatch/types.js';
 import { jsonOk } from './http/json.js';
 import { createConvexForwardedEmailCapture } from './inbound-email/convexCapture.js';
@@ -34,33 +36,17 @@ export type CreateAppOptions = {
 let runtimeApp: BotApp | undefined;
 
 function createRuntimeCapabilities(config: BotConfig): Record<string, CapabilityHandler> {
-  const capabilities: Record<string, CapabilityHandler> = {};
+  const schedule = withTimeLimit('schedule', createConvexScheduleCapability(config));
 
-  if (config.scheduleCapabilityUrl) {
-    const scheduleCapability = createHttpCapability({
-      endpointUrl: config.scheduleCapabilityUrl,
-      serviceToken: config.botServiceToken,
-      timeoutMs: config.scheduleCapabilityTimeoutMs
-    });
-    capabilities.briefing = scheduleCapability;
-    capabilities.schedule = scheduleCapability;
-  }
-
-  if (config.listsCapabilityUrl) {
-    // The LLM intent router classifies free-text messages to this capability.
-    capabilities.lists = createHttpCapability({
-      endpointUrl: config.listsCapabilityUrl,
-      serviceToken: config.botServiceToken,
-      timeoutMs: config.listsCapabilityTimeoutMs
-    });
-  }
-
-  capabilities.insights = createInsightsCapability({
-    answerQuestion: createConvexInsightsAnswer(config),
-    timeoutMs: config.insightsCapabilityTimeoutMs
-  });
-
-  return capabilities;
+  return {
+    briefing: schedule,
+    schedule,
+    lists: withTimeLimit('lists', createConvexListsCapability(config)),
+    insights: createInsightsCapability({
+      answerQuestion: createConvexInsightsAnswer(config),
+      timeoutMs: config.insightsCapabilityTimeoutMs
+    })
+  };
 }
 
 /**

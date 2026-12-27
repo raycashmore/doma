@@ -14,9 +14,6 @@ const testConfig: BotConfig = {
   clerkPublishableKey: 'clerk-publishable-key',
   botServiceToken: 'service-token',
   convexUrl: 'https://convex.example.com',
-  scheduleCapabilityUrl: undefined,
-  scheduleCapabilityTimeoutMs: 15_000,
-  listsCapabilityTimeoutMs: 15_000,
   insightsCapabilityTimeoutMs: 15_000,
   forwardedEmailAllowedSenders: ['forwarder@example.com'],
   resendApiKey: 'resend-api-key',
@@ -86,28 +83,10 @@ describe('api-bot app', () => {
     await expect(response.json()).resolves.toEqual({ ok: true });
   });
 
-  it('registers configured runtime capabilities for Telegram webhooks', async () => {
-    const app = createApp({
-      config: {
-        ...testConfig,
-        scheduleCapabilityUrl: 'https://schedule.example.com/schedule/api/bot/schedule'
-      },
-      storage: createMemoryStorage()
-    });
-
-    const response = await app.request('/telegram/webhook', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-telegram-bot-api-secret-token': testConfig.telegramWebhookSecret
-      },
-      body: JSON.stringify({ update_id: 123 })
-    });
-
-    expect(response.status).toBe(200);
-  });
-
-  it('routes /briefing to the configured schedule capability', async () => {
+  it.each([
+    ['/briefing', 'briefing/generation:briefingForBot'],
+    ['/schedule', 'schedule/queries:currentWeekForBot']
+  ])('answers %s from Convex without calling another app', async (text, convexFunction) => {
     const storage = createMemoryStorage();
     await storage.upsertChannelLink({
       clerkUserId: 'user_123',
@@ -118,18 +97,10 @@ describe('api-bot app', () => {
       createdAt: 1,
       updatedAt: 1
     });
-    const fetch = vi.fn(async () =>
-      Response.json({
-        kind: 'reply',
-        text: 'Morning briefing\n\nNormal day. No special requirements found.'
-      })
-    );
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 503 }));
     vi.stubGlobal('fetch', fetch);
     const app = createApp({
-      config: {
-        ...testConfig,
-        scheduleCapabilityUrl: 'https://schedule.example.com/schedule/api/bot/schedule'
-      },
+      config: testConfig,
       storage,
       sendTelegramMessage: vi.fn()
     });
@@ -145,7 +116,7 @@ describe('api-bot app', () => {
         message: {
           message_id: 1,
           date: 1_700_000_000,
-          text: '/briefing',
+          text,
           from: {
             id: 789,
             is_bot: false,
@@ -160,21 +131,9 @@ describe('api-bot app', () => {
     });
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({
-      ok: true,
-      dispatchResult: {
-        kind: 'reply',
-        text: 'Morning briefing\n\nNormal day. No special requirements found.'
-      }
-    });
-    expect(fetch).toHaveBeenCalledWith(
-      'https://schedule.example.com/schedule/api/bot/schedule',
-      expect.objectContaining({
-        method: 'POST',
-        body: expect.stringContaining('"command":"briefing"'),
-        signal: expect.any(AbortSignal)
-      })
-    );
+    const urls = fetch.mock.calls.map(([input]) => new URL(String(input)).origin);
+    expect(new Set(urls)).toEqual(new Set([testConfig.convexUrl]));
+    expect(String(fetch.mock.calls[0]?.[1]?.body)).toContain(convexFunction);
   });
 
   it('does not expose the retired /meals capability when Convex is configured', async () => {
