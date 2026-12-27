@@ -4,10 +4,10 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-secret_key="$(grep -E '^CLERK_SECRET_KEY=' "$repo_root/.env.local" | head -1 | cut -d= -f2-)"
+secret_key="${CLERK_SECRET_KEY:-$(cd "$repo_root" && pnpm exec varlock printenv CLERK_SECRET_KEY)}"
 
 if [[ "$secret_key" != sk_test_* ]]; then
-  echo "Refusing: CLERK_SECRET_KEY in .env.local is not a Clerk development key." >&2
+  echo "Refusing: CLERK_SECRET_KEY is not a Clerk development key." >&2
   exit 1
 fi
 

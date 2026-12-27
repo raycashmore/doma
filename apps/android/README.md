@@ -31,8 +31,9 @@ newer. Use the checked-in Gradle wrapper from this directory:
 ./gradlew :app:assembleRelease
 ```
 
-`assembleRelease` is unsigned unless the release signing values are in
-`local.properties`. See [Signed release](#signed-release).
+`assembleRelease` is unsigned unless `local.properties` names a release key. With
+one, build through `scripts/release-apk.sh`, which supplies the key's password.
+See [Signed release](#signed-release).
 
 The application ID is `com.doma.app`. Builds from before December 2026 used
 `com.doma.widget`: uninstall that app and place the widget again.
@@ -185,10 +186,11 @@ Create the key once:
 scripts/create-release-key.sh
 ```
 
-It writes the key outside the repository, adds the `domaRelease*` values to
-`local.properties`, prints the SHA-1 and SHA-256 fingerprints, and copies the
-generated password to the clipboard. Keep the password and a copy of the key in
-a password manager: without them no later build installs over the app. Register
+It copies a generated password to the clipboard and waits while you save it as
+`ANDROID_RELEASE_PASSWORD` in [1Password](../../docs/agents/commands.md#local-secrets).
+Then it writes the key outside the repository, adds its path and alias to
+`local.properties`, and prints the SHA-1 and SHA-256 fingerprints. Keep a copy of the key
+in 1Password too: without both, no later build installs over the app. Register
 the fingerprints as in [Android widget Firebase delivery](../../docs/deployment.md#android-widget-firebase-delivery),
 then build:
 

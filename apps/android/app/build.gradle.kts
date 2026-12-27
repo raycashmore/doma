@@ -61,7 +61,7 @@ android {
       applicationIdSuffix = clientConfig("domaDebugIdSuffix").ifBlank { null }
     }
     release {
-      // Unsigned without the local signing values; scripts/release-apk.sh refuses to build without them.
+      // Unsigned unless local.properties names a release key; scripts/release-apk.sh supplies its password.
       signingConfig = signingConfigs.findByName("release")
     }
   }

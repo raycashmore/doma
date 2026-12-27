@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "dotenv -e ../../.env.local -- tsx src/dev.ts",
+    "dev": "varlock run --path ../../ --filter='!ANDROID_*' -- tsx src/dev.ts",
     "build": "tsc --noEmit",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
@@ -16,7 +16,6 @@
     "@repo/convex": "workspace:*",
     "ai": "^6.0.303",
     "convex": "^1.48.0",
-    "dotenv-cli": "^11.0.0",
     "hono": "^4.13.26",
     "tsx": "^4.23.15",
     "zod": "^4.6.6"
@@ -28,6 +27,7 @@
     "@types/node": "^22.20.5",
     "eslint": "^9.39.5",
     "typescript": "^5.9.3",
+    "varlock": "^1.26.0",
     "vitest": "^4.1.12"
   }
 }

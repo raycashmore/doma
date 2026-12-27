@@ -19,7 +19,7 @@
     "ci:local": "scripts/ci-local.sh",
     "evals": "node --experimental-strip-types evals/demo.ts",
     "evals:test": "node --experimental-strip-types --test evals/**/*.test.ts",
-    "evals:weekly-meals": "tsx evals/weekly-meals/run.ts",
+    "evals:weekly-meals": "varlock run --filter=AI_GATEWAY_API_KEY,WEEKLY_MEALS_AI_MODEL -- tsx evals/weekly-meals/run.ts",
     "bot": "pnpm --filter api-bot dev",
     "agent": "pnpm --filter api-agent dev",
     "bot:test": "pnpm --filter api-bot test",
@@ -33,11 +33,13 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "@varlock/1password-plugin": "^2.0.7",
     "prettier": "^3.9.10",
     "prettier-plugin-svelte": "^3.5.2",
     "tsx": "^4.23.15",
     "turbo": "^2.11.7",
-    "typescript": "5.9.2"
+    "typescript": "5.9.2",
+    "varlock": "^1.26.0"
   },
   "packageManager": "pnpm@11.7.0",
   "engines": {

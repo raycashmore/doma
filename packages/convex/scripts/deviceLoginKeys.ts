@@ -8,7 +8,7 @@ import * as dotenv from 'dotenv';
 // Sets the device login keys on a Convex deployment without ever printing them. Values are read
 // and written through the Convex CLI's pipes, never echoed. See docs/auth.md#device-login.
 //
-//   setup     first key pair, plus (dev only) CLERK_SECRET_KEY copied from the root env file
+//   setup     first key pair, plus (dev only) CLERK_SECRET_KEY copied from 1Password by varlock
 //   rotate    new key pair: the public key joins DEVICE_JWT_JWKS, the private key waits in
 //             DEVICE_JWT_NEXT_PRIVATE_KEY. Push functions afterwards: auth.config.ts reads the
 //             public keys at deploy time.
@@ -101,9 +101,9 @@ async function main(command: string | undefined, prod: boolean) {
     setEnv('DEVICE_JWT_JWKS', nextJwks(undefined, undefined, pair.publicJwk), prod);
     setEnv('DEVICE_JWT_PRIVATE_KEY', pair.privateJwk, prod);
     if (!prod) {
-      const clerkKey = dotenv.parse(readFileSync(path.resolve(packageDir, '../../.env.local')))['CLERK_SECRET_KEY'];
+      const clerkKey = process.env['CLERK_SECRET_KEY'];
       if (!clerkKey?.startsWith('sk_test_'))
-        throw new KeyScriptError('The root env file has no Clerk development secret key.');
+        throw new KeyScriptError('CLERK_SECRET_KEY is not a Clerk development secret key.');
       setEnv('CLERK_SECRET_KEY', clerkKey, prod);
     } else if (!readEnv('CLERK_SECRET_KEY', prod)) {
       console.log('Production has no CLERK_SECRET_KEY. Copy the live secret key from the Clerk dashboard, then run:');

@@ -295,17 +295,17 @@ Telegram will not send inbound messages to the bot gateway until its webhook URL
 is registered with Bot API. If `getWebhookInfo` returns `"url": ""`, Telegram
 is not delivering updates anywhere.
 
-From the repo root, register the webhook using the local `.env.local` bot token
-and webhook secret. Replace the URL if the deployed bot origin is different:
+From the repo root, register the webhook using the bot token and webhook secret in
+[1Password](agents/commands.md#local-secrets). Replace the URL if the deployed bot origin is different:
 
 ```bash
-pnpm --filter api-bot exec dotenv -e ../../.env.local -- sh -c 'curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" -d "url=https://bot.rayandromana.com/telegram/webhook" -d "secret_token=${TELEGRAM_WEBHOOK_SECRET}"'
+pnpm exec varlock run --filter='TELEGRAM_*' -- sh -c 'curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" -d "url=https://bot.rayandromana.com/telegram/webhook" -d "secret_token=${TELEGRAM_WEBHOOK_SECRET}"'
 ```
 
 Then verify Telegram stored it:
 
 ```bash
-pnpm --filter api-bot exec dotenv -e ../../.env.local -- sh -c 'curl -sS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getWebhookInfo"'
+pnpm exec varlock run --filter='TELEGRAM_*' -- sh -c 'curl -sS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getWebhookInfo"'
 ```
 
 Expected shape:
@@ -465,27 +465,27 @@ Production checks:
 
 `apps/api-bot` requires these environment variables in local, preview, staging, and production:
 
-| Variable                                    | Where it lives                           | Notes                                                                                                                                       |
-| ------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLERK_SECRET_KEY`                          | Vercel Bot gateway, `.env.local`         | Used to verify Clerk bearer tokens                                                                                                          |
-| `CLERK_PUBLISHABLE_KEY`                     | Vercel Bot gateway, `.env.local`         | Clerk backend configuration                                                                                                                 |
-| `BOT_SERVICE_TOKEN`                         | Vercel Bot gateway, Convex, callers      | Shared bearer token for service-to-service sends, the bot's Convex calls, and forwarded email capture                                       |
-| `CONVEX_URL`                                | Vercel Bot gateway, `.env.local`         | Required Convex deployment URL for bot storage, chat answers, and forwarded-email capture                                                   |
-| `FORWARDED_EMAIL_ALLOWED_SENDERS`           | Vercel Bot gateway, `.env.local`         | Comma-separated sender allowlist for Resend forwarded email capture                                                                         |
-| `RESEND_API_KEY`                            | Vercel Bot gateway, `.env.local`         | Resend API key used to fetch received email bodies after `email.received` webhooks                                                          |
-| `RESEND_WEBHOOK_SECRET`                     | Vercel Bot gateway, Resend               | Resend webhook signing secret used to verify `/inbound-email/resend` requests                                                               |
-| `AGENT_SERVICE_ORIGIN`                      | Convex, `.env.local`                     | Public origin of the matching Vercel Agent API used for forwarded-email triage                                                              |
-| `FORWARDED_EMAIL_NOTICE_RECIPIENT_USER_IDS` | Convex, `.env.local`                     | Comma-separated Clerk user IDs that should receive due forwarded-email reminders                                                            |
-| `SPENDING_INSIGHT_RECIPIENT_USER_IDS`       | Convex, `.env.local`                     | Comma-separated Clerk user IDs that should receive monthly spending insight messages                                                        |
-| `INSIGHTS_CAPABILITY_TIMEOUT_MS`            | Vercel Bot gateway, `.env.local`         | Optional; per-question timeout for the insights capability (default 15000)                                                                  |
-| `SPENDING_INSIGHT_AI_MODEL`                 | Convex, `.env.local`                     | OpenAI model used by Convex to generate monthly spending insights and answer bot questions about them                                       |
-| `OPENAI_API_KEY`                            | Vercel Bot gateway, Convex, `.env.local` | Enables the LLM intent router on the gateway; also used by Convex for AI item parsing, briefing generation, and spending insight generation |
-| `INTENT_ROUTER_AI_MODEL`                    | Vercel Bot gateway, `.env.local`         | Model the intent router uses; required with `OPENAI_API_KEY` to enable free-text routing                                                    |
-| `INTENT_ROUTER_AI_TIMEOUT_MS`               | Vercel Bot gateway, `.env.local`         | Optional; per-request timeout for the intent router AI call (default 10000)                                                                 |
-| `TELEGRAM_BOT_TOKEN`                        | Vercel Bot gateway, `.env.local`         | Bot token from BotFather                                                                                                                    |
-| `TELEGRAM_WEBHOOK_SECRET`                   | Vercel Bot gateway, Telegram             | Sent as Telegram's webhook secret token                                                                                                     |
-| `TELEGRAM_BOT_USERNAME`                     | Vercel Bot gateway, `.env.local`         | Bot username, ending in `bot`, without `@`                                                                                                  |
-| `APP_ORIGIN`                                | Vercel Bot gateway, `.env.local`         | Public Home origin, for example `https://doma.example.com`                                                                                  |
+| Variable                                    | Where it lives                          | Notes                                                                                                                                       |
+| ------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLERK_SECRET_KEY`                          | Vercel Bot gateway, 1Password           | Used to verify Clerk bearer tokens                                                                                                          |
+| `CLERK_PUBLISHABLE_KEY`                     | Vercel Bot gateway, `.env.local`        | Clerk backend configuration                                                                                                                 |
+| `BOT_SERVICE_TOKEN`                         | Vercel Bot gateway, Convex, 1Password   | Shared bearer token for service-to-service sends, the bot's Convex calls, and forwarded email capture                                       |
+| `CONVEX_URL`                                | Vercel Bot gateway, `.env.local`        | Required Convex deployment URL for bot storage, chat answers, and forwarded-email capture                                                   |
+| `FORWARDED_EMAIL_ALLOWED_SENDERS`           | Vercel Bot gateway, `.env.local`        | Comma-separated sender allowlist for Resend forwarded email capture                                                                         |
+| `RESEND_API_KEY`                            | Vercel Bot gateway, `.env.local`        | Resend API key used to fetch received email bodies after `email.received` webhooks                                                          |
+| `RESEND_WEBHOOK_SECRET`                     | Vercel Bot gateway, Resend              | Resend webhook signing secret used to verify `/inbound-email/resend` requests                                                               |
+| `AGENT_SERVICE_ORIGIN`                      | Convex, `.env.local`                    | Public origin of the matching Vercel Agent API used for forwarded-email triage                                                              |
+| `FORWARDED_EMAIL_NOTICE_RECIPIENT_USER_IDS` | Convex, `.env.local`                    | Comma-separated Clerk user IDs that should receive due forwarded-email reminders                                                            |
+| `SPENDING_INSIGHT_RECIPIENT_USER_IDS`       | Convex, `.env.local`                    | Comma-separated Clerk user IDs that should receive monthly spending insight messages                                                        |
+| `INSIGHTS_CAPABILITY_TIMEOUT_MS`            | Vercel Bot gateway, `.env.local`        | Optional; per-question timeout for the insights capability (default 15000)                                                                  |
+| `SPENDING_INSIGHT_AI_MODEL`                 | Convex, `.env.local`                    | OpenAI model used by Convex to generate monthly spending insights and answer bot questions about them                                       |
+| `OPENAI_API_KEY`                            | Vercel Bot gateway, Convex, 1Password   | Enables the LLM intent router on the gateway; also used by Convex for AI item parsing, briefing generation, and spending insight generation |
+| `INTENT_ROUTER_AI_MODEL`                    | Vercel Bot gateway, `.env.local`        | Model the intent router uses; required with `OPENAI_API_KEY` to enable free-text routing                                                    |
+| `INTENT_ROUTER_AI_TIMEOUT_MS`               | Vercel Bot gateway, `.env.local`        | Optional; per-request timeout for the intent router AI call (default 10000)                                                                 |
+| `TELEGRAM_BOT_TOKEN`                        | Vercel Bot gateway, 1Password           | Bot token from BotFather                                                                                                                    |
+| `TELEGRAM_WEBHOOK_SECRET`                   | Vercel Bot gateway, Telegram, 1Password | Sent as Telegram's webhook secret token                                                                                                     |
+| `TELEGRAM_BOT_USERNAME`                     | Vercel Bot gateway, `.env.local`        | Bot username, ending in `bot`, without `@`                                                                                                  |
+| `APP_ORIGIN`                                | Vercel Bot gateway, `.env.local`        | Public Home origin, for example `https://doma.example.com`                                                                                  |
 
 `VERCEL_ENV` is read from Vercel's system environment variables and should not
 be set by hand in the dashboard. Pairing links are created only when
@@ -499,20 +499,20 @@ Do not commit real bot tokens, Telegram IDs, chat IDs, or private message payloa
 
 `apps/api-agent` requires:
 
-| Variable                          | Where it lives                         | Notes                                                                                                               |
-| --------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `CLERK_SECRET_KEY`                | Vercel Agent API, `.env.local`         | Verifies Meals bearer tokens                                                                                        |
-| `CLERK_PUBLISHABLE_KEY`           | Vercel Agent API, `.env.local`         | Clerk backend configuration                                                                                         |
-| `APP_ORIGIN`                      | Vercel Agent API, `.env.local`         | Authorized public Home origin                                                                                       |
-| `CONVEX_URL`                      | Vercel Agent API, `.env.local`         | Matching Convex deployment                                                                                          |
-| `AGENT_SERVICE_TOKEN`             | Vercel Agent API, Convex, `.env.local` | Dedicated service credential; do not reuse the bot token                                                            |
-| `WEEKLY_MEALS_AI_MODEL`           | Vercel Agent API, `.env.local`         | AI Gateway model id for weekly meal proposals                                                                       |
-| `FORWARDED_EMAIL_TRIAGE_AI_MODEL` | Vercel Agent API, `.env.local`         | AI Gateway model id for forwarded-email triage                                                                      |
-| `AI_GATEWAY_API_KEY`              | Local Agent API                        | AI Gateway credential for local runs; Vercel deployments use their injected OIDC identity                           |
-| `LANGFUSE_PUBLIC_KEY`             | Vercel Agent API                       | Optional Langfuse project public key; tracing is disabled unless this and `LANGFUSE_SECRET_KEY` are both configured |
-| `LANGFUSE_SECRET_KEY`             | Vercel Agent API                       | Optional Langfuse project secret key; do not commit it                                                              |
-| `LANGFUSE_BASE_URL`               | Vercel Agent API                       | Optional Langfuse regional or self-hosted origin; defaults to `https://cloud.langfuse.com`                          |
-| `LANGFUSE_ENVIRONMENT`            | Vercel Agent API                       | Optional environment label on Langfuse traces, for example `production` or `preview`                                |
+| Variable                          | Where it lives                      | Notes                                                                                                               |
+| --------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `CLERK_SECRET_KEY`                | Vercel Agent API, 1Password         | Verifies Meals bearer tokens                                                                                        |
+| `CLERK_PUBLISHABLE_KEY`           | Vercel Agent API, `.env.local`      | Clerk backend configuration                                                                                         |
+| `APP_ORIGIN`                      | Vercel Agent API, `.env.local`      | Authorized public Home origin                                                                                       |
+| `CONVEX_URL`                      | Vercel Agent API, `.env.local`      | Matching Convex deployment                                                                                          |
+| `AGENT_SERVICE_TOKEN`             | Vercel Agent API, Convex, 1Password | Dedicated service credential; do not reuse the bot token                                                            |
+| `WEEKLY_MEALS_AI_MODEL`           | Vercel Agent API, `.env.local`      | AI Gateway model id for weekly meal proposals                                                                       |
+| `FORWARDED_EMAIL_TRIAGE_AI_MODEL` | Vercel Agent API, `.env.local`      | AI Gateway model id for forwarded-email triage                                                                      |
+| `AI_GATEWAY_API_KEY`              | 1Password                           | AI Gateway credential for local runs; Vercel deployments use their injected OIDC identity                           |
+| `LANGFUSE_PUBLIC_KEY`             | Vercel Agent API                    | Optional Langfuse project public key; tracing is disabled unless this and `LANGFUSE_SECRET_KEY` are both configured |
+| `LANGFUSE_SECRET_KEY`             | Vercel Agent API, 1Password         | Optional Langfuse project secret key; do not commit it                                                              |
+| `LANGFUSE_BASE_URL`               | Vercel Agent API                    | Optional Langfuse regional or self-hosted origin; defaults to `https://cloud.langfuse.com`                          |
+| `LANGFUSE_ENVIRONMENT`            | Vercel Agent API                    | Optional environment label on Langfuse traces, for example `production` or `preview`                                |
 
 The service persists privacy-safe agent traces and token usage for 30 days. It
 does not persist hidden reasoning, raw calendar events, or forwarded-email
@@ -798,7 +798,7 @@ The pattern repeats:
 | `CONVEX_DEPLOY_KEY`                                                      | Vercel Preview env; `doma-web` Production env                    | Build-time Convex deployment                     | Preview deploy key for previews; the production key only in `doma-web` Production            |
 | `VITE_CLERK_PUBLISHABLE_KEY`                                             | Vercel (every app), `.env.local`                                 | Browser-side Clerk SDK                           | `pk_test_…` in dev, `pk_live_…` in prod                                                      |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`                                      | Vercel Next.js apps, `.env.local`                                | Browser-side Clerk SDK                           | Next.js public name for Schedule                                                             |
-| `CLERK_SECRET_KEY`                                                       | Vercel (every app), `.env.local`                                 | Server-side Clerk operations                     | Never expose to the browser                                                                  |
+| `CLERK_SECRET_KEY`                                                       | Vercel (every app), 1Password                                    | Server-side Clerk operations                     | Never expose to the browser                                                                  |
 | `VITE_CLERK_FRONTEND_API_URL`                                            | Vercel (every app), `.env.local`                                 | Clerk JWT issuer URL                             | Same in every app; one per Clerk env                                                         |
 | `CLERK_JWT_ISSUER_DOMAIN`                                                | Convex dashboard (deployment env and preview defaults)           | Convex auth.config.ts                            | Same value as the Clerk Frontend API URL                                                     |
 | `DEVICE_JWT_JWKS`, `DEVICE_JWT_PRIVATE_KEY`, `CLERK_SECRET_KEY`          | Convex dashboard (deployment env; JWKS also in preview defaults) | Device login ([auth](auth.md#device-login))      | Set with `device-login:keys`; never print them. Preview defaults need only `DEVICE_JWT_JWKS` |
