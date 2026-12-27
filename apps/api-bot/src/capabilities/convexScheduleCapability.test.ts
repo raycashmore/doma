@@ -221,4 +221,20 @@ describe('createConvexScheduleCapability', () => {
     });
     expect(convex.mutation).not.toHaveBeenCalled();
   });
+
+  it('uses a separate client for each message', async () => {
+    convex.query.mockResolvedValue({ events: [] });
+    const capability = createConvexScheduleCapability(config);
+    const request = {
+      userId: 'user_123',
+      messageText: '/schedule',
+      receivedAt: 1,
+      providerContext: { provider: 'telegram' as const, providerUserId: '789', providerChatId: '456' }
+    };
+
+    await capability(request);
+    await capability(request);
+
+    expect(convex.client).toHaveBeenCalledTimes(2);
+  });
 });

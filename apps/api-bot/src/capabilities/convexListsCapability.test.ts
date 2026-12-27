@@ -84,7 +84,7 @@ describe('createConvexListsCapability', () => {
     });
   });
 
-  it('uses a separate client for each message, so a stuck write holds up no one else', async () => {
+  it('uses a separate client for each message', async () => {
     convex.action.mockResolvedValue({ targetListId: null, items: [] });
     convex.query.mockResolvedValue([]);
     const capability = createConvexListsCapability(config);
