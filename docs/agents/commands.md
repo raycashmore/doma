@@ -50,6 +50,25 @@ production builds to Turbopack, which currently spawns/binds an internal worker
 endpoint that restricted agent sandboxes deny. Do not remove the webpack build
 flag unless sandboxed `pnpm ci:checks` has been verified with the replacement.
 
+## Local secrets
+
+The root `.env.schema` declares the local variables of the bot gateway, Agent API, evals and scripts.
+[varlock](https://varlock.dev) reads its stored secrets, the `op://` ones, from the `doma` item in the
+1Password `Dev` vault. Other local values stay in the ignored root `.env.local`. A value there overrides
+1Password, so never add a stored secret to it. Declare every key it holds in the schema. The web apps and `pnpm convex` need no stored secret and read `.env.local` directly.
+
+On a fresh checkout, create `.env.development.local` at the root containing `OP_TOKEN=varlock(prompt)`.
+Run `pnpm exec varlock load` and enter the read-only 1Password service account token in the dialog;
+varlock replaces the placeholder with an encrypted value.
+
+`pnpm bot`, `pnpm agent`, `pnpm dev`, `pnpm evals:weekly-meals`, `device-login:keys`, the live iOS and
+Android tests, simulator sign-in and signed Android releases use varlock. Decrypting the token can need
+Touch ID: the command waits, looking hung, and fails after 60 seconds, so agents tell the owner first.
+
+CI and Vercel do not use 1Password. Convex functions read their own deployment's variables, so when
+`BOT_SERVICE_TOKEN`, `AGENT_SERVICE_TOKEN`, `CLERK_SECRET_KEY`, `OPENAI_API_KEY` or `LANGFUSE_SECRET_KEY`
+changes, update the local deployment too.
+
 ## Local Convex
 
 After adding a Convex module, run `pnpm --filter @repo/convex codegen` and commit the

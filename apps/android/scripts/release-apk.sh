@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds a signed release APK for installing directly on a phone. Signs with the key named in
-# local.properties (see README "Signed release"). The version code defaults to minutes since
+# local.properties and its password from 1Password (see README "Signed release"). The version code defaults to minutes since
 # 2026-01-01 UTC, which always rises, so each build installs over the last and keeps its data.
 # Pass a number to override it.
 # Usage: scripts/release-apk.sh [version code]
@@ -31,14 +31,23 @@ if [[ -n "$budget_url" ]]; then
   fi
 fi
 
+password="$(cd ../.. && pnpm exec varlock printenv ANDROID_RELEASE_PASSWORD)"
+if [[ -z "$password" ]]; then
+  echo "ANDROID_RELEASE_PASSWORD is missing from 1Password (see README)." >&2
+  exit 1
+fi
+
 version_code="${1:-$(( ($(date -u +%s) - 1767225600) / 60 ))}"
 
 ./gradlew -q :app:testDebugUnitTest
-./gradlew -q :app:assembleRelease -PdomaVersionCode="$version_code"
+# Gradle reads ORG_GRADLE_PROJECT_<name> as the property <name>, ahead of local.properties.
+ORG_GRADLE_PROJECT_domaReleaseStorePassword="$password" \
+ORG_GRADLE_PROJECT_domaReleaseKeyPassword="$password" \
+  ./gradlew -q :app:assembleRelease -PdomaVersionCode="$version_code"
 
 apk="app/build/outputs/apk/release/app-release.apk"
 if [[ ! -f "$apk" ]]; then
-  echo "No signed APK at $apk. Check the signing values in local.properties." >&2
+  echo "No signed APK at $apk. Check the signing values (see README)." >&2
   exit 1
 fi
 

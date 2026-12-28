@@ -7,11 +7,10 @@ We use Clerk for sign-in across all zones. One Clerk application; the cookie is 
 1. Create a Clerk application at <https://dashboard.clerk.com/apps/new>.
 2. **Restrict signups.** Settings → Restrictions → enable Restricted mode. Add yourself + your spouse manually under Users, or enable the Allowlist and add only the approved email addresses. The app also renders `<SignIn transferable={false} withSignUp={false}>` so Google OAuth attempts for unknown emails cannot fall through into Clerk's sign-up flow.
 3. **JWT template for Convex.** JWT Templates → New template → name it `convex`. Use the default Convex template Clerk provides.
-4. Copy the publishable key, secret key, and Frontend API URL. Add to `.env.local` at the repo root:
+4. Save the development secret key as `CLERK_SECRET_KEY` in [1Password](agents/commands.md#local-secrets). Copy the publishable key and Frontend API URL to `.env.local` at the repo root:
 
    ```
    VITE_CLERK_PUBLISHABLE_KEY=pk_test_xxxxxxxx
-   CLERK_SECRET_KEY=sk_test_xxxxxxxx
    VITE_CLERK_FRONTEND_API_URL=https://your-app.clerk.accounts.dev
    ```
 
@@ -80,7 +79,7 @@ hour. The web apps stay on Clerk sessions.
 Set them with `pnpm --filter @repo/convex device-login:keys`, which never prints a value:
 
 - `setup` makes the first key pair. On the local development deployment it also copies
-  `CLERK_SECRET_KEY` from the root env file. With `--prod` it prints how to pipe Clerk's live
+  `CLERK_SECRET_KEY` from 1Password. With `--prod` it prints how to pipe Clerk's live
   secret key in.
 - `rotate` adds a new public key beside the current one and holds the new private key in
   `DEVICE_JWT_NEXT_PRIVATE_KEY`. Push functions so `auth.config.ts` reads the new public key, then

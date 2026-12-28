@@ -13,6 +13,8 @@ trap 'rm -f "$initial_diff" "$final_diff"' EXIT
 git diff --no-ext-diff --no-textconv --binary HEAD > "$initial_diff"
 
 pnpm format:check
+# The schema alone: no local values and no 1Password.
+pnpm exec varlock load --path .env.schema
 pnpm turbo run lint --force
 pnpm turbo run check-types --force
 pnpm turbo run test --force
