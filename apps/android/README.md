@@ -278,5 +278,6 @@ differs from iOS, as `LargeTopAppBar`'s fixed height does, use the iOS size.
   a view model or the application, not in the screen.
 - Work that can finish after its screen closes, such as an AI run, is held by the application. It
   checks that the same person is signed in before it sends or reports anything.
+- A test whose result depends on the time of day uses a fixed instant and time zone. CI runs at any hour.
 - Messages share one snackbar. A new one waits for an unread failure or a deletion's undo, and may
   replace a tick's undo or a report.
